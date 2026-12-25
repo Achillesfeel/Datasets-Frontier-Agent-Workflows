@@ -329,7 +329,14 @@ def build(job, name, candidate, witness=None):
                 tree = job_object(process.pid)
                 try:
                     if os.name == "nt":
-                        resume_process(process)
+                        try:
+                            resume_process(process)
+                        except OSError:
+                            # Nothing ran here either: stop it, then free the name for the next build.
+                            stop_tree(process, tree)
+                            process.wait()
+                            shutil.rmtree(src, ignore_errors=True)
+                            raise
                     process.communicate(timeout=job.timeout)
                     code = process.returncode
                 except subprocess.TimeoutExpired:

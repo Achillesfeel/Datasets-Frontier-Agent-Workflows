@@ -91,3 +91,16 @@ def test_unreadable_deny_rules_are_said_aloud(tmp_path, monkeypatch, capsys, dat
     path.write_text(data, "utf-8")
     assert tw.guard_deny(path) == []
     assert "deny rules" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows starts a check suspended")
+def test_a_check_that_cannot_be_resumed_leaves_its_name_free(tmp_path, monkeypatch):
+    def refuse(process):
+        raise OSError("could not resume")
+    job = types.SimpleNamespace(root=tmp_path, output=tmp_path / "out", witness=None, timeout=20,
+                                check=[sys.executable, "-c", "pass"], share_check_output=False)
+    with monkeypatch.context() as m:
+        m.setattr(flow_io, "resume_process", refuse)
+        with pytest.raises(OSError, match="could not resume"):
+            flow_io.build(job, "a", {"x.txt": b"x\n"})
+    assert flow_io.build(job, "a", {"x.txt": b"x\n"}) == {"check_exit": 0}
