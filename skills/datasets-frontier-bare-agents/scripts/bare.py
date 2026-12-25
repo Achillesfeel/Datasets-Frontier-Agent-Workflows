@@ -61,6 +61,11 @@ def worker_env(extra: list[str] | None = None) -> dict[str, str]:
            if not ENV_NEVER.fullmatch(k.upper()) and (k.upper() in wanted or k.upper().startswith(ENV_PREFIXES))}
     env["BARE_AGENTS_WORKER"] = "1"   # lets a guard hook tell a worker from the user's own chat
     kept = {k.upper() for k in env}
+    # claude -p uses an API credential ahead of a subscription sign-in, and says nothing. A cloud provider ignores it.
+    paid = [n for n in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") if any(v for k, v in env.items() if k.upper() == n)]
+    if paid and not any((os.environ.get(s) or "0").lower() not in ("0", "false", "no", "off") for s in ENV_HINT if s):
+        warn_once(f"{', '.join(paid)} is set and passed to workers: their calls are billed to it, not to a subscription "
+                  f"sign-in, and a worker's own shell commands can read it. Unset it to use the subscription")
     switches = [s for s in ENV_HINT if s is None or (os.environ.get(s) or "0").lower() not in ("0", "false", "no", "off")]
     held = sorted({k.upper() for k in os.environ if any(ENV_HINT[s].fullmatch(k.upper()) for s in switches)} - kept)
     if held:   # names only: the values are secrets
@@ -264,12 +269,29 @@ def warn_once(text: str) -> None:
         print(f"{Path(sys.argv[0]).stem}: {text}", file=sys.stderr)   # the launcher that runs
 
 
+CREATE_SUSPENDED = 0x00000004
+
+
+def resume_process(process) -> None:
+    """Let a Windows process started with CREATE_SUSPENDED run. A stand-in without a process handle does nothing."""
+    handle = getattr(process, "_handle", None)
+    if handle is None:
+        return
+    from ctypes import wintypes
+    ntdll = ctypes.WinDLL("ntdll")
+    ntdll.NtResumeProcess.argtypes = (wintypes.HANDLE,)
+    ntdll.NtResumeProcess.restype = ctypes.c_long
+    status = ntdll.NtResumeProcess(int(handle))
+    if status < 0:
+        raise OSError(f"could not resume the started process (status {status & 0xFFFFFFFF:#x})")
+
+
 def _windows_job(pid: int):
     """A job object that holds this process, and every process it starts, and kills them all when its last handle
     closes: when the worker ends, when it is stopped, or when the launcher dies, even killed hard. None if it
     cannot be made (the caller falls back to taskkill /T).
 
-    The process already runs when it is put in the job, so a child it starts in that short moment stays outside."""
+    The caller starts the process suspended and resumes it afterwards, so it has no child yet that could stay outside."""
     global _kernel32
     from ctypes import wintypes
     try:
@@ -378,13 +400,16 @@ class WorkerTree:
     process group is killed. A timed-out agent's scripts kept running for hours without this."""
 
     def __init__(self, args: list[str], cwd: Path, env: dict, stderr: int = subprocess.PIPE):
-        extra = {} if os.name == "nt" else {"start_new_session": True}
+        # Windows: suspended until it is in its job, or a child it starts at once would outlive a stop.
+        extra = {"creationflags": CREATE_SUSPENDED} if os.name == "nt" else {"start_new_session": True}
         self.lock = threading.Lock()
         self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, text=True, encoding="utf-8",
                                      errors="replace", cwd=cwd, env=env, **extra)
         self.job = None
         try:
             self.job = _windows_job(self.proc.pid) if os.name == "nt" else None
+            if os.name == "nt":
+                resume_process(self.proc)
             self.proc.stdin.reconfigure(newline="")   # Windows would write each \n of the prompt as \r\n
             with _LIVE_LOCK:
                 LIVE_TREES.add(self)
