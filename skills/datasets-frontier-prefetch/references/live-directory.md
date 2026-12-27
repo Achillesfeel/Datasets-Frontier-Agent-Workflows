@@ -109,7 +109,7 @@ Set `PREFETCH_LIVE` to the index folder to leave it out of each `bridge.py` comm
 
 A lane manages `holder.py keep` for you. For a separately built index use `python -I -B scripts/holder.py keep project INDEX --model MODEL` in a dedicated terminal. A standalone holder refreshes every 300 seconds by default, so pass `--every 60` to match a lane. Add `--count COUNT` so `copies` can answer. `keep` starts the holder again if it dies. Use `python -I -B scripts/bridge.py INDEX stop` to finish your standalone holder. Keep each index with one project and one writer.
 
-After you upgrade the skill, restart any holder that is still running. For a lane, the owner closes it and opens a new one in a fresh directory. For a standalone holder, run `python -I -B scripts/bridge.py INDEX stop` and then `holder.py keep` again.
+After you upgrade the skill, restart any holder that is still running. For a lane, the owner closes it and opens a new one in a fresh directory. `close` does not stop the holder of a held lane that 1.13.2 or earlier opened: it exits 3 and gives the steps, which are also under [When something fails](#when-something-fails). For a standalone holder, run `python -I -B scripts/bridge.py INDEX stop` and then `holder.py keep` again.
 
 ## GPU and reservation
 
