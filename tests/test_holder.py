@@ -315,6 +315,114 @@ def test_two_holders_do_not_fight_over_the_notice(tmp_path, monkeypatch):
         t1.join(10)
 
 
+def test_the_notice_carries_the_lanes_word_and_is_written_only_under_the_shared_lock(tmp_path, monkeypatch):
+    monkeypatch.setattr(holder, "Held", fake_held)
+    monkeypatch.setattr(holder.reservation, "Reservation", lambda i: types.SimpleNamespace(notes=[], release=lambda: None))
+    live, errors = tmp_path / "LIVE.json", []
+    a = types.SimpleNamespace(root=str(tmp_path), index=str(tmp_path), model="m", count=None, every=0, ram_mb=3000,
+                              port=0, gpu_idle=0, card_timeout=60, reserve=False, opening="0123456789abcdef")
+
+    def run():
+        try:
+            holder.start(a)
+        except Exception as exc:
+            errors.append(repr(exc))
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    n, end = None, time.monotonic() + 20
+    while n is None and time.monotonic() < end and not errors:
+        try:
+            n = json.loads(live.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            time.sleep(0.01)
+    assert n, f"the holder's notice was not published: {errors}"
+    try:
+        assert n["opening"] == "0123456789abcdef"          # the word lane.py open gave it: close knows its own lane's holder by it
+        with holder.bridge.live_lock(tmp_path) as mine:    # a close is looking at the notice just now
+            assert mine is True
+            live.write_bytes(b"what the close is looking at")
+            post(n, "/refresh")                            # the holder would write its notice: it waits for the lock, then leaves it out
+            assert live.read_bytes() == b"what the close is looking at"
+        post(n, "/refresh")                                # the lock is free: the next write puts the notice back
+        assert json.loads(live.read_text(encoding="utf-8"))["token"] == n["token"]
+        with holder.bridge.live_lock(tmp_path) as mine:    # and its own removal waits the same way: a locked notice is left
+            assert mine is True
+            post(n, "/stop")
+            t.join(20)
+            assert live.exists(), "the holder removed its notice while another process held the lock on it"
+    finally:
+        if t.is_alive():
+            post(n, "/stop")
+            t.join(10)
+    assert not errors, errors
+
+
+def test_a_holder_that_cannot_lock_its_first_notice_does_not_start_and_one_it_cannot_read_is_left(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(holder, "Held", fake_held)
+    monkeypatch.setattr(holder.reservation, "Reservation", lambda i: types.SimpleNamespace(notes=[], release=lambda: None))
+    live, errors, real = tmp_path / "LIVE.json", [], holder.bridge.live_lock
+    a = types.SimpleNamespace(root=str(tmp_path), index=str(tmp_path), model="m", count=None, every=0, ram_mb=3000,
+                              port=0, gpu_idle=0, card_timeout=60, reserve=False, opening="0123456789abcdef")
+
+    def run():
+        try:
+            holder.start(a)
+        except BaseException as exc:
+            errors.append(repr(exc))
+
+    for name, answer in (("another process keeps the lock", False), ("the folder cannot hold a lock", None)):
+        errors.clear()
+        with real(tmp_path) as mine:                       # held here for the first case; the second is told there is none to take
+            assert mine is True
+            monkeypatch.setattr(holder.bridge, "live_lock", lambda index, wait=2.0: real(index, 0.2) if answer is False
+                                else contextlib.nullcontext(None))
+            t = threading.Thread(target=run, daemon=True)
+            t.start()
+            t.join(20)
+        assert not t.is_alive(), f"{name}: the holder went on running with no notice anyone could find"
+        assert errors == [repr(SystemExit(holder.CANNOT_START))], (name, errors)     # keep does not start it again: it would end the same
+        assert "could not be locked" in capsys.readouterr().out, name
+        assert not live.exists(), name
+    monkeypatch.setattr(holder.bridge, "live_lock", real)
+    errors.clear()
+    t = threading.Thread(target=run, daemon=True)          # the lock is free: the same holder starts
+    t.start()
+    n, end = None, time.monotonic() + 20
+    while n is None and time.monotonic() < end and not errors:
+        try:
+            n = json.loads(live.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            time.sleep(0.01)
+    assert n, f"the holder's notice was not published: {errors}"
+    live.write_bytes(b"not a notice this holder can read as its own")
+    with socket.create_connection(("127.0.0.1", n["port"]), timeout=10) as s:     # stop it by its own port and token
+        s.sendall(f"POST /stop HTTP/1.0\r\nX-Token: {n['token']}\r\nContent-Length: 0\r\n\r\n".encode())
+        while s.recv(65536):
+            pass
+    t.join(20)
+    assert not t.is_alive() and not errors, errors
+    assert live.read_bytes() == b"not a notice this holder can read as its own"      # left: never removed on a token it has not seen
+
+
+def test_keep_hands_the_lanes_word_to_every_start(tmp_path, monkeypatch):
+    started = []
+
+    def run(cmd, **kw):
+        started.append(cmd)
+        return types.SimpleNamespace(returncode=0 if len(started) > 1 else 1)     # the first worker dies; the second is stopped on purpose
+
+    import subprocess as real_subprocess
+    monkeypatch.setattr(real_subprocess, "run", run)
+    monkeypatch.setattr(holder, "check_start", lambda child: None)
+    monkeypatch.setattr(holder.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sys, "argv", ["holder.py", "keep", str(tmp_path), str(tmp_path / "index"), "--model", "m", "--opening", "0123456789abcdef"])
+    holder.main()
+    assert len(started) == 2, started
+    for cmd in started:
+        assert cmd[cmd.index("--opening") + 1] == "0123456789abcdef" and "start" in cmd
+
+
 class FakeHeld:
     def __init__(self, *args):
         self.lock = threading.RLock()
