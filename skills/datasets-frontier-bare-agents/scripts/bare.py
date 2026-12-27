@@ -123,6 +123,39 @@ def error_text(stdout: str) -> str:
     return "\n".join(parts)
 
 
+
+def model_swaps(stdout: str) -> list[dict]:
+    """Every time Claude Code swapped the model in a stream-json run: [{"from", "to", "why"}], in order.
+
+    After a safeguards stop the CLI retries on another model and can keep it for the rest of the session. It says so
+    in one system event, subtype model_refusal_fallback, and nowhere a launcher used to look: the result still reads
+    success. On 26 Dec 2026 that passed 43 runs as done on a model nobody had asked for."""
+    found = []
+    for line in (stdout or "").split("\n"):
+        if "model_refusal_fallback" not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "system" and event.get("subtype") == "model_refusal_fallback":
+            # live output spells the fields original_model; a saved chat spells them originalModel
+            swap = {"from": str(event.get("original_model") or event.get("originalModel") or "unknown"),
+                    "to": str(event.get("fallback_model") or event.get("fallbackModel") or "unknown"),
+                    "why": str(event.get("api_refusal_category") or event.get("apiRefusalCategory") or event.get("trigger")
+                               or "not recorded")}
+            if swap not in found:
+                found.append(swap)
+    return found
+
+
+def swap_error(swaps: list[dict]) -> str:
+    """One line for a row's error: which model was swapped for which, and why."""
+    said = "; ".join(f"{s['from']} was swapped for {s['to']} ({s['why']})" for s in swaps)
+    return (f"answered by a model that was not asked for: {said}. The answer is kept, but it is not counted as done: "
+            "read it, then accept it by hand or run the job again on a model you name")
+
+
 def limit_hit(stderr: str | None, stdout: str | None) -> bool:
     """A usage limit, read only from stderr and the CLI's error channels in stdout."""
     return bool(LIMIT_PATTERN.search(stderr or "") or LIMIT_PATTERN.search(error_text(stdout or "")))

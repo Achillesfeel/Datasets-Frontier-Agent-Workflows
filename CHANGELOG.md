@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.7
+
+- A run answered by a model nobody asked for is no longer counted as done. After a safeguards stop, Claude Code can retry on another model and keep it for the rest of the session, and the result still reads success. `run_oneshot.py` and `run_tool_worker.py` now read the CLI's own swap event. The row gets `ok: false`, a `model_swap` list (`from`, `to`, `why`) and an error naming both models. The answer is kept for a person to read.
+- A one-shot is also caught when two models answered and no swap event was written. A tool worker's helper may run on another model by design, so for a worker only the event counts.
+- Found on 26 December 2026: 43 run logs held the event, and every one had passed as done.
+
 ## 2.8.6
 
 - `run_oneshot.py` keeps a finished answer that it cannot move into place, such as when another program locks the answer file on Windows while the agent runs. The row names the `.part` file that holds it, and a later run does not send that file as a packet. It used to delete the only copy of a paid answer.

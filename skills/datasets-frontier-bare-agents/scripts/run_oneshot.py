@@ -420,6 +420,14 @@ def run_one(cmd: list[str], env: dict, steps: str, packet: Path, out: Path, time
     text, result = read_stream(proc.stdout or "", models)
     row.update(receipt(result or {}, models))
     row["seconds"] = round(time.time() - start, 1)
+    # A one-shot has no tools and no helpers, so every reply comes from the 1 model asked for. A swap is in the CLI's
+    # own event, or shows as a second model among the replies.
+    swaps = bare.model_swaps(proc.stdout or "")
+    answered = list(dict.fromkeys(m for m in models if m != "<synthetic>"))
+    if not swaps and len(answered) > 1:
+        swaps = [{"from": answered[0], "to": answered[-1], "why": "not recorded"}]
+    if swaps:
+        row["model_swap"] = swaps
     write_error = None
     synthetic = bool(models) and all(m == "<synthetic>" for m in models)   # the CLI's own message, not a model's answer
     cli_text = synthetic or bool(result and result.get("is_error") and text == result.get("result"))   # an error sentence: it belongs in the row's error only
@@ -473,6 +481,8 @@ def run_one(cmd: list[str], env: dict, steps: str, packet: Path, out: Path, time
         return row | {"error": noted(detail), "limit_hit": limited}
     if write_error:
         return row | {"error": write_error}
+    if swaps:   # the answer is written and kept, as an incomplete one is: it is for a person to read, not a pass
+        return row | {"error": bare.swap_error(swaps)}
     if contract:
         warnings: list[str] = []
         obj = parse_answer(text, warnings)
