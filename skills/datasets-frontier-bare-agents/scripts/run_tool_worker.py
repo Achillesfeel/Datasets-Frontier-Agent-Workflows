@@ -579,6 +579,9 @@ def worker_result(stdout: str, work: Path | None = None) -> tuple[dict, dict]:
         elif text != outer["result"]:
             outer["partial_text"] = text
     info = receipt(outer, models)
+    swaps = bare.model_swaps(stdout)   # only the CLI's own event: a worker's helper may run on another model by design
+    if swaps:
+        info["model_swap"] = swaps
     denials = info["permission_denials"]
     denied = {d.get("tool_use_id") for d in denials}
     for key in sorted(refused - denied):
@@ -776,6 +779,8 @@ def run_one(cmd: list[str], folder: Path, template: str, timeout: int) -> dict:
         row["limit_hit"] = bare.limit_hit(proc.stderr, proc.stdout)
     elif refusal:
         row["error"] = refusal
+    elif row.get("model_swap"):
+        row["error"] = bare.swap_error(row["model_swap"])
     elif not isinstance(row["report"], str) or not row["report"].strip():
         row["error"] = "missing worker report"
     else:

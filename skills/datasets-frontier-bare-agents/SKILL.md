@@ -112,6 +112,7 @@ An agent holding a big packet should answer in one turn with no tools: any tool 
 ## Check the result
 
 - Stop at a failed stage. Read its error before spending again.
+- A row with `model_swap` was answered by another model than the one you asked for, after a safeguards stop. It is never `ok`. Read the kept answer, then accept it by hand or run that job again on a model you name.
 - Take cost from receipts. If missing, write "unknown" and reserve the full cap.
 - Match quotes to the live source, then test behaviour.
 - Run [`scripts/synthesis_check.py`](references/synthesis.md) on structured claims. The script does not read the claim's words, so a pass does not prove the wording. When two values conflict, re-read the source line. The source wins.

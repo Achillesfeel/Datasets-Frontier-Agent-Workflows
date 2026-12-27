@@ -868,3 +868,15 @@ def test_snapshot_handle_leaks_when_the_worker_cannot_be_read(monkeypatch):
 
     found = bare._windows_leftovers(Proc())
     assert found == [] and fake.closed == fake.opened
+
+
+def test_model_swaps_reads_both_spellings_and_skips_other_lines():
+    live = {"type": "system", "subtype": "model_refusal_fallback", "original_model": "a-2", "fallback_model": "a-1",
+            "api_refusal_category": "cyber"}
+    saved = {"type": "system", "subtype": "model_refusal_fallback", "originalModel": "b-2", "fallbackModel": "b-1",
+             "apiRefusalCategory": "bio"}
+    said = {"type": "assistant", "message": {"content": [{"type": "text", "text": "the words model_refusal_fallback, quoted"}]}}
+    stdout = "\n".join([json.dumps(live), "not json model_refusal_fallback", json.dumps(said), json.dumps(saved), json.dumps(live)])
+    assert bare.model_swaps(stdout) == [{"from": "a-2", "to": "a-1", "why": "cyber"}, {"from": "b-2", "to": "b-1", "why": "bio"}]
+    assert bare.model_swaps("") == [] and bare.model_swaps(json.dumps(said)) == []
+    assert "a-2 was swapped for a-1 (cyber)" in bare.swap_error(bare.model_swaps(stdout))

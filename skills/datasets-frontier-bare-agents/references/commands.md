@@ -187,6 +187,7 @@ This command starts Claude. Its printed ceiling is US$1.20, one worker plus one 
 - The probe must load at most 12,000 tokens, or 15,000 with skills on.
 - Each finished worker writes `result.json` and `stderr.txt` in its folder.
 - `--out` rows hold status, turns, report, cost, models, tool calls and refusals.
+- `model_swap` lists each time the CLI swapped the model after a safeguards stop: `from`, `to` and `why`. A row that has it is not `ok`, and its error names both models. One-shot rows carry it too.
 - `answer_form` says where the report's one JSON object is: `whole`, `fence`, `embedded` (inside prose) or `null`. It does not change `ok`.
 - With `--json-answer` each row also holds the parsed object as `answer`. `answer_recovered` is `true` when a fence or prose around it was left out, and `answer_note` gives the count of characters dropped. Zero or several objects give no `answer`.
 - A refused tool call fails the worker unless it recovers with a successful final call.

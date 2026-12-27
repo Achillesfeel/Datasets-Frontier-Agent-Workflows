@@ -1818,3 +1818,46 @@ def test_packets_skipped_after_a_limit_leave_no_row(tmp_path, monkeypatch, capsy
     assert all(not r["ok"] and r["cost_usd"] == 0 and r["cost_known"] is True for r in skipped)
     err = capsys.readouterr().err
     assert "3 packet(s) not started after the usage limit" in err and "b.md" in err
+
+
+# The event Claude Code writes when a safeguards stop makes it retry on another model (seen 26 Dec 2026).
+SWAP = {"type": "system", "subtype": "model_refusal_fallback", "trigger": "refusal", "direction": "retry", "scope": "session",
+        "original_model": "claude-opus-5-6", "fallback_model": "claude-opus-4-8", "api_refusal_category": "cyber"}
+
+
+def _oneshot_row(tmp_path, monkeypatch, events):
+    packet = tmp_path / "p.md"
+    packet.write_text("some packet text\n", encoding="utf-8")
+    out = tmp_path / "p.answer.md"
+    proc = types.SimpleNamespace(stdout="\n".join(json.dumps(e) for e in events), stderr="", returncode=0)
+    monkeypatch.setattr(ro.bare, "run_tree", lambda *args, **kwargs: proc)
+    monkeypatch.setattr(ro, "tokens_in", lambda result: 10)
+    return ro.run_one(["claude"], {}, "Do the task.", packet, out, 30), out
+
+
+def _said(model, text="the answer"):
+    return {"type": "assistant", "message": {"model": model, "stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}
+
+
+RESULT_OK = {"type": "result", "subtype": "success", "is_error": False, "result": "the answer", "num_turns": 1,
+             "total_cost_usd": 0.5, "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 4}}
+
+
+def test_a_run_answered_by_a_swapped_model_is_not_ok(tmp_path, monkeypatch):
+    row, out = _oneshot_row(tmp_path, monkeypatch, [_said("claude-opus-5-6", ""), SWAP, _said("claude-opus-4-8"), RESULT_OK])
+    assert row["ok"] is False
+    assert row["model_swap"] == [{"from": "claude-opus-5-6", "to": "claude-opus-4-8", "why": "cyber"}]
+    for word in ("claude-opus-5-6", "claude-opus-4-8", "cyber", "not counted as done"):
+        assert word in row["error"], word
+    assert out.read_text(encoding="utf-8") == "the answer"   # kept for a look, as an incomplete answer is
+
+
+def test_two_answering_models_with_no_swap_event_are_still_caught(tmp_path, monkeypatch):
+    row, _ = _oneshot_row(tmp_path, monkeypatch, [_said("claude-sonnet-5-6", ""), _said("claude-sonnet-5"), RESULT_OK])
+    assert row["ok"] is False
+    assert row["model_swap"] == [{"from": "claude-sonnet-5-6", "to": "claude-sonnet-5", "why": "not recorded"}]
+
+
+def test_a_run_on_one_model_is_ok_and_carries_no_swap(tmp_path, monkeypatch):
+    row, _ = _oneshot_row(tmp_path, monkeypatch, [_said("claude-opus-5-6"), RESULT_OK])
+    assert row["ok"] is True and "model_swap" not in row and "error" not in row

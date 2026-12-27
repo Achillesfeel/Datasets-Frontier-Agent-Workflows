@@ -2432,3 +2432,33 @@ def test_every_worker_is_told_it_is_a_bare_worker(monkeypatch):
     assert bare.worker_env()["BARE_AGENTS_WORKER"] == "1"
     monkeypatch.setenv("BARE_AGENTS_WORKER", "0")
     assert bare.worker_env()["BARE_AGENTS_WORKER"] == "1"
+
+
+def _worker_row(tmp_path, monkeypatch, events):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    proc = SimpleNamespace(stdout="\n".join(json.dumps(e) for e in events), stderr="", returncode=0)
+    monkeypatch.setattr(tw, "run_tree", lambda cmd, **kwargs: proc)
+    return tw.run_one(["claude"], folder, "task in {DIR}", 5)
+
+
+_SWAP = {"type": "system", "subtype": "model_refusal_fallback", "trigger": "refusal", "direction": "retry", "scope": "session",
+         "original_model": "claude-opus-5-6", "fallback_model": "claude-opus-4-8", "api_refusal_category": "cyber"}
+_DONE = {"type": "result", "subtype": "success", "is_error": False, "result": "done", "num_turns": 1, "stop_reason": "end_turn"}
+
+
+def test_a_worker_whose_model_was_swapped_is_not_ok(tmp_path, monkeypatch):
+    row = _worker_row(tmp_path, monkeypatch, [_SWAP, _DONE])
+    assert row["ok"] is False and row["report"] == "done"
+    assert row["model_swap"] == [{"from": "claude-opus-5-6", "to": "claude-opus-4-8", "why": "cyber"}]
+    assert "claude-opus-4-8" in row["error"] and "not counted as done" in row["error"]
+    saved = json.loads((tmp_path / "work" / "result.json").read_text(encoding="utf-8"))
+    assert saved["model_swap"] == row["model_swap"]
+
+
+def test_a_worker_with_a_helper_on_another_model_is_still_ok(tmp_path, monkeypatch):
+    # A worker's own helper may run on another model: only the swap event counts for a worker.
+    helper = {"type": "assistant", "parent_tool_use_id": "t1", "message": {"model": "claude-sonnet-5-6", "content": []}}
+    main = {"type": "assistant", "message": {"model": "claude-opus-5-6", "content": [{"type": "text", "text": "done"}]}}
+    row = _worker_row(tmp_path, monkeypatch, [main, helper, _DONE])
+    assert row["ok"] is True and "model_swap" not in row
