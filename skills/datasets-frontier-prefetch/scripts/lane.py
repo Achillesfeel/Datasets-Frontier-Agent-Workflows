@@ -22,7 +22,8 @@ check    FINDINGS has one finding a line: path, line, quoted words, separated by
          with # is a comment, unless it is a row for a file whose name starts with # (no space after the #).
 compare  two check outputs, or two findings files: which rows agree, which differ, which only one has.
 close    runs changed, writes the closing page (default LANE/CLOSE.md), stops the holder, sets the state "closed".
-         Close never deletes or moves anything in ROOT.
+         Close never deletes or moves anything in ROOT. --page FILE must be outside ROOT, and a new name or the page of
+         an earlier close of this ROOT: any other file is refused before the holder is asked, and the lane stays open.
 status   opening, open or closed, held or not, since when, and the holder's own status when it is live.
 
 Examples:
@@ -43,11 +44,13 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import errno
+import hashlib
 import http.client
 import io
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import stat
 import subprocess
@@ -58,6 +61,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import count  # noqa: E402
 EXIT_OK, EXIT_USAGE, EXIT_STATE, EXIT_NO_LANE, EXIT_NOT_CONFIRMED, EXIT_DIFFER, EXIT_FAILED = 0, 2, 3, 4, 5, 6, 7
+PAGE_HEAD_BYTES, PAGE_MARK_BYTES, DRAFT_TRIES = 65_536, 4_000_000, 20     # how much of a file close reads to know its own page;
+#                                                                           the most it hashes to see a change; names tried for a draft
 PAGE_LIST = 200          # each list on the closing page is cut here, with a count of the rest
 LIVE_WAIT = 300          # seconds open waits for the holder's LIVE.json
 STOP_WAIT = 60           # seconds close waits for LIVE.json to go
@@ -187,6 +192,87 @@ def same_folder(a, b):
         return os.path.samefile(a, b)
     except OSError:
         return False
+
+
+def under(path, folder):
+    """True when `path` lies in `folder`, however either is typed: by the resolved names, and by each parent that is there."""
+    with contextlib.suppress(OSError, ValueError):
+        if path != Path(folder).resolve() and path.is_relative_to(Path(folder).resolve()):
+            return True
+    return any(same_folder(p, folder) for p in path.parents)
+
+
+def own_page(dest, root):
+    """True when the file is a closing page of this project: what an earlier close wrote, and so what a close may replace.
+    Told by the lines close itself writes, the root among them. A title that looks like a page's is not enough."""
+    said = f"- Root: {root}".encode("utf-8", "backslashreplace").decode("utf-8")      # as close writes it
+    try:
+        with open(dest, "rb") as fh:                  # the start only: the title, a note of any number of lines, then these lines
+            head = fh.read(PAGE_HEAD_BYTES).decode("utf-8", "replace").replace("\r\n", "\n")
+    except OSError:
+        return False
+    return head.startswith("# Lane closed: ") and re.search(
+        "\n\n" + re.escape(said) + r"\n- Opened: [^\n]*\n- Closed: [^\n]*\n- Held by the holder: ", head) is not None
+
+
+def page_refusal(dest, root, lane):
+    """Why close may not write its page at `dest`, or an empty string. Close puts the page in place over whatever is there,
+    so the page may not be a file of the project, and may replace only an earlier closing page of this project.
+    One file under the project is its own: the CLOSE.md of a lane that is itself inside the project (a count-only lane).
+    The place is judged by the folder it is really in and the name as given: what is replaced is that entry, so a link
+    there is refused wherever it leads, and so is anything that is not an ordinary file."""
+    try:
+        place, mine = dest.parent.resolve() / dest.name, Path(lane).resolve()
+    except OSError as exc:
+        return f"{dest} could not be found: {exc}"
+    if under(place, root) and not (under(mine, root) and place == mine / "CLOSE.md"):
+        return f"{dest} is inside the project. Give a page outside {root}, or leave --page out"
+    try:
+        there = os.lstat(dest)
+    except FileNotFoundError:
+        return ""
+    except OSError as exc:
+        return f"{dest} could not be looked at: {exc}"
+    if not stat.S_ISREG(there.st_mode):
+        return f"{dest} is there and is a link or not an ordinary file. Give a new name"
+    if not own_page(dest, root):
+        return f"{dest} is there and is not an earlier closing page of this project. Give a new name, or move it away first"
+    return ""
+
+
+def page_mark(dest):
+    """What is at the page's place now: None when nothing is, else a hash of its bytes ("" when it cannot be read; its kind,
+    size and time when it is no ordinary file or is too big to be a page). Taken when the page is first allowed and again
+    before it is put in place, so a file that came or changed meanwhile is seen."""
+    try:
+        there = os.lstat(dest)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return ""
+    if not stat.S_ISREG(there.st_mode) or there.st_size > PAGE_MARK_BYTES:
+        return f"{there.st_mode}:{there.st_size}:{there.st_mtime_ns}"
+    try:
+        return hashlib.sha256(Path(dest).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def place_page(draft, dest, over):
+    """Put the draft at the page's place. `over` is True when an earlier page of this project is being replaced. A new page
+    is placed only where nothing is: by a hard link, which fails when a file has appeared, or where the volume has no hard
+    links by a rename (Windows refuses to rename over a file). Elsewhere one last look comes first, and is the only gap left."""
+    if over:
+        os.replace(draft, dest)
+        return
+    try:
+        os.link(draft, dest)
+    except FileExistsError:
+        raise
+    except OSError:
+        if os.name != "nt" and os.path.lexists(dest):
+            raise FileExistsError(errno.EEXIST, "a file has appeared at the page's place", str(dest)) from None
+        (os.rename if os.name == "nt" else os.replace)(draft, dest)
 
 
 def disk_name(folder, name):
@@ -1165,12 +1251,25 @@ def close_lane(a, info):
     dest = Path(a.page) if a.page else Path(a.lane) / "CLOSE.md"
     if dest.is_dir():                                 # found now, not after the holder has stopped
         return say({"error": f"the closing page could not be written: {dest} is a folder; lane remains open"}, EXIT_FAILED)
-    draft = dest.with_name(f"{dest.name}.{os.getpid()}.tmp")    # beside the page, and put in its place only once the holder has stopped
+    refused = page_refusal(dest, info["root"], a.lane)    # also before the holder is asked: a refused page stops nothing
+    if refused:
+        return say({"error": f"the closing page could not be written: {refused}; lane remains open"}, EXIT_FAILED)
+    was = page_mark(dest)                             # nothing, or the earlier page this close may replace: looked at again later
+    draft = None                                      # beside the page, and put in its place only once the holder has stopped
     try:
         try:
-            # A file name can hold what UTF-8 cannot, an unpaired surrogate: written as \udc80, not refused.
-            with open(draft, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:
-                fh.write("\n".join(page))
+            for _ in range(DRAFT_TRIES):              # made new, never opened over a file that is there: its name alone proves nothing
+                made = dest.with_name(f"{dest.name}.{os.getpid()}.{os.urandom(4).hex()}.tmp")
+                try:
+                    # A file name can hold what UTF-8 cannot, an unpaired surrogate: written as \udc80, not refused.
+                    with open(made, "x", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:
+                        draft = made                  # ours from here on, so ours to remove
+                        fh.write("\n".join(page))
+                    break
+                except FileExistsError:
+                    continue
+            else:
+                raise OSError(errno.EEXIST, "no free name for the draft beside the page", str(dest))
         except OSError as exc:
             return say({"error": f"the closing page could not be written: {exc}; lane remains open"}, EXIT_FAILED)
         stopped, code, note, keeper = None, EXIT_OK, live_note(a.lane), info.get("holder_pid")
@@ -1208,9 +1307,16 @@ def close_lane(a, info):
             if silent and note.is_file():                 # a holder that died can leave LIVE.json, and its id to another process
                 error += f". The holder did not answer /stop and {note} may be stale: if no holder is running, remove it and close again"
             return say({"error": error}, code)
+        late = page_refusal(dest, info["root"], a.lane)   # the holder took time to stop: is the place still what was allowed?
+        if not late and page_mark(dest) != was:
+            late = f"{dest} was written by something else while the holder was stopping"
+        if late:                                      # whatever came is left as it is; the holder has stopped, the lane has not closed
+            return say({"error": f"the closing page could not be put in place: {late}; lane remains open. "
+                                 "Close again, with another --page if the file is still there",
+                        "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
         try:
-            os.replace(draft, dest)
-        except OSError as exc:                        # the holder has stopped; an earlier page is as it was
+            place_page(draft, dest, over=was is not None)
+        except OSError as exc:                        # the holder has stopped; an earlier page, or a file that came, is as it was
             return say({"error": f"the closing page could not be put in place: {exc}; lane remains open. Close again",
                         "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
         info.update(state="closed", closed=closed, page=str(dest), holder_stopped=stopped)
@@ -1224,9 +1330,10 @@ def close_lane(a, info):
         if lost:                                          # closed, but the step that compares failed: not a clean close
             return say({"error": f"{lost}. The lane is closed all the same", **done}, EXIT_FAILED)
         return say(done)
-    finally:                                          # a close that was refused or cut short leaves no draft
-        with contextlib.suppress(OSError):
-            draft.unlink()
+    finally:                                          # a close that was refused or cut short leaves no draft of its own
+        if draft is not None:
+            with contextlib.suppress(OSError):
+                draft.unlink()
 
 
 def cmd_status(a):
@@ -1265,7 +1372,8 @@ def main(argv=None):
     m.add_argument("file_b")
     s = sub.add_parser("close", help="write the closing page, stop the holder, set the state closed")
     s.add_argument("lane")
-    s.add_argument("--page")
+    s.add_argument("--page", help="where the closing page goes (default LANE/CLOSE.md): outside ROOT, and a new name or the "
+                                  "page of an earlier close of this project")
     t = sub.add_parser("status", help="opening, open or closed, held or not, since when")
     t.add_argument("lane")
     a = ap.parse_args(argv)

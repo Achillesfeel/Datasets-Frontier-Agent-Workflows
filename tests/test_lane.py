@@ -2436,7 +2436,9 @@ class RowsClose(RowsBase):
         self.addCleanup(proc.wait)
         self.addCleanup(proc.kill)
         self.held(proc.pid, {"root": str(self.root), "pid": proc.pid})
-        for page, before in ((self.page, None), (self.base / "mine.md", "the page of an earlier close\n")):
+        earlier = (f"# Lane closed: an earlier close\n\n- Root: {self.root.resolve()}\n- Opened: 2026-01-01 00:00:00\n"
+                   "- Closed: 2026-01-01 00:01:00\n- Held by the holder: yes\n")     # a page close may replace, so it gets that far
+        for page, before in ((self.page, None), (self.base / "mine.md", earlier)):
             with self.subTest(page=page.name):
                 if before is not None:
                     page.write_text(before, encoding="utf-8")
@@ -2463,6 +2465,252 @@ class RowsClose(RowsBase):
         self.assertEqual(code, lane.EXIT_FAILED)
         self.assertIn("closing page", out["error"])
         self.assertEqual(ask.call_count, 0)
+
+    def project(self):
+        """Every file of the project with its bytes: what a close may never change."""
+        return {p.relative_to(self.root).as_posix(): p.read_bytes() for p in sorted(self.root.rglob("*")) if p.is_file()}
+
+    def refused(self, page, held=True):
+        """Close with this page, and check it was refused before the holder was asked, with the lane still open."""
+        if held:
+            self.held(None, {"root": str(self.root)})
+        else:
+            self.open()
+        before, others = self.project(), sorted(p.name for p in self.base.iterdir())
+        with patch.object(lane, "ask_holder", return_value=None) as ask, patch.object(lane, "STOP_WAIT", 0.2), \
+                patch.object(lane, "wait_for_keeper", return_value=False):     # were the page let through, the close would not hang
+            code, out = run("close", self.lane, "--page", page)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("closing page", out["error"])
+        self.assertIn("lane remains open", out["error"])
+        self.assertEqual(ask.call_count, 0)                       # the holder was not stopped for a page that is refused
+        self.assertEqual(self.state(), "open")
+        self.assertEqual(self.project(), before)                  # no file of the project was written, added or removed
+        self.assertEqual(sorted(p.name for p in self.base.iterdir()), others)     # and no draft or page was left beside it
+        self.assertFalse(self.page.exists())
+        return out
+
+    def test_a_page_that_is_a_file_of_the_project_is_refused_and_left_alone(self):
+        target = self.root / "a.py"
+        was = target.read_bytes()
+        out = self.refused(target)
+        self.assertEqual(target.read_bytes(), was)
+        self.assertIn("inside the project", out["error"])
+
+    def test_a_new_page_inside_the_project_is_refused(self):
+        for held in (True, False):
+            with self.subTest(held=held):
+                page = self.root / "docs" / "NEW-PAGE.md" if held else self.root / "NEW-PAGE.md"
+                page.parent.mkdir(exist_ok=True)
+                self.refused(page, held)
+                self.assertFalse(page.exists())
+                shutil.rmtree(self.lane)                          # a fresh lane for the next case
+
+    def test_a_page_typed_another_way_is_still_inside_the_project(self):
+        (self.base / "elsewhere").mkdir()
+        was = (self.root / "a.py").read_bytes()
+        self.refused(self.base / "elsewhere" / ".." / "root" / "a.py")
+        self.assertEqual((self.root / "a.py").read_bytes(), was)
+
+    def test_a_file_outside_the_project_that_is_no_closing_page_is_refused_and_left_alone(self):
+        other = "# Lane closed: (no note)\n\n- Root: C:/another/project\n- Opened: 2026-01-01 00:00:00\n- Closed: 2026-01-01 00:01:00\n" \
+                "- Held by the holder: no, by the count alone\n"
+        for name, old in (("notes.txt", b"my own notes\n"), ("empty.md", b""),
+                          ("titled.md", b"# Lane closed: notes\n\nmy own text under a title that looks like a page\n"),
+                          ("another project.md", other.encode())):
+            with self.subTest(page=name):
+                page = self.base / name
+                page.write_bytes(old)
+                out = self.refused(page, held=name == "notes.txt")
+                self.assertEqual(page.read_bytes(), old)
+                self.assertIn("not an earlier closing page", out["error"])
+                page.unlink()
+                shutil.rmtree(self.lane)
+
+    def test_the_page_of_an_earlier_close_of_this_project_is_replaced(self):
+        page = self.base / "report.md"
+        self.open()
+        self.assertEqual(run("close", self.lane, "--page", page)[0], lane.EXIT_OK)
+        first = page.read_bytes()
+        self.assertTrue(first.startswith(b"# Lane closed: (no note)"))
+        shutil.rmtree(self.lane)
+        (self.root / "b.py").write_text("z = 3\n", encoding="utf-8")
+        code, out = run("open", self.root, self.lane, "--model", self.no_model, "--note", "second run")
+        self.assertEqual(code, 0, out)
+        before = self.project()
+        code, out = run("close", self.lane, "--page", page)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertEqual(self.state(), "closed")
+        self.assertTrue(page.read_text(encoding="utf-8").startswith("# Lane closed: second run"))
+        self.assertEqual(self.project(), before)
+
+    def test_an_earlier_page_with_a_note_of_many_lines_is_still_known_and_replaced(self):
+        page, note = self.base / "report.md", "\n".join(f"line {i} of a long note" for i in range(1, 31))
+        for run_no in (1, 2):
+            with self.subTest(run=run_no):
+                code, out = run("open", self.root, self.lane, "--model", self.no_model, "--note", note)
+                self.assertEqual(code, 0, out)
+                code, out = run("close", self.lane, "--page", page)
+                self.assertEqual(code, lane.EXIT_OK, out)
+                self.assertIn("line 30 of a long note", page.read_text(encoding="utf-8"))
+                shutil.rmtree(self.lane)
+
+    def test_a_link_at_the_pages_place_is_refused_wherever_it_leads(self):
+        earlier = self.base / "earlier.md"                        # a real page of this project, outside it
+        self.open()
+        self.assertEqual(run("close", self.lane, "--page", earlier)[0], lane.EXIT_OK)
+        shutil.rmtree(self.lane)
+        was = earlier.read_bytes()
+        inside, outside = self.root / "link.md", self.base / "link.md"
+        made = []
+        for link in (inside, outside):
+            try:
+                link.symlink_to(earlier)
+                made.append(link)
+            except OSError:                                       # this login may not make links: the look at the entry is stood in for
+                pass
+        out = self.refused(inside if inside in made else self.root / "would be a link.md", held=False)
+        self.assertIn("inside the project", out["error"])         # judged by the folder the entry is in, not by where a link leads
+        shutil.rmtree(self.lane)
+        if outside in made:
+            why = self.refused(outside, held=False)["error"]
+        else:
+            outside.write_bytes(was)                              # an ordinary file here; the answer about its kind is the link's
+            self.assertEqual(lane.page_refusal(outside, str(self.root.resolve()), self.lane), "")      # as a file it is a page
+            with patch.object(lane.stat, "S_ISREG", return_value=False):
+                why = lane.page_refusal(outside, str(self.root.resolve()), self.lane)
+        self.assertIn("a link or not an ordinary file", why)
+        self.assertEqual(earlier.read_bytes(), was)
+
+    def test_a_close_cut_short_after_its_page_was_placed_can_be_run_again(self):
+        self.open()
+        real = lane.write_lane
+
+        def full_disk(folder, info):
+            if info.get("state") == "closed":
+                raise OSError("no space left")
+            return real(folder, info)
+
+        with patch.object(lane, "write_lane", full_disk):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_FAILED)
+        self.assertIn("Close again", out["error"])
+        self.assertTrue(self.page.is_file())                      # its own page is already there
+        code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertEqual(self.state(), "closed")
+
+    def test_a_file_named_like_the_draft_is_not_taken_for_the_draft(self):
+        self.open()
+        page = self.base / "report.md"
+        squat = [self.base / f"report.md.{os.getpid()}.tmp", self.lane / f"CLOSE.md.{os.getpid()}.tmp"]
+        for p in squat:
+            p.write_bytes(b"not a draft: mine")
+        code, out = run("close", self.lane, "--page", page)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertTrue(page.read_text(encoding="utf-8").startswith("# Lane closed"))
+        for p in squat:
+            self.assertEqual(p.read_bytes(), b"not a draft: mine", p.name)
+        self.assertEqual(sorted(p.name for p in self.base.iterdir() if p.name.startswith("report.md")),
+                         ["report.md", squat[0].name])           # the page, the file that was there, and no draft
+
+    def test_a_new_page_outside_the_project_and_the_default_page_still_close(self):
+        self.open()
+        new = self.base / "pages"
+        new.mkdir()
+        code, out = run("close", self.lane, "--page", new / "close.md")
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertTrue((new / "close.md").read_text(encoding="utf-8").startswith("# Lane closed"))
+        shutil.rmtree(self.lane)
+        self.open()
+        code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertTrue(self.page.read_text(encoding="utf-8").startswith("# Lane closed"))
+
+    def test_a_lane_inside_the_project_keeps_its_own_page_and_no_other_file_of_the_project(self):
+        self.lane = self.root / "lane inside"                     # a count-only lane: its CLOSE.md is under the root, and is its own
+        self.page = self.lane / "CLOSE.md"
+        was = (self.root / "a.py").read_bytes()
+        self.open()
+        code, out = run("close", self.lane, "--page", self.root / "a.py")
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("inside the project", out["error"])
+        self.assertEqual((self.root / "a.py").read_bytes(), was)
+        self.assertEqual(self.state(), "open")
+        code, out = run("close", self.lane, "--page", self.lane / "custom.md")     # under the project, and not the lane's own page
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("inside the project", out["error"])
+        self.assertFalse((self.lane / "custom.md").exists())
+        self.assertEqual(self.state(), "open")
+        code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertTrue(self.page.read_text(encoding="utf-8").startswith("# Lane closed"))
+        self.assertEqual((self.root / "a.py").read_bytes(), was)
+
+    def stopping(self, meanwhile):
+        """A held lane whose holder answers /stop, takes its notice away, and lets `meanwhile` happen before it has gone."""
+        self.held(None, {"root": str(self.root)})
+
+        def stop(*_):
+            meanwhile()
+            self.note.unlink()
+            return {}
+
+        return patch.object(lane, "ask_holder", side_effect=stop), patch.object(lane, "wait_for_keeper", return_value=True)
+
+    def test_a_file_that_appears_while_the_holder_stops_is_not_written_over(self):
+        page = self.base / "report.md"
+        asked, gone = self.stopping(lambda: page.write_bytes(b"written by someone else, just now\n"))
+        before = self.project()
+        with asked, gone:
+            code, out = run("close", self.lane, "--page", page)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("could not be put in place", out["error"])
+        self.assertIn("lane remains open", out["error"])
+        self.assertIs(out["holder_stopped"], True)                # the holder did stop, and the answer says so
+        self.assertEqual(page.read_bytes(), b"written by someone else, just now\n")
+        self.assertEqual(self.state(), "open")
+        self.assertEqual(self.project(), before)
+        self.assertEqual([p.name for p in self.base.iterdir() if p.name.startswith("report.md.")], [])
+        code, out = run("close", self.lane, "--page", self.base / "report 2.md")    # the lane can still be closed
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertEqual(self.state(), "closed")
+        self.assertEqual(page.read_bytes(), b"written by someone else, just now\n")
+
+    def test_an_earlier_page_that_changes_while_the_holder_stops_is_not_written_over(self):
+        page = self.base / "report.md"
+        self.open()
+        self.assertEqual(run("close", self.lane, "--page", page)[0], lane.EXIT_OK)
+        earlier = page.read_bytes()
+        for name, later in (("notes", b"my notes now, not a page\n"), ("a page of this project", earlier + b"- a line added since\n")):
+            with self.subTest(became=name):
+                page.write_bytes(earlier)
+                shutil.rmtree(self.lane)
+                asked, gone = self.stopping(lambda later=later: page.write_bytes(later))
+                with asked, gone:
+                    code, out = run("close", self.lane, "--page", page)
+                self.assertEqual(code, lane.EXIT_FAILED, out)
+                self.assertIn("could not be put in place", out["error"])
+                self.assertIs(out["holder_stopped"], True)
+                self.assertEqual(page.read_bytes(), later)
+                self.assertEqual(self.state(), "open")
+
+    def test_a_new_page_is_never_placed_over_a_file(self):
+        dest, draft = self.base / "page.md", self.base / "page.md.draft"
+        for links in (True, False):                               # a volume with hard links, and one without
+            with self.subTest(hard_links=links):
+                dest.write_bytes(b"came first\n")
+                draft.write_bytes(b"# Lane closed: x\n")
+                denied = patch.object(lane.os, "link", side_effect=OSError(errno.EPERM, "no hard links here"))
+                with (contextlib.nullcontext() if links else denied), self.assertRaises(FileExistsError):
+                    lane.place_page(draft, dest, over=False)
+                self.assertEqual(dest.read_bytes(), b"came first\n")
+                dest.unlink()
+                with (contextlib.nullcontext() if links else denied):
+                    lane.place_page(draft, dest, over=False)
+                self.assertEqual(dest.read_bytes(), b"# Lane closed: x\n")
+                dest.unlink()
+                draft.unlink(missing_ok=True)
 
     def test_a_name_utf8_cannot_hold_does_not_stop_the_close(self):
         self.open()
