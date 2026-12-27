@@ -68,6 +68,7 @@ PAGE_HEAD_BYTES, PAGE_MARK_BYTES, DRAFT_TRIES = 65_536, 4_000_000, 20     # how 
 PAGE_LIST = 200          # each list on the closing page is cut here, with a count of the rest
 LIVE_WAIT = 300          # seconds open waits for the holder's LIVE.json
 STOP_WAIT = 60           # seconds close waits for LIVE.json to go
+KEEPER_WAIT = 5          # seconds close then waits for the holder's keeper to end
 KILL_WAIT = 10           # seconds a failed open waits for the processes it ends to be gone
 ASK_AT_ONCE = 4          # findings check puts to the holder at one time; its listen queue takes five
 FIRST_LINE = 300         # characters of a verdict's first line the closing page shows
@@ -1495,6 +1496,7 @@ def close_lane(a, info):
         stopped, code, note, keeper = None, EXIT_OK, live_note(a.lane), info.get("holder_pid")
         written = Path(a.lane) / "LANE.json"              # open wrote it while the holder ran
         silent = False                                    # True when /stop got no answer: the holder may be gone
+        ran_out, absent = None, False                     # the wait that ran out (which, seconds, limit); no notice at the start
         at = endpoint(live) if live is not None else None      # the holder that was judged, and no other: LIVE.json is not read again
         if abandoned and told:                            # on the user's word nothing is asked of a holder and no process is ended
             stopped = None
@@ -1518,11 +1520,19 @@ def close_lane(a, info):
                 if kept:                              # not waited for: the processes are gone, and what is left is a question of whose
                     return say({"error": f"the holder has already ended but its notice was kept: {kept}; lane remains open. "
                                          f"If no holder is running, remove {note} and close again"}, EXIT_FAILED)
-            end = time.monotonic() + STOP_WAIT
-            while note.is_file() and time.monotonic() < end:
+            begun = time.monotonic()                      # each wait is timed by itself: /stop's own answer is in neither
+            while note.is_file() and time.monotonic() < begun + STOP_WAIT:
                 time.sleep(0.05)
+            spent = time.monotonic() - begun
             known = type(keeper) is int and keeper > 0        # a lane that names no keeper shows nothing about one
-            stopped = False if note.is_file() else wait_for_keeper(keeper, written) if known else None
+            if note.is_file():
+                stopped, ran_out = False, ("notice", spent, STOP_WAIT)
+            elif known:
+                begun = time.monotonic()
+                stopped = wait_for_keeper(keeper, written, int(KEEPER_WAIT * 1000))
+                ran_out = ("keeper", time.monotonic() - begun, KEEPER_WAIT)
+            else:
+                stopped = None
             if stopped is False:
                 code = EXIT_FAILED
             elif stopped is None:                         # the notice went, but its keeper cannot be seen or is not named
@@ -1531,17 +1541,29 @@ def close_lane(a, info):
                                      "close again with --holder-ended", "holder_stopped": None}, EXIT_FAILED)
         elif info.get("held"):                            # no notice, but an earlier close may have left the process ending
             proven = is_own(info) and type(keeper) is int and keeper > 0
-            stopped = wait_for_keeper(keeper, written) if proven else None      # elsewhere a process id says nothing
+            begun, absent = time.monotonic(), True        # this close saw no notice go: there was none when it began
+            stopped = wait_for_keeper(keeper, written, int(KEEPER_WAIT * 1000)) if proven else None      # elsewhere a process id says nothing
+            ran_out = ("keeper", time.monotonic() - begun, KEEPER_WAIT)
             if stopped is False:
                 code = EXIT_FAILED
             elif stopped is None and not told:            # it cannot be seen: not taken to have ended, and the lane stays open
                 return say({"error": f"the holder (process {keeper}) cannot be seen from here, so it is not taken to have ended; "
                                      "lane remains open. Check that it has ended, then close again with --holder-ended"}, EXIT_FAILED)
-        if code:
-            error = "holder has not stopped yet; lane remains open"
+        if code:                                          # one of the two waits ran out: say which, and for how long it waited
+            which, spent, limit = ran_out
+            error = "holder has not stopped yet; lane remains open. "
+            if which == "notice":
+                error += (f"Its notice, {note}, was still there after {spent:.1f} s (close waits {limit:g} s for the "
+                          "notice to go)")
+            else:
+                error += (("No notice was there when this close began" if absent else "Its notice went")
+                          + f", but its keeper (process {keeper}) was still running after {spent:.1f} s (close waits "
+                          f"{limit:g} s for the keeper to end)")
+            error += ". Run status on this lane, and close it again only once the holder has gone"
             if silent and note.is_file():                 # a holder that died can leave LIVE.json, and its id to another process
                 error += f". The holder did not answer /stop and {note} may be stale: if no holder is running, remove it and close again"
-            return say({"error": error}, code)
+            return say({"error": error, "state": info.get("state"), "wait": which, "waited_seconds": round(spent, 3),
+                        "wait_limit_seconds": limit}, code)
         with contextlib.ExitStack() as final:             # a last look for a holder's notice, and the close made final, as one step
             if info.get("held"):
                 sys.path.insert(0, str(HERE))
@@ -1574,7 +1596,7 @@ def close_lane(a, info):
             done = {"state": "closed", "page": str(dest), "closed": closed, "counts": ch["counts"],
                     "verdicts": [{"path": r, "first_line": f} for r, f in found], "holder_stopped": stopped}
             if lost:                                          # closed, but the step that compares failed: not a clean close
-                return say({"error": f"{lost}. The lane is closed all the same", **done}, EXIT_FAILED)
+                return say({"error": f"{lost}. The lane is closed all the same. Do not close it again", **done}, EXIT_FAILED)
             return say(done)
     finally:                                          # a close that was refused or cut short leaves no draft of its own
         if draft is not None:
