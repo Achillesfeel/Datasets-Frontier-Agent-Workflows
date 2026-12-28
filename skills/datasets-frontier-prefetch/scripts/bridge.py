@@ -18,12 +18,14 @@ or its reply is not whole JSON, 3 also when the holder is still working and did 
 "live": true, "busy": true: ask again, do not start a second holder), 4 when the holder refused or gave an answer this cannot read. Put quotes around the text of find and ask: if the shell splits it, a word in it that
 reads like a flag can be taken as one.
 """
+import contextlib
 import errno
 import json
 import os
 import shutil
 import socket
 import sys
+import time
 from pathlib import Path
 
 
@@ -62,6 +64,53 @@ def post(port, token, path, payload):
     return int(first[1]), body
 
 
+@contextlib.contextmanager
+def live_lock(index, wait=2.0):
+    """The one lock on LIVE.json in this index folder, shared by everything that writes, replaces or removes it: the
+    holder when it publishes its notice or takes it away, and a lane's close when it clears a dead holder's. Yields True
+    while this process alone holds it, False when another kept it for `wait` seconds, and None when the folder cannot hold
+    a lock at all (a writer then goes on as before; whoever would remove a notice does not). The lock is a byte of
+    LIVE.lock, which the system lets go of when the process ends, however it ends. Asking a holder and waiting for one are
+    done outside it."""
+    windows = sys.platform == "win32"
+    try:
+        fh = open(os.path.join(str(index), "LIVE.lock"), "a+b")
+    except OSError:
+        yield None
+        return
+    with fh:
+        mine, end = None, time.monotonic() + wait
+        while True:
+            try:
+                if windows:
+                    import msvcrt
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                mine = True
+                break
+            except (BlockingIOError, PermissionError):
+                mine = False
+                if time.monotonic() >= end:
+                    break
+                time.sleep(0.02)
+            except (OSError, ImportError):              # a drive, or a system, without locks
+                mine = None
+                break
+        try:
+            yield mine
+        finally:
+            if mine:
+                with contextlib.suppress(OSError):
+                    if windows:
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                    else:
+                        fcntl.flock(fh, fcntl.LOCK_UN)
+
+
 def call(index, path, payload):
     note = Path(index) / "LIVE.json"
     if not note.is_file():
@@ -73,6 +122,12 @@ def call(index, path, payload):
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:     # OverflowError: a port of Infinity or 1e999
         print(json.dumps({"live": False, "note": f"LIVE.json is there but not usable: {type(exc).__name__}: {exc}"}))
         sys.exit(3)
+    return call_at(port, token, path, payload)
+
+
+def call_at(port, token, path, payload):
+    """Ask the holder at this port, with this token. For a caller that has read a notice and judged whose it is: the
+    question then goes to that holder and no other, whatever LIVE.json holds by now."""
     try:
         status, body = post(port, token, path, payload)
         if 200 <= status < 300:

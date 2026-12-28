@@ -44,12 +44,14 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import errno
+import getpass
 import hashlib
 import http.client
 import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import signal
 import stat
@@ -171,14 +173,27 @@ def read_live(lane):
     return live
 
 
-def ask_holder(lane, path, payload):
-    """The bridge's own call, made in this process. None when the holder is not live or refused."""
-    if not live_note(lane).is_file():
+def endpoint(live):
+    """(port, token) of the holder this notice names, or None when it names none that can be asked."""
+    try:
+        port, token = int(live["port"]), live["token"]
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return (port, token) if isinstance(token, str) and token and 0 < port < 65536 else None
+
+
+def ask_holder(lane, path, payload, at=False):
+    """The bridge's own call, made in this process. None when the holder is not live or refused. at: the (port, token) of a
+    notice the caller has read and judged; the question then goes to that holder and no other, and LIVE.json is not read
+    again. at=None: the judged notice named no holder that can be asked, so nothing is sent."""
+    if at is None or not live_note(lane).is_file():
         return None
     sys.path.insert(0, str(HERE))
     import bridge                                     # standard library only, like this file
     try:
         with contextlib.redirect_stdout(io.StringIO()):     # the bridge prints its own notes; this command prints one object
+            if at:
+                return bridge.call_at(at[0], at[1], path, payload)
             return bridge.call(str(Path(lane) / "index"), path, payload)
     except (SystemExit, OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
         return None                                   # the last five: a damaged LIVE.json, or an answer cut short
@@ -192,6 +207,152 @@ def same_folder(a, b):
         return os.path.samefile(a, b)
     except OSError:
         return False
+
+
+_MACHINE = []                                         # worked out once a run
+
+
+def windows_sid():
+    """The security id of the login this process runs as, as text. Windows only. OSError when it cannot be asked for."""
+    import ctypes
+    from ctypes import wintypes
+    advapi, kernel = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes, kernel.LocalFree.argtypes = [wintypes.HANDLE], [ctypes.c_void_p]
+    advapi.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    advapi.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+    access = wintypes.HANDLE()
+    if not advapi.OpenProcessToken(kernel.GetCurrentProcess(), 0x0008, ctypes.byref(access)):      # TOKEN_QUERY
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        size = wintypes.DWORD()
+        advapi.GetTokenInformation(access, 1, None, 0, ctypes.byref(size))                        # 1: TokenUser; asks its size
+        held = ctypes.create_string_buffer(size.value)
+        if not size.value or not advapi.GetTokenInformation(access, 1, held, size, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        text = wintypes.LPWSTR()
+        if not advapi.ConvertSidToStringSidW(ctypes.cast(held, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.byref(text)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            return str(text.value)
+        finally:
+            kernel.LocalFree(text)
+    finally:
+        kernel.CloseHandle(access)
+
+
+def machine_key():
+    """(key, kind, host): a word for this computer and login that another computer or login does not share, how it is
+    known, and the computer's name for messages. The key is a hash of the system's machine id and the system's own id for
+    the login (the user id; on Windows the security id); neither is kept as it is. kind is "machine-id" only when the
+    system gave both. Without them the key is made of names, and kind is "name": a name can be changed, shared or handed
+    on, so it can show a lane is from elsewhere, and is never proof that a lane, a notice or a process is this login's own."""
+    if not _MACHINE:
+        ident = who = ""
+        windows = sys.platform == "win32"             # the system itself, whatever this module's `os` is made to say
+        with contextlib.suppress(OSError, ValueError, ImportError, AttributeError):
+            if windows:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
+                    ident = str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip()
+            else:
+                for place in ("/etc/machine-id", "/var/lib/dbus/machine-id"):
+                    with contextlib.suppress(OSError):
+                        with open(place, encoding="ascii", errors="replace") as fh:
+                            ident = fh.read(200).strip()
+                    if ident:
+                        break
+        with contextlib.suppress(OSError, ValueError, ImportError, AttributeError):
+            who = windows_sid() if windows else str(os.getuid())
+        host = platform.node() or "this computer"
+        if ident and who:
+            parts, kind = ("id", ident, who), "machine-id"
+        else:                                         # a child started with no environment has no user name either: that is said, not guessed
+            try:
+                name = getpass.getuser()
+            except (OSError, KeyError, ImportError):
+                name = ""
+            parts, kind = ("name", ident, who, host, name), "name"
+        key = hashlib.sha256("\0".join(parts).encode("utf-8", "backslashreplace")).hexdigest()[:32]
+        _MACHINE.append((key, kind, host))
+    return _MACHINE[0]
+
+
+def recorded(info):
+    """True when LANE.json names its open and says where it was opened, in the form this version writes. A lane of an
+    earlier version does neither, and one whose record is empty or damaged counts the same: not shown, so not assumed."""
+    on, word = info.get("opened_on"), info.get("opening")
+    return (isinstance(word, str) and bool(word) and isinstance(on, dict) and isinstance(on.get("key"), str) and bool(on["key"])
+            and on.get("kind") in ("machine-id", "name"))
+
+
+def is_own(info):
+    """True when LANE.json shows this lane was opened by this login on this computer, by the system's own ids, and names
+    the open that made it. Only then do process ids, a holder's silence or a notice left behind say anything here."""
+    return (recorded(info) and info["opened_on"]["kind"] == "machine-id" and machine_key()[1] == "machine-id"
+            and info["opened_on"]["key"] == machine_key()[0])
+
+
+def not_here(info):
+    """Why this lane is not this computer's to close, or an empty string. Told by what open recorded in LANE.json. A lane
+    that records nothing (one opened by an earlier version) is not refused: what cannot be shown of it is in may_clear."""
+    on = info.get("opened_on")
+    if isinstance(on, dict) and on.get("key") and on["key"] != machine_key()[0]:
+        return (f"this lane was opened on {on.get('host') or 'another computer'}, by another computer or login. "
+                "Close it there. Nothing was stopped or written here")
+    return ""
+
+
+LEGACY = ("this lane was opened by an earlier version and does not name the open that started its holder, so close cannot "
+          "tell that holder from another")
+
+
+def whose(info, live):
+    """Why the holder this notice names is not shown to be this lane's own, or an empty string. Asked before anything is
+    sent to it. A holder publishes the word its lane gave it at the open, and a restart by keep carries the word on."""
+    if not recorded(info):
+        return LEGACY
+    if live.get("opening") != info["opening"]:
+        return "the notice is from a holder that this lane's open did not start"
+    return ""
+
+
+def may_clear(info, live, judged):
+    """Why close may not clear a silent, ended holder's notice by itself, or an empty string when it may. Process ids say
+    nothing about another computer or login. So the lane must be shown to be this login's own, by the system's ids; the
+    notice must carry this lane's own word for its open; and the bytes compared at the removal must be the notice that
+    was judged."""
+    if not recorded(info):
+        return LEGACY
+    if not is_own(info):
+        return "this computer gives no machine id or login id to know its own lanes by"
+    try:
+        if whose(info, live) or judged is None or json.loads(judged) != live:
+            return "the notice is not the one that was judged, or is not this lane's holder's"
+    except ValueError:
+        return "the notice is not the one that was judged, or is not this lane's holder's"
+    return ""
+
+
+def clear_note(note, judged):
+    """Remove the notice whose bytes were judged to be a dead holder's. The look at it and the removal are one step, under
+    the lock that every writer of LIVE.json shares (bridge.live_lock): a holder publishing its own waits, or is waited
+    for. Returns an empty string when the judged notice is gone, by this or by its holder; else why it was kept: another
+    notice is there now, or the lock could not be taken. Nothing is renamed or hidden on the way."""
+    sys.path.insert(0, str(HERE))
+    import bridge                                     # standard library only, like this file
+    with bridge.live_lock(note.parent) as alone:
+        if alone is not True:
+            return "the lock on LIVE.json could not be taken, so it was left as it is"
+        try:
+            there = note.read_bytes()
+        except FileNotFoundError:
+            return ""
+        if there != judged:
+            return "a holder wrote its notice while the old one was being judged"
+        note.unlink()
+        return ""
 
 
 def under(path, folder):
@@ -566,17 +727,25 @@ def stop_tree(proc):
         time.sleep(0.05)
 
 
-def drop_dead_note(lane, all_gone=False):
+def drop_dead_note(lane, all_gone=False, opening=None):
     """Remove the LIVE.json a stopped holder wrote on its way out: it would refuse the next open. One whose process
-    still runs stays. all_gone: stop_tree confirmed the whole tree ended, so a note cut short goes too."""
+    still runs stays. all_gone: stop_tree confirmed the whole tree ended, so a notice that names no process goes too.
+    opening: the word of the open whose holder was just stopped. A notice that can be read is judged only if it carries
+    that word: one with another word, or none, was written by a holder this open did not start, and is left as it is.
+    A notice that cannot be read names no open either, so it is not shown to be this one's and is left too: that this
+    open's tree has ended says nothing about who wrote it. note_left says what to do about a notice that stayed."""
     try:
+        said = live_note(lane).read_bytes()           # the notice that is judged here, and no later one, is what goes
         try:
-            pid = json.loads(live_note(lane).read_text(encoding="utf-8")).get("pid")
-        except (ValueError, AttributeError):          # not JSON, or not an object: it names no process
-            pid = None
+            told = json.loads(said)
+            pid, word = told.get("pid"), told.get("opening")
+        except (ValueError, AttributeError):          # not JSON, or not an object: nothing shows whose it is
+            return
+        if not opening or word != opening:
+            return
         if type(pid) is not int or pid <= 0:
             if all_gone:
-                live_note(lane).unlink(missing_ok=True)
+                clear_note(live_note(lane), said)
             return
         if os.name == "nt":
             gone = wait_for_keeper(pid)
@@ -587,18 +756,30 @@ def drop_dead_note(lane, all_gone=False):
             except ProcessLookupError:
                 gone = True
         if gone:
-            live_note(lane).unlink(missing_ok=True)
+            clear_note(live_note(lane), said)
     except (OSError, ValueError, AttributeError):
         return
 
 
-def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=None):
+def note_left(lane):
+    """What to add to an error when a notice is still there after a holder was stopped. '' when none is."""
+    note = live_note(lane)
+    if not note.is_file():
+        return ""
+    return (f"; {note} was left as it is, because it is not shown to be the notice of a holder that has ended. Check "
+            "whose it is, and move it away only once you have confirmed that no holder is running")
+
+
+def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=None, opening=""):
     """Start `holder.py keep` detached, so it outlives this command. Returns (process, None) once LIVE.json is
-    there, or (None, why). named: called with the process before the wait, to record it."""
+    there, or (None, why). named: called with the process before the wait, to record it. opening: this open's own word,
+    which the holder publishes in LIVE.json and keep hands on to every restart, so close knows its own lane's holder."""
     log = open(Path(lane) / "holder.log", "a", encoding="utf-8")
     cmd = [sys.executable, "-u", "-B", str(HERE / "holder.py"), "keep", str(root), str(Path(lane) / "index"),
            "--model", model, "--count", str(Path(lane) / "count-open"), "--every", str(every)]
     cmd.extend(["--gpu-idle", str(gpu_idle)])
+    if opening:
+        cmd.extend(["--opening", opening])
     if reserve:
         cmd.append("--reserve")
     kw = {"stdin": subprocess.DEVNULL, "stdout": log, "stderr": subprocess.STDOUT, "env": child_env(), "close_fds": True}
@@ -641,15 +822,16 @@ def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=Non
     except BaseException:                             # Ctrl+C: no LANE.json will name this holder, so nothing would stop it
         if proc:
             left = stop_tree(proc)
-            drop_dead_note(lane, left == [])
+            drop_dead_note(lane, left == [], opening)
         raise
     code = proc.returncode
     left = stop_tree(proc)
-    drop_dead_note(lane, left == [])
+    drop_dead_note(lane, left == [], opening)
     unsure = f"the holder is not confirmed stopped, check process {', '.join(map(str, left))}" if left else ""
+    kept = note_left(lane)                            # a notice this clean-up could not show to be its own holder's
     if code is not None:
-        return None, f"holder.py keep ended with code {code}; " + (f"{unsure}; " if left else "") + "see holder.log in the lane"
-    return None, f"no LIVE.json after {LIVE_WAIT} s; {unsure or 'the holder was stopped'}; see holder.log in the lane"
+        return None, f"holder.py keep ended with code {code}; " + (f"{unsure}; " if left else "") + f"see holder.log in the lane{kept}"
+    return None, f"no LIVE.json after {LIVE_WAIT} s; {unsure or 'the holder was stopped'}; see holder.log in the lane{kept}"
 
 
 def put_back(lane, old):
@@ -713,6 +895,9 @@ def open_lane(a, root, lane):
     snap = load_snapshot(lane)                        # read once, before LANE.json: nothing may fail between that and the answer
     counted, size_note = len(snap), packet.size_note(sum(s for s, _ in snap.values()), len(snap))
     info = {"root": str(root.resolve()), "lane": str(lane.resolve()), "opened": now(), "note": a.note or "", "state": "open",
+            # For close: whose lane this is, and which holder is its own. `opening` is this open's own word, made new each
+            # time, given to the holder and published by it; `opened_on` says which computer and login ran the open.
+            "opening": os.urandom(8).hex(), "opened_on": dict(zip(("key", "kind", "host"), machine_key())),
             "held": False, "why_not_held": None, "holder_pid": None, "model": None, "every": a.every, "files_at_open": counted,
             "count_seconds": round(time.perf_counter() - t, 1), "closed": None}
     proc = None
@@ -738,7 +923,7 @@ def open_lane(a, root, lane):
                     with contextlib.suppress(OSError):        # the write after the wait reports a lane that cannot be written
                         write_lane(lane, {**info, "state": "opening", "holder_pid": keeper.pid})
                 try:
-                    proc, why = start_holder(root, lane, model, a.every, a.reserve, a.gpu_idle, named)
+                    proc, why = start_holder(root, lane, model, a.every, a.reserve, a.gpu_idle, named, info["opening"])
                 except Exception:                     # start_holder has stopped the holder
                     put_back(lane, old)
                     raise
@@ -754,12 +939,12 @@ def open_lane(a, root, lane):
     except BaseException as exc:                      # no LANE.json names this holder, so nothing else would stop it
         left = stop_tree(proc) if proc else []
         if proc:
-            drop_dead_note(lane, left == [])
+            drop_dead_note(lane, left == [], info["opening"])
         put_back(lane, old)
         if not isinstance(exc, OSError):
             raise
         unsure = f"; the holder is not confirmed stopped, check process {', '.join(map(str, left))}" if left else ""
-        return say({"error": f"LANE.json could not be written: {exc}{unsure}"}, EXIT_FAILED)
+        return say({"error": f"LANE.json could not be written: {exc}{unsure}{note_left(lane) if proc else ''}"}, EXIT_FAILED)
     return say(info | ({"size_note": size_note} if size_note else {}))
 
 
@@ -1182,17 +1367,19 @@ class Keeper:
         """Nothing: stop_tree asks this only when Windows does not say when the process started."""
 
 
-def stop_abandoned(lane, pid, written):
+def stop_abandoned(lane, pid, written, at=False, opening=None):
     """Stop the holder of an open that was cut short: by /stop when it is live, else by ending keep and all it started.
-    Returns the process ids not confirmed gone. written: LANE.json, which tells the keeper from a later process."""
+    Returns the process ids not confirmed gone. written: LANE.json, which tells the keeper from a later process.
+    at: as ask_holder takes it, the holder whose notice the caller judged to be this lane's own. opening: that open's
+    word, so a notice another holder writes in the meantime is not taken for the one being cleaned up after."""
     note = live_note(lane)
-    if note.is_file() and ask_holder(lane, "/stop", {}) is not None:
+    if note.is_file() and ask_holder(lane, "/stop", {}, at) is not None:
         end = time.monotonic() + STOP_WAIT
         while note.is_file() and time.monotonic() < end:
             time.sleep(0.05)
         wait_for_keeper(pid, written)
     left = [] if wait_for_keeper(pid, written, 0) is True else stop_tree(Keeper(pid))
-    drop_dead_note(lane, left == [])
+    drop_dead_note(lane, left == [], opening)
     return left
 
 
@@ -1218,16 +1405,49 @@ def close_lane(a, info):
     abandoned = info.get("state") == "opening"        # cmd_close has the lock, so the open that wrote it is gone
     if info.get("state") != "open" and not abandoned:
         return say({"error": f"this lane is not open (state {info.get('state')}, closed {info.get('closed')})"}, EXIT_STATE)
+    away = not_here(info)                             # before the walk, the page and /stop: another computer's lane is left whole
+    if away:
+        return say({"error": away, "lane": str(a.lane)}, EXIT_STATE)
+    told = bool(getattr(a, "holder_ended", False))    # the user's own word that the holder has ended: taken, and said to be theirs
+    if told and live_note(a.lane).is_file():          # that word is for a lane with no notice left. With one there, nothing is done
+        return say({"error": "--holder-ended is your word that the holder has ended and left no notice, but LIVE.json is there. "
+                             "Close without --holder-ended. Nothing was stopped or written here", "lane": str(a.lane)}, EXIT_STATE)
     if abandoned:
         info["held"] = live_note(a.lane).is_file()    # the holder may have become live after its open was cut short
+    judged = None                                     # the notice's own bytes: only this notice may be cleared later, and no other
     try:                                              # before the walk and the page: a close refused for an unreadable note or a foreign holder writes nothing
         live = read_live(a.lane) if info.get("held") else None
+        if live is not None:
+            with contextlib.suppress(OSError):
+                judged = live_note(a.lane).read_bytes()
     except ValueError as exc:
         return say({"error": f"{exc}; lane remains open"}, EXIT_FAILED)
     if live is not None and (not isinstance(live.get("root"), str) or not live["root"]
                              or (Path(live["root"]).resolve() != Path(info["root"]).resolve()
                                  and not same_folder(live["root"], info["root"]))):   # as open: one folder, typed two ways
         return say({"error": "foreign holder: check the lane before closing"}, EXIT_STATE)
+    doubt = whose(info, live) if live is not None else ""     # before the walk, the page and /stop: nothing is sent to a holder
+    if doubt is LEGACY:                                        # that is not shown to be this lane's own
+        return say({"error": f"{LEGACY}. On the computer and login that opened it, stop the holder yourself (bridge.py "
+                             f"{Path(a.lane) / 'index'} stop) and check that its process has ended and that {live_note(a.lane)} "
+                             "is gone. If the holder had already ended and left that file, remove it yourself. Then close again "
+                             "with --holder-ended. Nothing was stopped or written here", "lane": str(a.lane)}, EXIT_STATE)
+    if doubt:
+        return say({"error": f"foreign holder: {doubt}. Check the lane before closing"}, EXIT_STATE)
+    pid = info.get("holder_pid")
+    if abandoned and not is_own(info) and (pid or live is not None):
+        return say({"error": "this lane's open was cut short and the lane is not shown to be this login's own on this computer, so "
+                             f"its holder (process {pid}) is neither stopped nor taken to have ended. Check it yourself, on the "
+                             "computer that opened the lane; the lane is not closed", "lane": str(a.lane)}, EXIT_STATE)
+    if (info.get("held") and live is None and not abandoned and not told
+            and not (is_own(info) and type(pid) is int and pid > 0)):
+        # No notice is left, and nothing here can show that the holder has ended: the lane is not this login's own by the
+        # system's ids, or it names no process. A lane closed on a guess could not be closed again once the truth is known.
+        return say({"error": "this held lane has no notice left, and close cannot show that its holder has ended: "
+                             + ("the lane names no holder process" if is_own(info) else LEGACY if not recorded(info) else
+                                "this computer gives no machine id or login id to know its own lanes by")
+                             + f". On the computer that opened it, check that the holder (process {pid}) has ended, then close "
+                             "again with --holder-ended. Nothing was written here; the lane remains open", "lane": str(a.lane)}, EXIT_STATE)
     gone = root_gone(info)
     ch = {"error": gone} if gone else changes(a.lane, info, refresh=False)
     lost = ch.get("error")                            # close still stops the holder; the page says so and lists nothing as deleted
@@ -1275,61 +1495,87 @@ def close_lane(a, info):
         stopped, code, note, keeper = None, EXIT_OK, live_note(a.lane), info.get("holder_pid")
         written = Path(a.lane) / "LANE.json"              # open wrote it while the holder ran
         silent = False                                    # True when /stop got no answer: the holder may be gone
-        if abandoned:
-            left = stop_abandoned(a.lane, keeper, written)
+        at = endpoint(live) if live is not None else None      # the holder that was judged, and no other: LIVE.json is not read again
+        if abandoned and told:                            # on the user's word nothing is asked of a holder and no process is ended
+            stopped = None
+        elif abandoned:
+            left = stop_abandoned(a.lane, keeper, written, at, info.get("opening"))
             if left or note.is_file():
                 which = f", check process {', '.join(map(str, left))}" if left else ""
                 stale = f". If no holder is running, remove {note} and close again" if note.is_file() else ""
                 return say({"error": f"the holder is not confirmed stopped{which}; the lane is not closed{stale}"}, EXIT_FAILED)
             stopped = True
         elif info.get("held") and note.is_file():
-            silent = ask_holder(a.lane, "/stop", {}) is None
+            silent = ask_holder(a.lane, "/stop", {}, at) is None
             if (silent and live and has_ended(live.get("pid"), note) and has_ended(keeper, written)
                     and note.is_file()):                  # looked at again: a holder that removed it on its way out did stop
-                try:                                  # its own notice only: another holder may have started since
-                    if (read_live(a.lane) or {}).get("pid") == live["pid"]:
-                        note.unlink(missing_ok=True)
-                except (OSError, ValueError) as exc:
+                kept = may_clear(info, live, judged)      # is it shown to be this lane's own holder, on this computer?
+                try:                                  # its own notice only, and by its bytes: another holder may have started since
+                    kept = kept or clear_note(note, judged)
+                except OSError as exc:
                     return say({"error": f"the holder has already ended but {note} could not be removed: {exc}; lane remains open. "
                                          "Remove it and close again"}, EXIT_FAILED)
+                if kept:                              # not waited for: the processes are gone, and what is left is a question of whose
+                    return say({"error": f"the holder has already ended but its notice was kept: {kept}; lane remains open. "
+                                         f"If no holder is running, remove {note} and close again"}, EXIT_FAILED)
             end = time.monotonic() + STOP_WAIT
             while note.is_file() and time.monotonic() < end:
                 time.sleep(0.05)
-            stopped = not note.is_file() and wait_for_keeper(keeper, written)
+            known = type(keeper) is int and keeper > 0        # a lane that names no keeper shows nothing about one
+            stopped = False if note.is_file() else wait_for_keeper(keeper, written) if known else None
             if stopped is False:
                 code = EXIT_FAILED
+            elif stopped is None:                         # the notice went, but its keeper cannot be seen or is not named
+                return say({"error": f"the holder took its notice away, but its keeper (process {keeper}) cannot be seen from "
+                                     "here, so it is not taken to have ended; lane remains open. Check that it has ended, then "
+                                     "close again with --holder-ended", "holder_stopped": None}, EXIT_FAILED)
         elif info.get("held"):                            # no notice, but an earlier close may have left the process ending
-            stopped = wait_for_keeper(keeper, written)
+            proven = is_own(info) and type(keeper) is int and keeper > 0
+            stopped = wait_for_keeper(keeper, written) if proven else None      # elsewhere a process id says nothing
             if stopped is False:
                 code = EXIT_FAILED
+            elif stopped is None and not told:            # it cannot be seen: not taken to have ended, and the lane stays open
+                return say({"error": f"the holder (process {keeper}) cannot be seen from here, so it is not taken to have ended; "
+                                     "lane remains open. Check that it has ended, then close again with --holder-ended"}, EXIT_FAILED)
         if code:
             error = "holder has not stopped yet; lane remains open"
             if silent and note.is_file():                 # a holder that died can leave LIVE.json, and its id to another process
                 error += f". The holder did not answer /stop and {note} may be stale: if no holder is running, remove it and close again"
             return say({"error": error}, code)
-        late = page_refusal(dest, info["root"], a.lane)   # the holder took time to stop: is the place still what was allowed?
-        if not late and page_mark(dest) != was:
-            late = f"{dest} was written by something else while the holder was stopping"
-        if late:                                      # whatever came is left as it is; the holder has stopped, the lane has not closed
-            return say({"error": f"the closing page could not be put in place: {late}; lane remains open. "
-                                 "Close again, with another --page if the file is still there",
-                        "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
-        try:
-            place_page(draft, dest, over=was is not None)
-        except OSError as exc:                        # the holder has stopped; an earlier page, or a file that came, is as it was
-            return say({"error": f"the closing page could not be put in place: {exc}; lane remains open. Close again",
-                        "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
-        info.update(state="closed", closed=closed, page=str(dest), holder_stopped=stopped)
-        try:
-            write_lane(a.lane, info)
-        except OSError as exc:                            # the page is written and the holder stopped; only the state is not
-            return say({"error": f"the closed state could not be recorded: LANE.json could not be written: {exc}; lane remains open. "
-                                 "Close again", "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
-        done = {"state": "closed", "page": str(dest), "closed": closed, "counts": ch["counts"],
-                "verdicts": [{"path": r, "first_line": f} for r, f in found], "holder_stopped": stopped}
-        if lost:                                          # closed, but the step that compares failed: not a clean close
-            return say({"error": f"{lost}. The lane is closed all the same", **done}, EXIT_FAILED)
-        return say(done)
+        with contextlib.ExitStack() as final:             # a last look for a holder's notice, and the close made final, as one step
+            if info.get("held"):
+                sys.path.insert(0, str(HERE))
+                import bridge                             # standard library only, like this file
+                alone = final.enter_context(bridge.live_lock(note.parent))    # no holder publishes while this is decided
+                if note.is_file():                        # one wrote its notice while this lane's holder was waited for: it is left whole
+                    return say({"error": f"a holder's notice, {note}, appeared while the lane was being closed; lane remains open. "
+                                         "Find out whose holder it is before you close again", "holder_stopped": stopped}, EXIT_FAILED)
+                if alone is False:
+                    return say({"error": "another process keeps the lock on LIVE.json, so the close was not made final; lane "
+                                         "remains open. Close again", "holder_stopped": stopped}, EXIT_FAILED)
+            late = page_refusal(dest, info["root"], a.lane)   # the holder took time to stop: is the place still what was allowed?
+            if not late and page_mark(dest) != was:
+                late = f"{dest} was written by something else while the holder was stopping"
+            if late:                                      # whatever came is left as it is; the holder has stopped, the lane has not closed
+                return say({"error": f"the closing page could not be put in place: {late}; lane remains open. "
+                                     "Close again, with another --page if the file is still there",
+                            "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
+            try:
+                place_page(draft, dest, over=was is not None)
+            except OSError as exc:                        # the holder has stopped; an earlier page, or a file that came, is as it was
+                return say({"error": f"the closing page could not be put in place: {exc}; lane remains open. Close again",
+                            "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
+            info.update(state="closed", closed=closed, page=str(dest), holder_stopped=stopped)
+            try:
+                write_lane(a.lane, info)
+            except OSError as exc:                            # the page is written and the holder stopped; only the state is not
+                return say({"error": f"the closed state could not be recorded: LANE.json could not be written: {exc}; lane remains "
+                                     "open. Close again", "page": str(dest), "holder_stopped": stopped}, EXIT_FAILED)
+            done = {"state": "closed", "page": str(dest), "closed": closed, "counts": ch["counts"],
+                    "verdicts": [{"path": r, "first_line": f} for r, f in found], "holder_stopped": stopped}
+            if lost:                                          # closed, but the step that compares failed: not a clean close
+                return say({"error": f"{lost}. The lane is closed all the same", **done}, EXIT_FAILED)
+            return say(done)
     finally:                                          # a close that was refused or cut short leaves no draft of its own
         if draft is not None:
             with contextlib.suppress(OSError):
@@ -1372,6 +1618,9 @@ def main(argv=None):
     m.add_argument("file_b")
     s = sub.add_parser("close", help="write the closing page, stop the holder, set the state closed")
     s.add_argument("lane")
+    s.add_argument("--holder-ended", action="store_true",
+                   help="your own word that this lane's holder has ended, for a held lane with no notice left whose holder close "
+                        "cannot check (a lane of an earlier version, or a process it cannot see). Check first: nothing is stopped")
     s.add_argument("--page", help="where the closing page goes (default LANE/CLOSE.md): outside ROOT, and a new name or the "
                                   "page of an earlier close of this project")
     t = sub.add_parser("status", help="opening, open or closed, held or not, since when")

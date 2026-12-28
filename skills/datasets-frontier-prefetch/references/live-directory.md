@@ -26,7 +26,7 @@ No step here spends model tokens. Local work still uses disk, RAM and processor 
 | Packets | Write access to the output folder | `packets` holds output for your report |
 | `status`, `compare` | Read access | You get one JSON object |
 | `changed`, `check` | Lane access, as `changed` refreshes the index | You get counts or verdicts |
-| `close` | Lane owner only | `state` is `closed` and, for a held lane, `holder_stopped` is true |
+| `close` | Lane owner only | `state` is `closed` and, for a held lane, `holder_stopped` is true (`null` only after `--holder-ended`) |
 
 ## Count first
 
@@ -208,7 +208,7 @@ python -I -B scripts/lane.py compare checked-a.tsv checked-b.tsv
 - `compare` exits 0 for agreement and 6 for a difference.
 - `compare` matches rows by path and line. All quotations at a location count, including repeated ones. Different wording, verdicts or exact-line flags produce a difference. The order of rows and the checker used do not matter.
 
-Only the chat that owns the lane runs `close`, on the computer that opened it: from another one a running holder looks ended. The script does not check either.
+Only the chat that owns the lane runs `close`, on the computer and login that opened it. `close` checks the computer and the login: a lane opened elsewhere is refused with exit 3, and nothing is stopped or written. It also stops only the holder that its own `open` started. It knows that holder by a word the open gave it, which the holder publishes in `LIVE.json` and keeps over a restart. It cannot check which chat on this login owns the lane: that is still yours to keep.
 
 ```bash
 python -I -B scripts/lane.py close LANE
@@ -241,7 +241,11 @@ These numbers are from one tree of 320,000 files and 12 GB on one laptop, measur
 - **Exit 4 from `lane.py`.** The folder has no `LANE.json`, or the file is damaged.
 - **Exit 7 from `open`.** The count failed, or `LANE.json` could not be written. Read `error`, then `count.log`.
 - **Exit 7 from `check`.** The output file could not be written. The results are still in the printed JSON.
-- **Exit 7 from `close`.** The lane stays open. Read `error`. The closing page (`LANE/CLOSE.md`, or the `--page` path) could not be written, `LANE/index/LIVE.json` is damaged or the holder has not stopped. `close` clears the `LIVE.json` of a holder that it can confirm has ended. Remove the file yourself only when `close` names it and you have confirmed that the holder's process has ended. Then close again.
+- **Exit 7 from `close`.** The lane stays open. Read `error`. The closing page (`LANE/CLOSE.md`, or the `--page` path) could not be written, `LANE/index/LIVE.json` is damaged or the holder has not stopped. `close` clears the `LIVE.json` of a holder that it can confirm has ended and can show is its own: the lane was opened by this version on this computer and login, the system gave a machine id and a login id, and the notice carries that open's word. Otherwise it keeps the file and names it. Remove the file yourself only when `close` names it and you have confirmed that the holder's process has ended. Then close again.
+- **Exit 3 from `close`, naming an earlier version.** A held lane opened by 1.13.2 or earlier does not say which holder is its own, so `close` does not stop it. It does not clear that holder's notice either. On the computer and login that opened the lane, stop the holder yourself with `bridge.py LANE/index stop`. Confirm that its process has ended and that `LANE/index/LIVE.json` is gone. If the holder had already ended and left that file, remove it yourself. Then run `lane.py close LANE --holder-ended`. A plain `close` is refused again at that point, because nothing shows `close` that the holder has ended.
+- **Exit 3 or 7 from `close`, asking for `--holder-ended`.** No notice is left, and `close` cannot show that the holder has ended: the lane names no holder process, the process cannot be seen from here, or this computer gives no machine id or login id. The lane stays open. `--holder-ended` is your own word that the right holder has ended, so give it only after you have confirmed that yourself, on the computer and login that opened the lane. With it, `close` asks nothing of any holder and ends no process. It reports `holder_stopped` as `null`, which means the stop was not confirmed by `close`. While a `LIVE.json` is still there, the flag is refused with exit 3.
+- **Exit 7 from `close`, a notice appeared.** A holder wrote `LIVE.json` while the lane was being closed. The lane stays open and the notice is left whole. Find out whose holder it is before you close again.
+- **Exit 3 from `close`, "foreign holder".** The notice in `LANE/index` is not from the holder this lane's `open` started: another root, or another open's word. Nothing was stopped. Find out whose holder it is before you do anything to it.
 - **Exit 2, 3 or 4 from `bridge.py`.** Exit 2 means bad usage, including too many arguments: quote any text with spaces, because a quote the shell split up is refused. Exit 2 also means an `--out` file could not be written. Exit 3 means no live holder answers, or `LIVE.json` is broken or the reply is not whole JSON. Exit 3 with `"live": true, "busy": true` means the holder is still working and did not answer in time: ask again and keep to the one holder. Exit 4 means the holder refused the request or gave an answer the bridge cannot read.
 - **Packages seem missing.** `-I` ignores user-site packages. Use a Python environment that contains the optional parts.
 

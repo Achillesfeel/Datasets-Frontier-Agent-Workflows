@@ -236,9 +236,9 @@ def test_stale_live_note_named(tmp_path, monkeypatch, capsys):
     (box / "count-open" / "files.tsv").write_text("", encoding="utf-8")
     # This test's own pid stands for a dead holder's pid that now belongs to another, living process.
     note = box / "index" / "LIVE.json"
-    note.write_text(json.dumps({"pid": os.getpid(), "root": str(root)}), encoding="utf-8")
+    note.write_text(json.dumps({"pid": os.getpid(), "root": str(root), "opening": OPENING}), encoding="utf-8")
     info = {"root": str(root), "state": "open", "held": True, "holder_pid": os.getpid(), "opened": "x", "note": ""}
-    (box / "LANE.json").write_text(json.dumps(info), encoding="utf-8")
+    (box / "LANE.json").write_text(json.dumps(own(info)), encoding="utf-8")
     monkeypatch.setattr(lane, "ask_holder", lambda *a: None)     # nothing answers /stop
     monkeypatch.setattr(lane, "walk", lambda r: {})
     monkeypatch.setattr(lane, "STOP_WAIT", 0)
@@ -257,12 +257,12 @@ def test_close_after_lost_stop_reply(tmp_path, monkeypatch, capsys):
     (lane_dir / "count-open").mkdir()
     (lane_dir / "count-open" / "files.tsv").write_text("", encoding="utf-8")
     note = lane_dir / "index" / "LIVE.json"
-    note.write_text(json.dumps({"root": str(root), "pid": 4322}), encoding="utf-8")
+    note.write_text(json.dumps({"root": str(root), "pid": 4322, "opening": OPENING}), encoding="utf-8")
     info = {"root": str(root), "lane": str(lane_dir), "opened": "2026-01-01 00:00:00", "note": "", "state": "open",
             "held": True, "holder_pid": 4321, "closed": None}
-    (lane_dir / "LANE.json").write_text(json.dumps(info), encoding="utf-8")
+    (lane_dir / "LANE.json").write_text(json.dumps(own(info)), encoding="utf-8")
 
-    def stop_without_reply(lane_path, path, payload):
+    def stop_without_reply(lane_path, path, payload, *_):
         # The holder takes /stop, removes LIVE.json and exits, but its reply never arrives.
         assert path == "/stop"
         note.unlink()
@@ -288,10 +288,10 @@ def test_close_when_keeper_cannot_be_seen(tmp_path, monkeypatch, capsys):
     (folder / "index").mkdir(parents=True)
     info = {"root": str(root), "lane": str(folder), "opened": "2026-01-01 00:00:00", "note": "", "state": "open",
             "held": True, "holder_pid": 4321, "closed": None}
-    (folder / "LANE.json").write_text(json.dumps(info), encoding="utf-8")
-    lane.live_note(folder).write_text(json.dumps({"root": str(root), "pid": 4321}), encoding="utf-8")
+    (folder / "LANE.json").write_text(json.dumps(own(info)), encoding="utf-8")
+    lane.live_note(folder).write_text(json.dumps({"root": str(root), "pid": 4321, "opening": OPENING}), encoding="utf-8")
 
-    def stop(lane_dir, path, payload):
+    def stop(lane_dir, path, payload, *_):
         # the holder answers /stop and removes its LIVE.json on the way out
         assert path == "/stop"
         lane.live_note(lane_dir).unlink()
@@ -308,6 +308,13 @@ def test_close_when_keeper_cannot_be_seen(tmp_path, monkeypatch, capsys):
     code = lane.main(["close", str(folder)])
     out = json.loads(capsys.readouterr().out)
 
+    assert code == lane.EXIT_FAILED, out                 # not taken to have ended: the lane stays open, to be closed when it is known
+    assert "cannot be seen" in out["error"] and "--holder-ended" in out["error"]
+    assert out["holder_stopped"] is None
+    assert json.loads((folder / "LANE.json").read_text(encoding="utf-8"))["state"] == "open"
+
+    code = lane.main(["close", str(folder), "--holder-ended"])      # the user has looked, and says it has ended
+    out = json.loads(capsys.readouterr().out)
     assert code == lane.EXIT_OK, out
     assert out["state"] == "closed"
     assert out["holder_stopped"] is None
@@ -324,7 +331,7 @@ def test_close_reports_lane_json_write_failure(tmp_path, monkeypatch, capsys):
     (folder / "count-open" / "files.tsv").write_text("", encoding="utf-8")
     info = {"root": str(root), "lane": str(folder), "opened": "2026-01-01 00:00:00", "note": "", "state": "open",
             "held": False, "holder_pid": None}
-    (folder / "LANE.json").write_text(json.dumps(info), encoding="utf-8")
+    (folder / "LANE.json").write_text(json.dumps(own(info)), encoding="utf-8")
     monkeypatch.setattr(lane, "walk", lambda r: {})
 
     def refuse(lane_dir, new_info):
@@ -352,6 +359,14 @@ def run(*argv):
 
 def sleeper(seconds=60):
     return subprocess.Popen([sys.executable, "-I", "-c", f"import time; time.sleep({seconds})"], stdin=subprocess.DEVNULL)
+
+
+OPENING = "0123456789abcdef"                          # a hand-written lane's word for its open, and so its holder's
+
+
+def own(info):
+    """A hand-written LANE.json as this version writes one: opened here, by this login, with a word for the open."""
+    return {**info, "opening": OPENING, "opened_on": dict(zip(("key", "kind", "host"), lane.machine_key()))}
 
 
 ENDED = []                                            # kept to the end of the run: see ended_pid
@@ -382,9 +397,11 @@ class Base(unittest.TestCase):
         """An open lane that says a holder with this process id holds it, with this text in LIVE.json."""
         self.assertEqual(self.open()[0], 0)
         self.note.parent.mkdir(exist_ok=True)
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        if isinstance(note, dict) and "opening" not in note:
+            note = {**note, "opening": info.get("opening")}       # this open's own holder: it publishes the lane's word for the open
         if note is not None:
             self.note.write_text(note if isinstance(note, str) else json.dumps(note), encoding="utf-8")
-        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
         lane.write_lane(self.lane, info | {"held": True, "holder_pid": keeper})
 
     def child(self):
@@ -434,8 +451,12 @@ class Close(Base):
         self.assertEqual(run("close", self.lane)[0], lane.EXIT_STATE)
         self.assertFalse(self.page.exists())
 
-    def test_a_dead_holder_is_seen_at_once_and_its_notice_is_cleared(self):
+    def dead_holder(self):
+        """A held lane whose holder and keeper have ended and left the notice: written after the open, as a holder's is."""
         self.held(ended_pid(), {"root": str(self.root), "pid": ended_pid(), "port": 9, "token": "t"})
+
+    def test_a_dead_holder_is_seen_at_once_and_its_notice_is_cleared(self):
+        self.dead_holder()
         with patch.object(lane, "ask_holder", return_value=None), patch.object(lane, "STOP_WAIT", 3):
             t = time.monotonic()
             code, out = run("close", self.lane)
@@ -444,7 +465,7 @@ class Close(Base):
         self.assertFalse(self.note.exists())
 
     def test_a_dead_holders_notice_that_cannot_be_removed_is_named(self):
-        self.held(ended_pid(), {"root": str(self.root), "pid": ended_pid(), "port": 9, "token": "t"})
+        self.dead_holder()
         real = Path.unlink
 
         def unlink(path, *args, **kwargs):
@@ -460,7 +481,7 @@ class Close(Base):
         self.assertEqual(self.state(), "open")
 
     def test_a_notice_written_by_a_new_holder_meanwhile_is_never_removed(self):
-        self.held(ended_pid(), {"root": str(self.root), "pid": ended_pid(), "port": 9, "token": "t"})
+        self.dead_holder()
         fresh = self.child()
 
         def ask(*args):                               # another chat starts a holder while this close is running
@@ -498,7 +519,7 @@ class Close(Base):
     def test_a_reused_process_id_does_not_keep_the_lane_open(self):
         proc = self.child()
 
-        def answer(_lane, path, _payload):
+        def answer(_lane, path, _payload, *_):
             self.note.unlink()
             return {"stopping": True}
         self.held(proc.pid, {"root": str(self.root)})
@@ -529,7 +550,7 @@ class Open(Base):
 
         def start(root, folder, *_):
             self.note.parent.mkdir(exist_ok=True)
-            self.note.write_text(json.dumps({"pid": proc.pid}), encoding="utf-8")
+            self.note.write_text(json.dumps({"pid": proc.pid, "opening": _[-1]}), encoding="utf-8")     # the open's word comes last
             return proc, None
         done = types.SimpleNamespace(returncode=0, stdout="", stderr="")
         real = subprocess.run
@@ -852,7 +873,7 @@ def test_zombie_group_counts_as_stopped(tmp_path, monkeypatch):
         (proc_dir / str(pid) / "stat").write_text(stat + "\n", encoding="utf-8")
     (proc_dir / "self").mkdir()
     note = tmp_path / "LIVE.json"
-    note.write_text(json.dumps({"pid": 4243}), encoding="utf-8")
+    note.write_text(json.dumps({"pid": 4243, "opening": OPENING}), encoding="utf-8")
     live_stat = os.path.join(str(proc_dir), "4245")
     kills = []
     with monkeypatch.context() as m:
@@ -865,7 +886,7 @@ def test_zombie_group_counts_as_stopped(tmp_path, monkeypatch):
         m.setattr(os, "kill", lambda pid, sig: None)
         m.setattr(os, "name", "posix")
         left = lane.stop_tree(Keep())
-        lane.drop_dead_note(str(tmp_path))
+        lane.drop_dead_note(str(tmp_path), opening=OPENING)
         # One member still running: the group is not stopped, as before.
         os.mkdir(live_stat)
         with open(os.path.join(live_stat, "stat"), "w", encoding="utf-8") as fh:
@@ -979,9 +1000,9 @@ def test_posix_close_waits_for_keeper(tmp_path, monkeypatch, capsys):
         now.update(error=error, age=age, child=child)
         stat.write_text(f"4242 (python3) {state} 1 4242 4242", encoding="utf-8")
         info = {"root": str(root), "state": "open", "held": True, "holder_pid": 4242}
-        (home / "LANE.json").write_text(json.dumps(info), encoding="utf-8")
+        (home / "LANE.json").write_text(json.dumps(own(info)), encoding="utf-8")
         os.utime(home / "LANE.json", (time.time() - 3600,) * 2)
-        note.write_text(json.dumps({"root": str(root), "pid": 4243}), encoding="utf-8")
+        note.write_text(json.dumps({"root": str(root), "pid": 4243, "opening": OPENING}), encoding="utf-8")
 
     def close():
         code = lane.main(["close", str(home)])
@@ -1559,9 +1580,10 @@ class FailedOpen(unittest.TestCase):
     def test_a_stopped_holder_leaves_no_notice(self):
         real = lane.stop_tree
 
-        def late(proc):
+        def late(proc):                                   # this open's own holder writes its notice as it is stopped
+            word = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))["opening"]
             self.note.parent.mkdir(exist_ok=True)
-            self.note.write_text(json.dumps({"pid": proc.pid}), encoding="utf-8")
+            self.note.write_text(json.dumps({"pid": proc.pid, "opening": word}), encoding="utf-8")
             return real(proc)
         with patch.object(lane, "stop_tree", late):
             _, out = self.open()
@@ -1626,7 +1648,7 @@ class Handoff(unittest.TestCase):
         folder = self.path / "lane"
         marker = folder / "index/LIVE.json"
         marker.parent.mkdir(parents=True)
-        marker.write_text(json.dumps({"root": str(project)}), encoding="utf-8")
+        marker.write_text(json.dumps({"root": str(project), "opening": OPENING}), encoding="utf-8")
         release = self.path / "release"
         # The stand-in holds the log until it is released, then for 0.2 s more: a wait that returns at once is seen.
         script = "import os, sys, time\nwhile not os.path.exists(sys.argv[1]):\n    time.sleep(0.02)\ntime.sleep(0.2)"
@@ -1638,9 +1660,9 @@ class Handoff(unittest.TestCase):
             release.touch()
             return real(*args, **kw)
         try:
-            lane.write_lane(folder, {"root": str(project), "state": "open", "opened": "now", "held": True,
-                                     "holder_pid": proc.pid})
-            def answer(_folder, endpoint, data):
+            lane.write_lane(folder, own({"root": str(project), "state": "open", "opened": "now", "held": True,
+                                         "holder_pid": proc.pid}))
+            def answer(_folder, endpoint, data, *_):
                 if endpoint == "/stop":
                     marker.unlink()
                     return {"stopping": True}
@@ -1852,7 +1874,9 @@ def test_a_lasting_refusal_is_still_reported(tmp_path, monkeypatch):
 @pytest.mark.parametrize('text', BAD_NOTES)
 @pytest.mark.parametrize('left', [[], [4321]])
 @pytest.mark.parametrize('interrupt', [False, True])
-def test_bad_note_goes_only_when_the_tree_is_gone(tmp_path, monkeypatch, text, left, interrupt):
+def test_a_note_not_shown_to_be_this_opens_own_is_never_removed(tmp_path, monkeypatch, text, left, interrupt):
+    """Broken JSON, a list, a record with no word: none names this open, so none is removed, whatever became of the
+    tree. The reason for the failed start names the notice and says what to check."""
     root, folder = make_folders(tmp_path)
     note = lane.live_note(folder)
 
@@ -1864,15 +1888,48 @@ def test_bad_note_goes_only_when_the_tree_is_gone(tmp_path, monkeypatch, text, l
     monkeypatch.setattr(lane, 'stop_tree', stop)
     if interrupt:
         with pytest.raises(KeyboardInterrupt):
-            lane.start_holder(root, folder, 'model', 60)
+            lane.start_holder(root, folder, 'model', 60, opening=OPENING)
     else:
-        assert lane.start_holder(root, folder, 'model', 60)[0] is None
-    assert note.exists() == bool(left)
+        proc, why = lane.start_holder(root, folder, 'model', 60, opening=OPENING)
+        assert proc is None
+        assert str(note) in why and 'no holder is running' in why
+    assert note.read_text(encoding='utf-8') == text
 
 
-def test_bad_note_goes_when_lane_json_cannot_be_written(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize('word, mine', [(OPENING, True), ('feedfacefeedface', False), (None, False)])
+@pytest.mark.parametrize('left', [[], [4321]])
+@pytest.mark.parametrize('interrupt', [False, True])
+def test_a_readable_note_goes_only_when_it_carries_this_opens_word(tmp_path, monkeypatch, word, mine, left, interrupt):
+    """The clean-up after a start that failed judges a notice by the word of the open that started the holder: its own
+    goes once the whole tree has ended, another open's and one with no word stay whatever became of the tree."""
     root, folder = make_folders(tmp_path)
     note = lane.live_note(folder)
+    text = json.dumps({'pid': 'x', **({'opening': word} if word else {})})
+
+    def stop(proc):
+        note.write_text(text, encoding='utf-8')
+        return left
+
+    monkeypatch.setattr(lane.subprocess, 'Popen', lambda *a, **k: FakeProc(interrupt))
+    monkeypatch.setattr(lane, 'stop_tree', stop)
+    if interrupt:
+        with pytest.raises(KeyboardInterrupt):
+            lane.start_holder(root, folder, 'model', 60, opening=OPENING)
+    else:
+        proc, why = lane.start_holder(root, folder, 'model', 60, opening=OPENING)
+        assert proc is None
+        assert (str(note) in why) == (bool(left) or not mine)     # named only while it is still there
+    assert note.exists() == (bool(left) or not mine)
+    if note.exists():
+        assert note.read_text(encoding='utf-8') == text
+
+
+@pytest.mark.parametrize('text, stays', [('{"pid": 12', True), ('[]', True), ('{"pid": "x"}', True),
+                                         ('{"pid": "x", "opening": "0101010101010101"}', False)])
+def test_only_this_opens_own_note_goes_when_lane_json_cannot_be_written(tmp_path, monkeypatch, capsys, text, stays):
+    root, folder = make_folders(tmp_path)
+    note = lane.live_note(folder)
+    monkeypatch.setattr(lane.os, 'urandom', lambda n: b'\x01' * n)       # this open's word: 0101010101010101
 
     def run(cmd, **kwargs):
         (folder / 'count-open').mkdir(exist_ok=True)
@@ -1880,7 +1937,7 @@ def test_bad_note_goes_when_lane_json_cannot_be_written(tmp_path, monkeypatch, c
         return subprocess.CompletedProcess(cmd, 0, '', '')
 
     def start(*args):
-        note.write_text('{"pid": 12', encoding='utf-8')
+        note.write_text(text, encoding='utf-8')
         return FakeProc(), None
 
     def fail(*args):
@@ -1893,8 +1950,12 @@ def test_bad_note_goes_when_lane_json_cannot_be_written(tmp_path, monkeypatch, c
     monkeypatch.setattr(lane, 'write_lane', fail)
     args = argparse.Namespace(model=None, every=60, reserve=False, gpu_idle=30, note='')
     assert lane.open_lane(args, root, folder) == lane.EXIT_FAILED
-    assert 'LANE.json could not be written' in json.loads(capsys.readouterr().out)['error']
-    assert not note.exists()
+    error = json.loads(capsys.readouterr().out)['error']
+    assert 'LANE.json could not be written' in error
+    assert note.exists() == stays
+    assert (str(note) in error) == stays                  # a notice that was left is named, with what to check
+    if stays:
+        assert note.read_text(encoding='utf-8') == text
 
 
 @pytest.mark.parametrize('data', [
@@ -2346,8 +2407,10 @@ class RowsBase(unittest.TestCase):
         """An open lane that says a holder with this process id holds it, with this object in LIVE.json."""
         self.open()
         self.note.parent.mkdir(exist_ok=True)
-        self.note.write_text(json.dumps(note), encoding="utf-8")
         info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        if isinstance(note, dict) and "opening" not in note:
+            note = {**note, "opening": info.get("opening")}       # this open's own holder: it publishes the lane's word for the open
+        self.note.write_text(json.dumps(note), encoding="utf-8")
         lane.write_lane(self.lane, info | {"held": True, "holder_pid": keeper})
 
     def state(self):
@@ -2408,10 +2471,392 @@ class Verdicts(RowsBase):
                                ("empty/VERIFY-REPORT.md", "(empty)")])
 
 
+class CloseOwnership(RowsBase):
+    """Whose lane, and whose holder: close stops and clears only what it can show is this login's own, on this computer."""
+
+    def dead(self, **more):
+        """An open, held lane whose holder and keeper have both ended, with the holder's notice left behind."""
+        self.held(ended_pid(), {})
+        note = {"root": str(self.root), "pid": ended_pid(), "port": 9, "token": "old", "opening": self.lane_json().get("opening"), **more}
+        self.note.write_text(json.dumps({k: v for k, v in note.items() if v is not None}), encoding="utf-8")
+        return note
+
+    def lane_json(self):
+        return json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+
+    def set_lane(self, **change):
+        info = self.lane_json()
+        for key, value in change.items():
+            if value is None:
+                info.pop(key, None)
+            else:
+                info[key] = value
+        lane.write_lane(self.lane, info)
+
+    def everything(self):
+        """Every file under the test's folder with its bytes, the lock file apart: what a refused close may not change."""
+        return {p.relative_to(self.base).as_posix(): p.read_bytes() for p in sorted(self.base.rglob("*"))
+                if p.is_file() and p.name not in ("LIVE.lock", "open.lock")}
+
+    def untouched(self, code_wanted, why):
+        """Close, and check it was refused with nothing asked of a holder, nothing waited for, and no byte changed."""
+        before = self.everything()
+        with patch.object(lane, "ask_holder", return_value=None) as ask, patch.object(lane, "walk", side_effect=lane.walk) as walk, \
+                patch.object(lane, "STOP_WAIT", 0.2), patch.object(lane, "wait_for_keeper", return_value=True) as waited, \
+                patch.object(lane, "stop_tree", return_value=[]) as ended:
+            code, out = run("close", self.lane)
+        self.assertEqual(code, code_wanted, out)
+        self.assertIn(why, out["error"])
+        self.assertEqual((ask.call_count, walk.call_count, waited.call_count, ended.call_count), (0, 0, 0, 0))
+        self.assertEqual(self.everything(), before)
+        self.assertEqual(self.state(), before and self.lane_json()["state"])
+        return out
+
+    def kept(self, why):
+        """Close a lane whose holder is silent and ended, and check the notice was kept, at once, with the lane still open."""
+        was = self.note.read_bytes()
+        with patch.object(lane, "ask_holder", return_value=None), patch.object(lane, "STOP_WAIT", 5):
+            t = time.monotonic()
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertLess(time.monotonic() - t, 4, "a holder known to have ended is not waited for")
+        self.assertIn("lane remains open", out["error"])
+        self.assertIn(why, out["error"])
+        self.assertIn("LIVE.json", out["error"])
+        self.assertEqual(self.note.read_bytes(), was)
+        self.assertEqual(self.state(), "open")
+        self.assertFalse(self.page.exists())
+        return out
+
+    def test_open_records_its_own_word_and_the_computer_and_login_it_ran_on(self):
+        self.open()
+        first = self.lane_json()
+        self.assertRegex(first["opening"], r"^[0-9a-f]{16}$")
+        self.assertRegex(first["opened_on"]["key"], r"^[0-9a-f]{32}$")
+        self.assertIn(first["opened_on"]["kind"], ("machine-id", "name"))
+        self.assertIsInstance(first["opened_on"]["host"], str)
+        self.assertEqual(first["opened_on"]["key"], lane.machine_key()[0])
+        self.assertEqual(run("close", self.lane)[0], 0)
+        shutil.rmtree(self.lane)
+        self.open()
+        self.assertNotEqual(self.lane_json()["opening"], first["opening"])       # a word for each open, never one for the lane
+        self.assertEqual(self.lane_json()["opened_on"], first["opened_on"])      # the same computer and login every time
+
+    def test_the_holder_is_started_with_this_opens_word(self):
+        seen = []
+
+        class Started:
+            pid = 1
+
+            def poll(self):
+                return None
+
+        def popen(cmd, **kw):
+            seen.append(cmd)
+            raise OSError("not started: only the command is wanted here")
+
+        with patch.object(lane.subprocess, "Popen", popen):
+            try:
+                lane.start_holder(self.root, self.base, "model", 60, opening="0123456789abcdef")
+            except OSError:
+                pass
+        self.assertTrue(seen, "the holder's command was never built")
+        at = seen[0].index("--opening")
+        self.assertEqual(seen[0][at + 1], "0123456789abcdef")
+        self.assertIn("keep", seen[0])
+
+    def test_a_dead_holder_of_this_logins_own_lane_is_still_cleared(self):
+        self.dead()
+        if lane.machine_key()[1] != "machine-id":
+            self.skipTest("this system gives no machine id and login id: such a lane's notice is never cleared for it")
+        with patch.object(lane, "ask_holder", return_value=None) as ask, patch.object(lane, "STOP_WAIT", 5):
+            code, out = run("close", self.lane)
+        self.assertEqual((code, out.get("state"), out.get("holder_stopped")), (0, "closed", True), out)
+        self.assertEqual(ask.call_args.args[3], (9, "old"))       # /stop went to the holder that was looked at, by its port and token
+        self.assertFalse(self.note.exists())
+
+    def test_stop_goes_to_the_holder_that_was_judged_and_to_no_other(self):
+        self.dead(port=4321, token="judged")
+        sent = []
+        import bridge
+
+        def call_at(port, token, path, payload):
+            sent.append((port, token, path))
+            self.note.write_text(json.dumps({"root": str(self.root), "pid": 1, "port": 9999, "token": "another"}), encoding="utf-8")
+            raise OSError("no answer")
+
+        def call(*a):
+            sent.append(("the notice was read again", *a))
+            raise OSError("no answer")
+
+        with patch.object(bridge, "call_at", call_at), patch.object(bridge, "call", call), patch.object(lane, "STOP_WAIT", 0.2):
+            run("close", self.lane)
+        self.assertEqual(sent, [(4321, "judged", "/stop")])
+        self.assertIsNone(lane.ask_holder(self.lane, "/stop", {}, None))          # a notice that names no holder: nothing is sent
+        self.assertIsNone(lane.endpoint({"port": "x", "token": "t"}))
+        self.assertIsNone(lane.endpoint({"port": 9}))
+        self.assertEqual(lane.endpoint({"port": 9, "token": "t"}), (9, "t"))
+
+    def test_a_notice_rewritten_while_it_is_judged_is_kept(self):
+        alive = sleeper()
+        self.addCleanup(alive.wait)
+        self.addCleanup(alive.kill)
+        for name, change in (("the same open's holder, started again", {"port": 10, "token": "new"}),
+                             ("another process", {"pid": alive.pid, "port": 10, "token": "new"})):
+            with self.subTest(newer=name):
+                note = self.dead()
+                newer = json.dumps({**note, **change})
+                real, first = lane.has_ended, [True]
+
+                def ended(pid, seen):                             # a holder writes its notice while the old one is judged
+                    if first[0]:
+                        first[0] = False
+                        self.note.write_text(newer, encoding="utf-8")
+                    return real(pid, seen)
+
+                with patch.object(lane, "ask_holder", return_value=None), patch.object(lane, "has_ended", side_effect=ended), \
+                        patch.object(lane, "STOP_WAIT", 0.2):
+                    code, out = run("close", self.lane)
+                self.assertEqual(code, lane.EXIT_FAILED, out)
+                self.assertEqual(self.note.read_text(encoding="utf-8"), newer)     # the new notice is as its holder wrote it
+                self.assertEqual(self.state(), "open")
+                shutil.rmtree(self.lane)
+
+    def test_a_lane_opened_on_another_computer_or_login_is_refused_before_anything(self):
+        for with_note in (True, False):
+            with self.subTest(notice=with_note):
+                self.dead()
+                if not with_note:
+                    self.note.unlink()
+                self.set_lane(opened_on={"key": "0" * 32, "kind": "machine-id", "host": "the-other-pc"})
+                self.untouched(lane.EXIT_STATE, "the-other-pc")
+                shutil.rmtree(self.lane)
+
+    def test_one_path_on_two_computers_closes_only_where_it_was_opened(self):
+        here, there = ("a" * 32, "machine-id", "pc-a"), ("b" * 32, "machine-id", "pc-b")
+        with patch.object(lane, "machine_key", return_value=here, create=True):
+            self.open()
+        with patch.object(lane, "machine_key", return_value=there, create=True):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_STATE, out)
+        self.assertIn("pc-a", out["error"])
+        self.assertEqual(self.state(), "open")
+        with patch.object(lane, "machine_key", return_value=here, create=True):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_OK, out)
+        self.assertEqual(self.state(), "closed")
+
+    def test_a_held_lane_of_an_earlier_version_is_not_stopped_and_says_what_to_do(self):
+        for name, opening in (("its holder answers", None), ("a notice that carries a word", "feedfacefeedface")):
+            with self.subTest(notice=name):
+                self.dead(opening=opening)
+                self.set_lane(opened_on=None, opening=None)       # as 1.13.2 and earlier wrote LANE.json
+                out = self.untouched(lane.EXIT_STATE, "earlier version")
+                self.assertIn("bridge.py", out["error"])
+                self.assertIn("stop", out["error"])
+                self.assertIn("--holder-ended", out["error"])     # a plain close is refused again once the notice has gone
+                shutil.rmtree(self.lane)
+
+    def test_a_holder_this_lanes_open_did_not_start_is_not_stopped(self):
+        for name, opening in (("another open's word", "feedfacefeedface"), ("no word at all", None)):
+            with self.subTest(notice=name):
+                self.dead(opening=opening)
+                self.untouched(lane.EXIT_STATE, "foreign holder")
+                shutil.rmtree(self.lane)
+
+    def test_a_lane_known_only_by_names_keeps_a_silent_holders_notice(self):
+        self.dead()
+        self.set_lane(opened_on={**self.lane_json()["opened_on"], "kind": "name"})
+        self.kept("close again")
+
+    def test_this_logins_own_lane_with_no_notice_is_closed_once_its_keeper_is_seen_to_have_ended(self):
+        self.dead()
+        self.note.unlink()                                        # its holder was stopped through the bridge, and took its notice away
+        if lane.machine_key()[1] != "machine-id":
+            self.skipTest("this system gives no machine id and login id: a process id shows nothing of such a lane")
+        code, out = run("close", self.lane)
+        self.assertEqual((code, out.get("state"), out.get("holder_stopped")), (lane.EXIT_OK, "closed", True), out)
+
+    def test_a_cut_short_open_that_is_not_shown_to_be_this_logins_own_is_left_alone(self):
+        for name, with_note in (("a keeper's process id only", False), ("a notice too", True)):
+            with self.subTest(left=name):
+                self.dead()
+                if not with_note:
+                    self.note.unlink()
+                self.set_lane(state="opening", opened_on=None, opening=None)
+                self.untouched(lane.EXIT_STATE, "earlier version" if with_note else "cut short")
+                shutil.rmtree(self.lane)
+
+    def test_a_record_of_where_it_was_opened_that_is_empty_or_damaged_counts_as_none(self):
+        mine = lane.machine_key()[0]
+        for name, record, why in (("empty", {}, "earlier version"), ("not a record", "this pc", "earlier version"),
+                                  ("no key", {"kind": "machine-id", "host": "x"}, "earlier version"),
+                                  ("this computer's key, a kind this version does not write", {"key": mine, "kind": "trust me", "host": "x"}, "earlier version"),
+                                  ("another key, a kind this version does not write", {"key": "a" * 32, "kind": "trust me", "host": "pc-x"}, "pc-x")):
+            with self.subTest(opened_on=name):
+                self.dead()
+                self.set_lane(opened_on=record)
+                self.assertFalse(lane.is_own(self.lane_json()))
+                self.untouched(lane.EXIT_STATE, why)              # no /stop is sent on a record that shows nothing
+                shutil.rmtree(self.lane)
+
+    def test_a_restarted_holder_of_the_same_open_is_this_lanes_own_and_is_stopped(self):
+        self.dead(pid=None, port=4444, token="after the restart")           # keep started the worker again: a new token, the same word
+        asked = []
+
+        def stop(_lane, path, _payload, at):
+            asked.append((path, at))
+            self.note.unlink()
+            return {"stopping": True}
+
+        with patch.object(lane, "ask_holder", stop):
+            code, out = run("close", self.lane)
+        self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
+        self.assertEqual(asked, [("/stop", (4444, "after the restart"))])
+
+    def test_a_held_lane_with_no_notice_is_closed_only_on_proof_or_on_the_users_word(self):
+        cases = (("an earlier version's lane", {"opened_on": None, "opening": None}, "earlier version", lane.EXIT_STATE),
+                 ("a lane that names no holder process", {"holder_pid": None}, "names no holder process", lane.EXIT_STATE),
+                 ("a lane known only by names", {"opened_on": "name"}, "machine id", lane.EXIT_STATE))
+        for name, change, why, code_wanted in cases:
+            with self.subTest(lane=name):
+                self.dead()
+                self.note.unlink()
+                if change.get("opened_on") == "name":
+                    change = {"opened_on": {**self.lane_json()["opened_on"], "kind": "name"}}
+                info = self.lane_json() | change
+                lane.write_lane(self.lane, {k: v for k, v in info.items() if v is not None} | ({"holder_pid": None} if "holder_pid" in change else {}))
+                out = self.untouched(code_wanted, why)
+                self.assertIn("--holder-ended", out["error"])
+                self.assertEqual(self.state(), "open")                    # still open: it can be closed once the truth is known
+                code, out = run("close", self.lane, "--holder-ended")
+                self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
+                self.assertIsNone(out["holder_stopped"])                  # the user's word, not something close saw
+                shutil.rmtree(self.lane)
+
+    def test_the_look_at_a_notice_and_its_removal_are_one_step_under_the_shared_lock(self):
+        import bridge
+        self.note.parent.mkdir(parents=True)
+        old, newer = b'{"pid": 1, "token": "old"}', b'{"pid": 2, "token": "new"}'
+        self.note.write_bytes(old)
+        self.assertEqual(lane.clear_note(self.note, old), "")     # the notice that was judged: removed
+        self.assertFalse(self.note.exists())
+        self.assertEqual(lane.clear_note(self.note, old), "")     # already gone: its holder took it away itself
+        self.note.write_bytes(newer)
+        self.assertIn("wrote its notice", lane.clear_note(self.note, old))        # another is there now: kept
+        self.assertEqual(self.note.read_bytes(), newer)
+        with bridge.live_lock(self.note.parent) as mine:          # a holder is publishing just now
+            self.assertIs(mine, True)
+            with patch.object(bridge, "live_lock", lambda index, wait=0.1, real=bridge.live_lock: real(index, 0.1)):
+                why = lane.clear_note(self.note, newer)
+        self.assertIn("lock", why)
+        self.assertEqual(self.note.read_bytes(), newer)
+        self.assertEqual(lane.clear_note(self.note, newer), "")   # the lock is free again: the judged notice goes
+        self.assertEqual(sorted(p.name for p in self.note.parent.iterdir()), ["LIVE.lock"])
+
+
+    def test_the_users_word_never_comes_with_a_stop(self):
+        for name, state in (("an open lane", "open"), ("a cut-short open", "opening")):
+            with self.subTest(lane=name):
+                self.dead()
+                self.set_lane(state=state)
+                before = self.everything()
+                with patch.object(lane, "ask_holder", return_value={"stopping": True}) as ask, \
+                        patch.object(lane, "stop_tree", return_value=[]) as ended, patch.object(lane, "STOP_WAIT", 0.2):
+                    code, out = run("close", self.lane, "--holder-ended")
+                self.assertEqual(code, lane.EXIT_STATE, out)
+                self.assertIn("LIVE.json is there", out["error"])
+                self.assertEqual((ask.call_count, ended.call_count), (0, 0))      # a word that the holder has ended stops nothing
+                self.assertEqual(self.everything(), before)
+                shutil.rmtree(self.lane)
+
+    def test_a_cut_short_open_closed_on_the_users_word_ends_no_process(self):
+        self.dead()
+        self.note.unlink()
+        self.set_lane(state="opening")
+        with patch.object(lane, "ask_holder", return_value=None) as ask, patch.object(lane, "stop_tree", return_value=[]) as ended:
+            code, out = run("close", self.lane, "--holder-ended")
+        self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
+        self.assertIsNone(out["holder_stopped"])
+        self.assertEqual((ask.call_count, ended.call_count), (0, 0))
+
+    def test_a_notice_that_appears_while_the_keeper_is_waited_for_keeps_the_lane_open(self):
+        newer = json.dumps({"root": str(self.root), "pid": 1, "port": 10, "token": "new", "opening": "feedfacefeedface"})
+        for name, with_note in (("the holder answered and took its notice away", True), ("no notice was left", False)):
+            with self.subTest(close=name):
+                self.dead()
+                if not with_note:
+                    self.note.unlink()
+
+                def stop(_lane, _path, _payload, _at):
+                    self.note.unlink()
+                    return {"stopping": True}
+
+                def waited(pid, seen=None, wait=5000):            # another holder starts on this index while the old keeper ends
+                    self.note.write_text(newer, encoding="utf-8")
+                    return True
+
+                with patch.object(lane, "ask_holder", stop), patch.object(lane, "wait_for_keeper", waited):
+                    code, out = run("close", self.lane)
+                self.assertEqual(code, lane.EXIT_FAILED, out)
+                self.assertIn("appeared while the lane was being closed", out["error"])
+                self.assertEqual(self.note.read_text(encoding="utf-8"), newer)     # the new holder's notice is whole
+                self.assertEqual(self.state(), "open")
+                self.assertFalse(self.page.exists())
+                shutil.rmtree(self.lane)
+
+    def test_a_keeper_that_is_not_named_or_cannot_be_seen_is_not_taken_to_have_ended(self):
+        for name, keeper, seen in (("the lane names no keeper", None, True), ("the keeper cannot be seen", "a process id", None)):
+            with self.subTest(keeper=name):
+                self.dead()
+                if keeper is None:
+                    lane.write_lane(self.lane, self.lane_json() | {"holder_pid": None})
+
+                def stop(_lane, _path, _payload, _at):
+                    self.note.unlink()
+                    return {"stopping": True}
+
+                with patch.object(lane, "ask_holder", stop), patch.object(lane, "wait_for_keeper", return_value=seen):
+                    code, out = run("close", self.lane)
+                self.assertEqual(code, lane.EXIT_FAILED, out)
+                self.assertIn("not taken to have ended", out["error"])
+                self.assertIn("--holder-ended", out["error"])
+                self.assertEqual(self.state(), "open")
+                with patch.object(lane, "wait_for_keeper", return_value=seen):
+                    code, out = run("close", self.lane, "--holder-ended")       # the user has looked
+                self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
+                self.assertIsNone(out["holder_stopped"])
+                shutil.rmtree(self.lane)
+
+    def test_the_clean_up_after_a_cut_short_open_leaves_another_holders_notice(self):
+        self.dead()
+        mine = self.lane_json()["opening"]
+        gone = json.loads(self.note.read_text(encoding="utf-8"))["pid"]
+        for name, notice, stays in (("this open's own, its process ended", {"pid": gone, "opening": mine}, False),
+                                    ("another open's word, its process ended", {"pid": gone, "opening": "feedfacefeedface"}, True),
+                                    ("no word at all, its process ended", {"pid": gone}, True),
+                                    ("this open's word, no process named, the tree not confirmed", {"opening": mine}, True)):
+            with self.subTest(notice=name):
+                self.note.write_text(json.dumps(notice), encoding="utf-8")
+                lane.drop_dead_note(self.lane, False, mine)
+                self.assertEqual(self.note.exists(), stays)
+        self.note.write_text(json.dumps({"pid": gone, "opening": mine}), encoding="utf-8")
+        lane.drop_dead_note(self.lane, True)                      # the caller knows no word for the open: nothing that reads is judged
+        self.assertTrue(self.note.exists())
+        for text in ('{"pid": 12', "[]", "not json at all", ""):  # nothing in these names an open: the tree's end shows nothing
+            with self.subTest(unreadable=text):
+                self.note.write_text(text, encoding="utf-8")
+                lane.drop_dead_note(self.lane, True, mine)
+                self.assertEqual(self.note.read_text(encoding="utf-8"), text)
+        self.note.write_text(json.dumps({"opening": mine}), encoding="utf-8")
+        lane.drop_dead_note(self.lane, True, mine)                # this open's word, and its whole tree confirmed ended: it goes
+        self.assertFalse(self.note.exists())
+
+
 class RowsClose(RowsBase):
     def test_the_lanes_own_holder_under_another_spelling_is_not_foreign(self):
         alias = str(self.base / "mapped drive" / "root")      # not there: resolve() cannot make it the root
-        self.held(None, {"root": alias})
+        self.held(ended_pid(), {"root": alias})
         self.note.unlink()                            # the holder has gone; only the test of whose it was is left
         real = lane.same_folder
         one = {os.path.normcase(alias), os.path.normcase(str(self.root.resolve()))}
@@ -2419,7 +2864,8 @@ class RowsClose(RowsBase):
         def same(a, b):
             return {os.path.normcase(str(a)), os.path.normcase(str(b))} == one or real(a, b)
 
-        with patch.object(lane, "read_live", return_value={"root": alias}), patch.object(lane, "same_folder", same):
+        mine = {"root": alias, "opening": json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))["opening"]}
+        with patch.object(lane, "read_live", return_value=mine), patch.object(lane, "same_folder", same):
             code, out = run("close", self.lane)
         self.assertEqual(code, lane.EXIT_OK, out)
         self.assertEqual(self.state(), "closed")
@@ -2649,7 +3095,7 @@ class RowsClose(RowsBase):
 
     def stopping(self, meanwhile):
         """A held lane whose holder answers /stop, takes its notice away, and lets `meanwhile` happen before it has gone."""
-        self.held(None, {"root": str(self.root)})
+        self.held(ended_pid(), {"root": str(self.root)})          # its keeper has a process id, which a later close can see has ended
 
         def stop(*_):
             meanwhile()

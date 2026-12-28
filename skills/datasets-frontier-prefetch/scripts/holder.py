@@ -33,6 +33,7 @@ from pathlib import Path, PureWindowsPath
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402     (standard library only: the lock on LIVE.json that every writer of it shares)
 import count  # noqa: E402
 import embed as gpu  # noqa: E402
 import index as indexer  # noqa: E402
@@ -727,6 +728,10 @@ class Held:
 CANNOT_START = 2                          # exit code for an error that every start would repeat; argparse uses it too
 
 
+class NoLock(OSError):
+    """The first notice could not be written under the lock that every writer of LIVE.json shares."""
+
+
 class Server(ThreadingHTTPServer):
     """On Windows SO_REUSEADDR lets a second program bind a port that is listened on, so the port is asked for alone."""
     allow_reuse_address = os.name != "nt"
@@ -801,33 +806,53 @@ def start(a):
     def note(first=False):
       """Write LIVE.json. The newest holder takes it at its start; an older one leaves it alone while that one is up."""
       with note_lock:                                       # the request handler and the card keeper both write it
-        if done.is_set() or (not first and other_holder()):
+        # The lock every process shares for this file: the look at whose notice is there and the write are one step, and
+        # no close clears a notice while it is being replaced. Nothing is written without it. A later notice that cannot
+        # have it is left out, and the next one looks again. The first one waits longer, and if it still cannot have the
+        # lock the holder does not start: one that nobody can find, or tell from another, must not be left running.
+        with bridge.live_lock(d, 30 if first else 2) as alone:
+          if done.is_set():
             return
-        n = {"pid": os.getpid(), "port": server.server_address[1], "token": ticket, "root": str(Path(a.root).resolve()),
-             "reserved": res.notes, "loaded_in_seconds": round(held.load_seconds, 1), "since": since, "started_ns": started_ns, **held.status()}
-        for left in d.glob("LIVE.json*.tmp"):               # a killed holder's holds a token; a recent one may be in use
+          if alone is not True:
+            if first:
+              raise NoLock(f"LIVE.json in {d} could not be locked: " + ("another process kept LIVE.lock" if alone is False else
+                           "this folder cannot hold a lock (put the index on a local drive)") + "; the holder is not started")
+            return
+          if not first and other_holder():
+            return
+          n = {"pid": os.getpid(), "port": server.server_address[1], "token": ticket, "root": str(Path(a.root).resolve()),
+               "reserved": res.notes, "loaded_in_seconds": round(held.load_seconds, 1), "since": since, "started_ns": started_ns, **held.status()}
+          if getattr(a, "opening", ""):                     # the lane's own word for this open: a restart by keep carries it on
+            n["opening"] = a.opening
+          for left in d.glob("LIVE.json*.tmp"):             # a killed holder's holds a token; a recent one may be in use
             try:
                 if time.time() - left.stat().st_mtime > 60:
                     left.unlink()
             except OSError:
                 pass
-        tmp = d / tmp_name
-        tmp.unlink(missing_ok=True)                         # one left by a failed write would keep its own mode
-        with open(tmp, "w", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)) as fh:    # it holds the token
+          tmp = d / tmp_name
+          tmp.unlink(missing_ok=True)                       # one left by a failed write would keep its own mode
+          with open(tmp, "w", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)) as fh:    # it holds the token
             fh.write(json.dumps(n, indent=1))
-        replace_file(tmp, d / "LIVE.json")
+          replace_file(tmp, d / "LIVE.json")
 
     def drop_note():
-        """Remove LIVE.json, unless another holder on this index has written its own since. Returns what was done, for the log."""
-        try:
-            if json.loads((d / "LIVE.json").read_text(encoding="utf-8"))["token"] != ticket:
-                return "left (another holder's)"
-        except FileNotFoundError:
-            return "already gone"
-        except (ValueError, KeyError, TypeError):           # any other OSError goes to the caller: whose notice it is cannot be told
-            pass
-        (d / "LIVE.json").unlink(missing_ok=True)
-        return "removed"
+        """Remove LIVE.json, unless another holder on this index has written its own since. Returns what was done, for the log.
+        The look and the removal are one step, under the lock all writers of the file share. Only a notice that is read and
+        carries this holder's own token goes. Without the lock, or when the file cannot be read as that, it is left: the
+        next holder writes its own over it, and a close names it."""
+        with bridge.live_lock(d) as alone:
+            if alone is not True:
+                return "left (LIVE.json could not be locked)"
+            try:
+                if json.loads((d / "LIVE.json").read_text(encoding="utf-8"))["token"] != ticket:
+                    return "left (another holder's)"
+            except FileNotFoundError:
+                return "already gone"
+            except (ValueError, KeyError, TypeError):       # any other OSError goes to the caller: whose notice it is cannot be told
+                return "left (it cannot be read as this holder's own)"
+            (d / "LIVE.json").unlink(missing_ok=True)
+            return "removed"
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -903,7 +928,7 @@ def start(a):
         ram = held.ram_mb()
         print(f"LIVE: {len(held.files):,} files, {len(held.hashes):,} chunks in {ram:,.0f} MB of RAM (limit {a.ram_mb:,} MB), loaded from the SSD copy in "
               f"{held.load_seconds:.1f}s, card {held.device}, port {server.server_address[1]}" + (" | OVER THE RAM LIMIT" if ram > a.ram_mb else ""), flush=True)
-    except OSError:                                         # the notice or the log cannot be written: give back what the
+    except OSError as exc:                                  # the notice or the log cannot be written: give back what the
         done.set()                                          # finally below would have, then end with the same error
         server.server_close()
         for step in ((d / tmp_name).unlink, drop_note, held.saver.close, res.release):    # the .tmp holds the token
@@ -911,6 +936,9 @@ def start(a):
                 step()
             except Exception:
                 pass
+        if isinstance(exc, NoLock):                         # every start would end the same way: keep must not try again for ever
+            print(f"cannot start: {exc}", flush=True)
+            raise SystemExit(CANNOT_START) from exc
         raise
 
     def survived(what, exc):
@@ -1047,6 +1075,8 @@ def main():
     s.add_argument("--every", type=int, default=300)
     s.add_argument("--ram-mb", type=int, default=3000)
     s.add_argument("--port", type=int, default=0)
+    s.add_argument("--opening", default="", help="the lane's own word for the open that started this holder: written to LIVE.json, "
+                                                  "so lane.py close stops and clears only its own lane's holder")
     s.add_argument("--gpu-idle", type=float, default=30, help="free the card after this many seconds without an embedding (0: hold it); a reload costs about 0.35 s")
     s.add_argument("--card-timeout", type=float, default=60, help="force-shut when one embedding runs this many seconds past 0.05 s a text")
     s.add_argument("--reserve", action="store_true", help="lock the index pieces, pin the memory and keep the computer awake")

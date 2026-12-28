@@ -582,3 +582,24 @@ class APipeClosedOnWindowsIsAQuietExit(unittest.TestCase):
             child.stderr.close()
         self.assertEqual(err.decode("utf-8", "replace"), "")
         self.assertEqual(child.returncode, 2)       # bad usage, as with the pipe open
+
+
+def test_the_lock_on_the_notice_is_held_by_one_at_a_time(tmp_path):
+    with bridge.live_lock(tmp_path) as first:
+        assert first is True
+        with bridge.live_lock(tmp_path, 0.1) as second:         # another writer of LIVE.json, here or in another process
+            assert second is False
+    with bridge.live_lock(tmp_path, 0.1) as again:               # let go of when the first was done
+        assert again is True
+    with bridge.live_lock(tmp_path / "no such index") as none:   # a folder that cannot hold the lock: said, not taken as held
+        assert none is None
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["LIVE.lock"]
+
+
+def test_a_call_to_a_judged_holder_goes_to_its_port_and_token_and_reads_no_notice(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(bridge, "post", lambda port, token, path, payload: (asked.append((port, token, path)), (200, b'{"ok": true}'))[1])
+    (tmp_path / "LIVE.json").write_text(json.dumps({"port": 2222, "token": "the notice's"}), encoding="utf-8")
+    assert bridge.call_at(1111, "the judged holder's", "/stop", {}) == {"ok": True}
+    assert bridge.call(str(tmp_path), "/status", {}) == {"ok": True}      # the plain call still reads the notice, and uses the same sender
+    assert asked == [(1111, "the judged holder's", "/stop"), (2222, "the notice's", "/status")]
