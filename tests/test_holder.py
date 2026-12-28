@@ -2,6 +2,7 @@
 import argparse
 import atexit
 import contextlib
+import fnmatch
 import http.client
 import importlib.util
 import io
@@ -295,7 +296,7 @@ def test_two_holders_do_not_fight_over_the_notice(tmp_path, monkeypatch):
             time.sleep(0.01)
         raise AssertionError(f"the holder's notice was not published: {errors}")
     token = lambda: json.loads(live.read_text(encoding="utf-8"))["token"]
-    left = tmp_path / "LIVE.json.dead.tmp"             # left by a holder killed long ago
+    left = tmp_path / "LIVE.json.deadbeef.tmp"         # left by a holder killed long ago
     left.write_text("{}")
     os.utime(left, (1, 1))
     t1, one = launch()
@@ -2444,3 +2445,35 @@ class LoadServerTests(unittest.TestCase):
             self.h.stalled = lambda *a: (0, 0)
         self.assertEqual(seen, [3])
         self.assertFalse(self.live.exists())
+
+def test_only_a_holders_own_old_drafts_are_cleared_beside_the_notice(tmp_path):
+    """The loop that clears drafts a killed holder left, run as it is in holder.py on stand-in files: only
+    LIVE.json.tmp and LIVE.json.<8 hex>.tmp older than 60 seconds go. Any other name, and any draft 60 seconds old or
+    newer, stays. Nothing on disk is touched."""
+    import ast
+    source = ast.parse((SCRIPTS / "holder.py").read_text(encoding="utf-8"))
+    loop = [node for f in ast.walk(source) if isinstance(f, ast.FunctionDef) and f.name == "note"
+            for node in ast.walk(f) if isinstance(node, ast.For) and getattr(node.target, "id", "") == "left"]
+    assert len(loop) == 1
+    names = ["LIVE.json.tmp", "LIVE.json.0123abcd.tmp", "LIVE.json.fedcba98.tmp", "LIVE.json.data.tmp", "LIVE.json.user.tmp",
+             "LIVE.jsonx.tmp", "LIVE.json..tmp", "LIVE.json.9abcdef.tmp", "LIVE.json.123456789.tmp", "LIVE.json.ABCDEF01.tmp",
+             "LIVE.json.12345678.backup.tmp", "LIVE.json.abcdefgh.tmp"]
+
+    class Entry:
+        def __init__(self, name, age):
+            self.name, self.age, self.gone = name, age, False
+
+        def stat(self):
+            return types.SimpleNamespace(st_mtime=10_000 - self.age)
+
+        def unlink(self):
+            self.gone = True
+    entries = [Entry(n, age) for n in names for age in (5, 60, 61, 3600)]
+    folder = types.SimpleNamespace(glob=lambda pattern: (e for e in entries if fnmatch.fnmatchcase(e.name, pattern)))
+    scope = {"d": folder, "time": types.SimpleNamespace(time=lambda: 10_000), "OLD_NOTE_DRAFT": getattr(holder, "OLD_NOTE_DRAFT", None)}
+    if scope["OLD_NOTE_DRAFT"] is None:
+        scope.pop("OLD_NOTE_DRAFT")
+    exec(compile(ast.Module(body=loop, type_ignores=[]), "holder.py", "exec"), scope)
+    gone = sorted((e.name, e.age) for e in entries if e.gone)
+    print("PROOF_REACHED", flush=True)
+    assert gone == sorted((n, age) for n in ("LIVE.json.tmp", "LIVE.json.0123abcd.tmp", "LIVE.json.fedcba98.tmp") for age in (61, 3600))

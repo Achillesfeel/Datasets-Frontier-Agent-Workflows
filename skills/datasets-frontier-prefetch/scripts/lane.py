@@ -7,7 +7,7 @@ it. A second chat, on another login on the same computer, can enter the lane to 
   lane.py changed LANE [--no-refresh]
   lane.py check LANE FINDINGS [--out FILE]
   lane.py compare FILE_A FILE_B
-  lane.py close LANE [--page FILE]
+  lane.py close LANE [--page FILE] [--holder-ended]
   lane.py status LANE
 
 open     counts ROOT into LANE/count-open (how things were; nothing is opened), builds the index in LANE/index and
@@ -16,15 +16,23 @@ open     counts ROOT into LANE/count-open (how things were; nothing is opened), 
          lane is still opened, by the count alone ("held": false). A holder that is not live in time is stopped with
          every process it started; "why_not_held" says so, or names the processes it could not confirm stopped.
          A model value ending in @mean is refused: the holder supports cls pooling only.
-changed  every file added, changed (size or time) and deleted since open, of any kind. LANE is left out.
-check    FINDINGS has one finding a line: path, line, quoted words, separated by tabs. Each is confirmed through the
-         holder when it is live (the call `bridge.py confirm` makes), else from the file on disk. A line starting
+changed  every file added, changed (size or time) and deleted since open, of any kind. LANE is left out. Only this
+         lane's own holder, as status judges it, is asked to refresh first; the lists are always this command's own walk.
+         A lane an earlier version opened names no open, so its holder is judged by root alone, by status as here.
+check    FINDINGS has one finding a line: path, line, quoted words, separated by tabs. Each is confirmed through this
+         lane's own holder when it is live (the call `bridge.py confirm` makes), else from the file on disk. Which
+         holder is judged once, as status judges it, and every batch goes to that one; any other is asked nothing. A line starting
          with # is a comment, unless it is a row for a file whose name starts with # (no space after the #).
 compare  two check outputs, or two findings files: which rows agree, which differ, which only one has.
-close    runs changed, writes the closing page (default LANE/CLOSE.md), stops the holder, sets the state "closed".
+close    runs changed, writes the closing page (default LANE/CLOSE.md), stops the holder this lane's own open
+         started, sets the state "closed". Run it on the computer and login that opened the lane: a lane opened
+         elsewhere, or a held lane of an earlier version, is refused and nothing is stopped. --holder-ended is your own word
+         that the holder has ended, for a held lane with no notice left; it asks nothing of a holder.
          Close never deletes or moves anything in ROOT. --page FILE must be outside ROOT, and a new name or the page of
          an earlier close of this ROOT: any other file is refused before the holder is asked, and the lane stays open.
-status   opening, open or closed, held or not, since when, and the holder's own status when it is live.
+status   opening, open or closed, held or not, since when, and the holder's own status when it is live. "notice" says
+         whose holder LIVE.json names. Only this lane's own holder is asked: one for this ROOT, started by this lane's
+         open. A holder of another root or another open is named there and asked nothing.
 
 Examples:
   python lane.py open "C:/work/project" "C:/lanes/run-12" --note "fix the parser, 40 agents"
@@ -37,7 +45,8 @@ On Linux and macOS the command is python3 and the folders are written the POSIX 
   python3 lane.py close ~/lanes/run-12
 
 Every command prints one JSON object. Exit codes: 0 done; 2 bad usage; 3 the lane is in the wrong state (open on an
-open lane, close on a closed one); 4 not a lane; 5 check: at least one finding not confirmed; 6 compare: the two
+open lane, close on a closed one) or close refused it and stopped nothing (opened elsewhere, a holder that is not
+shown to be its own); 4 not a lane; 5 check: at least one finding not confirmed; 6 compare: the two
 differ; 7 a step failed. Standard library only: the other scripts are started as processes.
 """
 import argparse
@@ -138,12 +147,14 @@ def write_lane(lane, info):
 
 @contextlib.contextmanager
 def opening(lane):
-    """True while this command alone may open LANE, False when another open has it. The system drops the lock when
-    the process ends, however it ends, so a crash leaves nothing to clear."""
+    """True while this command alone may open or close LANE, False when another open or close has it, None when the
+    lock cannot be taken at all (a drive or a system without locks, or another error). None is never taken as held: an
+    open or close then refuses. The system drops the lock when the process ends, however it ends, so a crash leaves
+    nothing to clear."""
     with open(Path(lane) / "open.lock", "a+b") as fh:
         mine = True
         try:
-            if os.name == "nt":
+            if sys.platform == "win32":               # the system itself, as bridge.live_lock asks it
                 import msvcrt
                 fh.seek(0)
                 msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
@@ -152,9 +163,12 @@ def opening(lane):
                 fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except (BlockingIOError, PermissionError):
             mine = False
-        except OSError:                               # a drive without locks: open as before
-            pass
+        except (OSError, ImportError):                # a drive, or a system, without locks: not held, so nothing may go on
+            mine = None
         yield mine
+
+
+NO_LANE_LOCK = "The lane could not be locked. No lane was opened or closed. Check this folder or use a local drive."
 
 
 def live_note(lane):
@@ -772,9 +786,12 @@ def note_left(lane):
 
 
 def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=None, opening=""):
-    """Start `holder.py keep` detached, so it outlives this command. Returns (process, None) once LIVE.json is
-    there, or (None, why). named: called with the process before the wait, to record it. opening: this open's own word,
-    which the holder publishes in LIVE.json and keep hands on to every restart, so close knows its own lane's holder."""
+    """Start `holder.py keep` detached, so it outlives this command. Returns (process, None) once LIVE.json is this
+    open's own, as status judges a notice (this root, this open's word), or (None, why). Any other notice is waited past
+    until the same deadline. After that, the clean-up judges the notice by drop_dead_note's own rule (this open's word
+    and whether its process has ended), not by this one. named: called with the process before the wait, to record it.
+    opening: this open's own word, which the holder publishes in LIVE.json and keep hands on to every restart, so close
+    knows its own lane's holder."""
     log = open(Path(lane) / "holder.log", "a", encoding="utf-8")
     cmd = [sys.executable, "-u", "-B", str(HERE / "holder.py"), "keep", str(root), str(Path(lane) / "index"),
            "--model", model, "--count", str(Path(lane) / "count-open"), "--every", str(every)]
@@ -815,7 +832,8 @@ def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=Non
             gone = proc.poll() is not None            # before the note: a holder that fails writes one on its way out
             if not gone and live_note(lane).is_file():
                 with contextlib.suppress(ValueError):     # a note cut short is not there yet
-                    if read_live(lane) is not None:
+                    live = read_live(lane)
+                    if live is not None and whose_notice(live, {"root": str(root), "opening": opening})[0]:
                         return proc, None
             if gone or late:
                 break
@@ -832,7 +850,8 @@ def start_holder(root, lane, model, every, reserve=False, gpu_idle=30, named=Non
     kept = note_left(lane)                            # a notice this clean-up could not show to be its own holder's
     if code is not None:
         return None, f"holder.py keep ended with code {code}; " + (f"{unsure}; " if left else "") + f"see holder.log in the lane{kept}"
-    return None, f"no LIVE.json after {LIVE_WAIT} s; {unsure or 'the holder was stopped'}; see holder.log in the lane{kept}"
+    return None, (f"no notice from this open's holder after {LIVE_WAIT} s (LIVE.json absent, or not this open's); "
+                  f"{unsure or 'the holder was stopped'}; see holder.log in the lane{kept}")
 
 
 def put_back(lane, old):
@@ -861,6 +880,8 @@ def cmd_open(a):
         except OSError as exc:
             return say({"error": f"the lane could not be opened for writing: {exc}; it may belong to another login",
                         "lane": str(lane)}, EXIT_FAILED)
+        if mine is None:
+            return say({"error": NO_LANE_LOCK, "lane": str(lane)}, EXIT_FAILED)
         if not mine:
             return say({"error": "another open or close of this lane is still running", "lane": str(lane)}, EXIT_STATE)
         return open_lane(a, root, lane)
@@ -953,8 +974,9 @@ def open_lane(a, root, lane):
 
 def changes(lane, info, refresh=True):
     """The lists come from lane's own walk. refresh=False skips the holder's refresh: for
-    close, which stops the holder anyway, and for changed --no-refresh. {"error": why} when the root cannot be read."""
-    refresh = ask_holder(lane, "/refresh", {}) if refresh else None
+    close, which stops the holder anyway, and for changed --no-refresh. {"error": why} when the root cannot be read.
+    Only this lane's own holder is asked to refresh, judged as status judges it; another one is asked nothing."""
+    refresh = ask_holder(lane, "/refresh", {}, status_notice(lane, info)[0]) if refresh else None
     root = info["root"]
     prefix = lane_prefix(root, lane)
     before = load_snapshot(lane)
@@ -1148,21 +1170,6 @@ def open_out(a):
             n += 1
 
 
-def holder_for(lane, root):
-    """True when LIVE.json is there and does not name a root other than ROOT: a holder over another tree can confirm
-    words that are not in this one."""
-    try:
-        live = read_live(lane)
-        if live is None:
-            return False
-        held = live.get("root")
-        if not isinstance(held, str) or not held:     # names no root: nothing says it is foreign
-            return True
-        return Path(held).resolve() == Path(root).resolve() or same_folder(held, root)
-    except (OSError, ValueError, RuntimeError):       # a damaged note, or a root that cannot be a path
-        return False
-
-
 def cmd_check(a):
     info = need_lane(a.lane)
     if info is None:
@@ -1172,16 +1179,20 @@ def cmd_check(a):
     except (OSError, ValueError) as exc:
         return say({"error": str(exc)}, EXIT_USAGE)
     answers = [None] * len(findings)
-    if holder_for(a.lane, info["root"]):
+    # Judged once, as status judges it: a holder over another tree, or another open, could confirm words that are not
+    # in this one. Every batch and its status fallback go to the holder judged here, whatever LIVE.json says later.
+    at = status_notice(a.lane, info)[0]
+    if at:
         # The outer redirect is the one that puts stdout back: those inside ask_holder overlap between threads.
         with contextlib.redirect_stdout(io.StringIO()), ThreadPoolExecutor(ASK_AT_ONCE) as pool:
             for i in range(0, len(findings), ASK_AT_ONCE):
                 # No answer can be a refusal of one path. A holder that does not give its status either is not
                 # answering at all: the rest go straight to the disk, not each through its own timeout.
-                if None in answers[max(0, i - ASK_AT_ONCE):i] and ask_holder(a.lane, "/status", {}) is None:
+                if None in answers[max(0, i - ASK_AT_ONCE):i] and ask_holder(a.lane, "/status", {}, at) is None:
                     break
                 answers[i:i + ASK_AT_ONCE] = list(pool.map(
-                    lambda f: ask_holder(a.lane, "/confirm", {"path": f[0], "line": f[1], "quote": f[2]}), findings[i:i + ASK_AT_ONCE]))
+                    lambda f: ask_holder(a.lane, "/confirm", {"path": f[0], "line": f[1], "quote": f[2]}, at),
+                    findings[i:i + ASK_AT_ONCE]))
     wanted, read = {}, {}
     for rel, line, _ in findings:
         wanted.setdefault(rel, []).append(line)
@@ -1388,18 +1399,28 @@ def cmd_close(a):
     info = need_lane(a.lane)
     if info is None:
         return EXIT_NO_LANE
-    if info.get("state") != "opening":
-        return close_lane(a, info)
-    with contextlib.ExitStack() as stack:             # the lock is kept to the end, so no new open starts meanwhile
+    if info.get("state") not in ("open", "opening") or not_here(info):
+        return close_lane(a, info)                    # refused there, as before, with nothing locked, stopped or written
+    with contextlib.ExitStack() as stack:             # the lock is kept to the end: no other close and no new open meanwhile
         try:
             mine = stack.enter_context(opening(a.lane))
         except OSError as exc:
             return say({"error": f"the lane could not be opened for writing: {exc}; it may belong to another login",
                         "lane": str(a.lane)}, EXIT_FAILED)
+        if mine is None:
+            return say({"error": NO_LANE_LOCK, "lane": str(a.lane)}, EXIT_FAILED)
         if not mine:
             return say({"error": "another open or close of this lane is still running", "lane": str(a.lane)}, EXIT_STATE)
-        info = need_lane(a.lane)                      # read again: that open may have ended just before the lock was taken
-        return EXIT_NO_LANE if info is None else close_lane(a, info)
+        now = need_lane(a.lane)                       # read again: another close or open may have ended just before the lock
+        if now is None:
+            return EXIT_NO_LANE
+        if now.get("opening") != info.get("opening") or now.get("opened") != info.get("opened"):
+            if now.get("state") not in ("open", "opening"):  # an open cut short put the earlier record back
+                return say({"error": f"this lane is not open (state {now.get('state')}, closed {now.get('closed')})",
+                            "lane": str(a.lane)}, EXIT_STATE)
+            return say({"error": "this lane was closed and opened again after this close began. The new open is left as it "
+                                 "is. Run status, and close it only if it is yours", "lane": str(a.lane)}, EXIT_STATE)
+        return close_lane(a, now)
 
 
 def close_lane(a, info):
@@ -1604,12 +1625,61 @@ def close_lane(a, info):
                 draft.unlink()
 
 
+OWN_HOLDER = "this lane's holder"
+
+
+def whose_notice(live, info):
+    """(own, what status says of it) for the notice LIVE, a dict, and a lane INFO with its root and its open's word. The
+    holder is this lane's own when the notice names this lane's root (the same path resolved, or the same folder) and
+    carries the word of this lane's open. A lane of an earlier version names no open, so its holder is judged by root."""
+    held, root = live.get("root"), info.get("root")
+    if not isinstance(held, str) or not held:
+        return False, "the notice names no root, so it is not shown to be this lane's holder. It was asked nothing"
+    word = info.get("opening")
+    recorded = isinstance(word, str) and bool(word)
+    if recorded and live.get("opening") != word:     # judged first: another open's notice names no path that is looked up
+        return False, "the notice is from a holder that this lane's open did not start. It was asked nothing"
+    if not same_root(held, root):
+        return False, f"the notice is from a holder of another root ({held}). It was asked nothing"
+    if not recorded:
+        return True, f"{OWN_HOLDER}, judged by its root alone: this lane was opened by an earlier version"
+    return True, OWN_HOLDER
+
+
+def same_root(held, root):
+    """True when two roots name one folder. The same text, as this system compares names, settles it without asking the
+    disk; otherwise each resolved, then the same folder. A root that cannot be resolved is still compared as a folder."""
+    try:
+        if os.path.normcase(os.path.normpath(held)) == os.path.normcase(os.path.normpath(root)):
+            return True
+    except (TypeError, ValueError):                   # a root that is not text, or holds a NUL
+        return False
+    with contextlib.suppress(OSError, ValueError, RuntimeError):
+        if Path(held).resolve() == Path(root).resolve():
+            return True
+    return same_folder(held, root)
+
+
+def status_notice(lane, info):
+    """(port, token) of the holder status may ask, or None; and what status says of the notice. LIVE.json is read once,
+    here, and judged by whose_notice."""
+    try:
+        live = read_live(lane)
+    except ValueError:
+        return None, "the holder notice cannot be read"
+    if live is None:
+        return None, "no holder notice found"
+    own, said = whose_notice(live, info)
+    return (endpoint(live) if own else None), said
+
+
 def cmd_status(a):
     info = need_lane(a.lane)
     if info is None:
         return EXIT_NO_LANE
-    holder = ask_holder(a.lane, "/status", {})
-    return say({"state": info.get("state"), "held": info.get("held"), "live": holder is not None,
+    at, notice = status_notice(a.lane, info)
+    holder = ask_holder(a.lane, "/status", {}, at)    # at=None sends nothing; otherwise only the holder judged here
+    return say({"state": info.get("state"), "held": info.get("held"), "live": holder is not None, "notice": notice,
                 "since": info.get("closed") if info.get("state") == "closed" else info.get("opened"), "opened": info.get("opened"),
                 "closed": info.get("closed"), "note": info.get("note"), "root": info.get("root"), "why_not_held": info.get("why_not_held"),
                 "holder": holder})

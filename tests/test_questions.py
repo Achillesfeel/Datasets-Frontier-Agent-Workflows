@@ -2,9 +2,11 @@
 import argparse
 import contextlib
 import fnmatch
+import hashlib
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import runpy
 import subprocess
@@ -832,3 +834,279 @@ class RepeatedSuccess(Questions):
 
 for name in [n for n in vars(Questions) if n.startswith("test_")]:
     setattr(RepeatedSuccess, name, None)             # None: unittest does not collect it, nor does pytest
+
+
+class ReceiptsThatNameTheirInput(Questions):
+    """Receipts as a launcher writes them once it says which input each row is about (Bare Agents from a89d57b):
+    packet_path, prompt_sha256, answer_name and, for a row whose answer was written, answer_sha256 and answer_bytes.
+    check then picks the newest row for this job's own input file and verifies it. It never goes by an answer's name."""
+
+    def setUp(self):
+        super().setUp()
+        self.out, self.stem = self.args.job / "out", "batch-0001"
+        self.results = self.out / "results.jsonl"
+        self.packed = self.args.job / "in" / (self.stem + ".md")
+
+    def sent(self, steps=None, body=None):
+        """The digest of the prompt as the launcher makes it: the steps with trailing space off, two line feeds, the packet."""
+        steps = (self.args.job / "steps.txt").read_text(encoding="utf-8-sig") if steps is None else steps
+        body = self.packed.read_text(encoding="utf-8-sig") if body is None else body
+        return hashlib.sha256((steps.rstrip() + "\n\n" + body).encode("utf-8")).hexdigest()
+
+    def row(self, name=None, replies=None, ok=True, packet=None, write=True, **more):
+        """One launch of this job's batch: its answer file, written unless told not to, and the receipt for it."""
+        name = name or self.stem + ".answer.md"
+        packet = self.packed if packet is None else packet
+        row = {"packet": str(packet), "answer": str(self.out / name), "ok": ok, "run_id": "r", "packet_path": str(Path(packet).resolve()),
+               "answer_name": name, "prompt_sha256": self.sent()}
+        if ok and write:
+            data = json.dumps([self.next, self.first] if replies is None else replies).encode("utf-8")
+            (self.out / name).write_bytes(data)
+            row |= {"answer_bytes": len(data), "answer_sha256": hashlib.sha256(data).hexdigest()}
+        return row | more
+
+    def save(self, *rows):
+        self.results.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+    def seen(self):
+        result, code = q.check(self.args)
+        return code, [(r["status"], r.get("answer")) for r in result["results"]], result["results"][0].get("reason", "")
+
+    def test_one_receipt_for_this_input_is_checked(self):
+        self.save(self.row())
+        self.assertEqual(self.seen()[:2], (0, [("quote_checked", "Max is 300"), ("needs_context", None)]))
+
+    def test_a_rerun_of_the_same_input_is_taken_and_the_last_attempt_decides(self):
+        first = self.row()
+        newer = self.row(replies=[self.next, self.first | {"answer": "Max is 300, as the second run said"}], run_id="s")    # the launcher replaces its own answer
+        self.save(first, newer)
+        self.assertEqual(self.seen()[:2], (0, [("quote_checked", "Max is 300, as the second run said"), ("needs_context", None)]))
+        self.save(first, newer, self.row(ok=False, write=False, run_id="t"))      # then a failed attempt: no earlier success is used
+        code, rows, why = self.seen()
+        self.assertEqual((code, [s for s, _ in rows]), (1, ["invalid", "invalid"]))
+        self.assertIn("last attempt", why)
+
+    def test_the_answer_the_receipt_names_is_read_whatever_it_is_called(self):
+        """Another folder's packet of the same name was answered here first, so the launcher kept that answer and gave
+        this job's a second name. The plain name holds the other job's answer: it must not be the one checked."""
+        elsewhere = self.args.job.parent / "copied job" / "in" / (self.stem + ".md")
+        elsewhere.parent.mkdir(parents=True)
+        elsewhere.write_bytes(self.packed.read_bytes())
+        theirs = self.row(packet=elsewhere, replies=[self.next, self.first | {"answer": "THE OTHER JOB'S ANSWER"}])
+        mine = self.row(name=self.stem + "-2.answer.md")
+        self.save(theirs, mine)
+        self.assertEqual(self.seen()[:2], (0, [("quote_checked", "Max is 300"), ("needs_context", None)]))
+        self.save(theirs, mine, self.row(name=self.stem + "-2.answer.md", ok=False, write=False, run_id="t"))
+        self.assertEqual(self.seen()[0], 1)                                       # its own last attempt failed: the other job's success is not taken
+
+    def test_receipts_for_another_folders_input_are_not_this_jobs(self):
+        elsewhere = self.args.job.parent / "copied job" / "in" / (self.stem + ".md")
+        elsewhere.parent.mkdir(parents=True)
+        elsewhere.write_bytes(self.packed.read_bytes())
+        self.save(self.row(packet=elsewhere, replies=[self.next, self.first | {"answer": "THE OTHER JOB'S ANSWER"}]))
+        code, rows, why = self.seen()
+        self.assertEqual((code, [s for s, _ in rows]), (1, ["invalid", "invalid"]))
+        self.assertIn("fresh job folder", why)
+
+    def test_a_receipt_is_verified_after_it_is_chosen(self):
+        good = self.row()
+        same_length = json.dumps([self.next, self.first | {"answer": "Max is 301"}]).encode("utf-8")
+        self.assertEqual(len(same_length), good["answer_bytes"])
+        for name, row, change, word in (
+                ("another prompt was sent", good | {"prompt_sha256": self.sent(steps="Other steps.")}, None, "prompt"),
+                ("no prompt digest", {k: v for k, v in good.items() if k != "prompt_sha256"}, None, "prompt"),
+                ("the answer was changed after its receipt", good, same_length, "answer"),
+                ("no answer digest", {k: v for k, v in good.items() if k != "answer_sha256"}, None, "answer"),
+                ("the answer's name leaves the out folder", good | {"answer_name": "../" + self.stem + ".answer.md"}, None, "answer"),
+                ("the answer's name is a full path", good | {"answer_name": str(self.out / (self.stem + ".answer.md"))}, None, "answer"),
+                ("the answer file is not there", good | {"answer_name": "gone.answer.md"}, None, "answer")):
+            with self.subTest(name):
+                self.row()                                                        # the good answer back in place
+                self.save(row)
+                if change is not None:
+                    (self.out / (self.stem + ".answer.md")).write_bytes(change)
+                code, rows, why = self.seen()
+                self.assertEqual((code, [s for s, _ in rows]), (1, ["invalid", "invalid"]), why)
+                self.assertIn(word, why)
+
+    def test_a_later_receipt_that_does_not_say_its_input_stops_the_batch(self):
+        self.save(self.row(), {"packet": self.stem + ".md", "answer": self.stem + ".answer.md", "ok": True})
+        code, rows, why = self.seen()
+        self.assertEqual((code, [s for s, _ in rows]), (1, ["invalid", "invalid"]))
+        self.assertIn("later receipt", why)
+        self.save({"packet": "other.md", "answer": "other.answer.md", "ok": True}, self.row())   # one about another batch, earlier or later, changes nothing
+        self.assertEqual(self.seen()[0], 0)
+
+    def test_a_receipt_that_cannot_be_tied_to_one_attempt_stops_the_batch(self):
+        good = self.row()
+        bare = {k: v for k, v in good.items() if k != "packet_path"}
+        for name, rows, word in (
+                ("its only receipt lost its packet_path and has another prompt", [bare | {"prompt_sha256": self.sent(steps="Other steps.")}], "not the input file"),
+                ("a later failed row with a relative packet_path", [good, good | {"ok": False, "packet_path": "in/" + self.stem + ".md", "run_id": "s"}], "later receipt"),
+                ("a later failed row with only an answer_name", [good, {"answer_name": self.stem + "-2.answer.md", "ok": False}], "later receipt"),
+                ("two rows of one run", [good, good], "one run"),
+                ("no answer_bytes", [{k: v for k, v in good.items() if k != "answer_bytes"}], "answer"),
+                ("answer_bytes that is not a whole number", [good | {"answer_bytes": float(good["answer_bytes"])}], "answer"),
+                ("answer_bytes true", [good | {"answer_bytes": True}], "answer"),
+                ("no run_id", [{k: v for k, v in good.items() if k != "run_id"}], "run_id"),
+                ("packet and packet_path differ", [good | {"packet": str(self.packed.with_name("batch-0002.md"))}], "packet_path"),
+                ("answer and answer_name differ", [good | {"answer": str(self.out / "batch-0009.answer.md")}], "answer_name")):
+            with self.subTest(name):
+                self.save(*rows)
+                code, rows, why = self.seen()
+                self.assertEqual((code, [s for s, _ in rows]), (1, ["invalid", "invalid"]), why)
+                self.assertIn(word, why)
+
+    def test_an_answer_with_windows_line_ends_or_a_fence_is_parsed_as_before(self):
+        data = ("```json\r\n" + json.dumps([self.next, self.first], indent=1).replace("\n", "\r\n") + "\r\n```\r\n").encode("utf-8")
+        name = self.stem + ".answer.md"
+        (self.out / name).write_bytes(data)
+        self.save(self.row(write=False) | {"answer_bytes": len(data), "answer_sha256": hashlib.sha256(data).hexdigest()})
+        self.assertEqual(self.seen()[:2], (0, [("quote_checked", "Max is 300"), ("needs_context", None)]))
+
+    def test_steps_and_batch_are_read_once_so_both_checks_judge_the_same_bytes(self):
+        """The prompt digest and the manifest check both judge the steps and the batch. Each file is read once per check,
+        so a file replaced between two reads cannot pass one check with its old text and the other with its new."""
+        self.save(self.row())
+        real_open, reads = Path.open, {}
+
+        def open_(path, *a, **k):                                     # Path.read_bytes and read_text open through this too
+            if path.name in ("steps.txt", self.stem + ".md") and path.parent.name in ("in", self.args.job.name):
+                reads[path.name] = reads.get(path.name, 0) + 1
+            return real_open(path, *a, **k)
+
+        with mock.patch.object(Path, "open", open_):
+            self.assertEqual(self.seen()[0], 0)
+        self.assertEqual(reads, {"steps.txt": 1, self.stem + ".md": 1})
+
+    def test_other_jobs_receipts_cost_no_disk_work(self):
+        """Receipts about other inputs are looked through once and never resolved: the work grows with the batches, not
+        with the history in results.jsonl."""
+        elsewhere = [self.row(packet=self.args.job.parent / f"old job {n}" / "in" / (self.stem + ".md"), write=False, ok=False,
+                              run_id=f"old{n}") for n in range(400)]
+        real_resolve, real_about = Path.resolve, q.about
+
+        def work(*rows):
+            self.save(*rows)
+            resolves, identities = [0], [0]
+
+            def resolve(path, *a, **k):
+                resolves[0] += 1
+                return real_resolve(path, *a, **k)
+
+            def about(row):
+                identities[0] += 1
+                return real_about(row)
+
+            with mock.patch.object(Path, "resolve", resolve), mock.patch.object(q, "about", about):
+                self.assertEqual(self.seen()[0], 0)
+            return resolves[0], identities[0]
+        alone, crowded = work(self.row()), work(*elsewhere, self.row())
+        self.assertEqual(crowded[0], alone[0])                         # the 400 add no resolve at all
+        self.assertEqual((alone[1], crowded[1]), (1, 401))             # and each receipt is looked at once
+
+    def test_line_ends_and_a_byte_order_mark_are_read_as_the_launcher_reads_them(self):
+        text = self.packed.read_bytes().decode("utf-8")
+        self.save(self.row(prompt_sha256=self.sent(body=text)))
+        steps = self.args.job / "steps.txt"
+        steps.write_bytes(b"\xef\xbb\xbf" + steps.read_bytes())                  # a mark an editor put there: the launcher drops it, and so does check
+        self.assertIn(self.seen()[0], (0, 1))                                     # the manifest may refuse the changed steps; the digest must not crash
+        steps.write_bytes(steps.read_bytes()[3:])
+        self.assertEqual(self.seen()[0], 0)
+
+
+for name in [n for n in vars(Questions) if n.startswith("test_")]:
+    setattr(ReceiptsThatNameTheirInput, name, None)  # as RepeatedSuccess: only setUp is taken
+
+
+def test_receipts_of_an_earlier_launcher_are_judged_as_before_and_a_second_answer_file_stops_them(tmp_path):
+    """No row says which input it is about (Bare Agents 2.8.7 and earlier): the answer is still found by its name. A
+    second answer file for the batch means the name no longer says which answer is current."""
+    case = Questions("test_exact_and_retry")
+    case.setUp()
+    try:
+        assert q.check(case.args)[1] == 0
+        (case.answer.parent / "batch-0001-2.answer.md").write_text(json.dumps([case.next, case.first]))
+        result, code = q.check(case.args)
+        assert code == 1 and [r["status"] for r in result["results"]] == ["invalid", "invalid"]
+        assert "more than one answer" in result["results"][0]["reason"]
+    finally:
+        case.doCleanups()
+
+
+def test_an_earlier_launchers_receipt_typed_with_another_folders_full_path_is_not_this_jobs(tmp_path):
+    """Bare Agents 2.8.7 writes the packet as it was typed. Typed in full, it says which file it was: the same name in
+    another job's folder is another packet, and a job folder moved since the launch is no longer where it says."""
+    case = Questions("test_exact_and_retry")
+    case.setUp()
+    try:
+        out = case.answer.parent
+        own = str(case.args.job / "in" / "batch-0001.md")
+        (out / "results.jsonl").write_text(json.dumps({"packet": own, "answer": str(case.answer), "ok": True}))
+        assert q.check(case.args)[1] == 0                                         # its own input, typed in full
+        other = str(case.args.job.parent / "another job" / "in" / "batch-0001.md")
+        (out / "results.jsonl").write_text(json.dumps({"packet": other, "answer": str(case.answer), "ok": True}))
+        result, code = q.check(case.args)
+        assert code == 1 and [r["status"] for r in result["results"]] == ["invalid", "invalid"]
+        assert "another folder" in result["results"][0]["reason"]
+    finally:
+        case.doCleanups()
+
+
+def test_pack_leaves_the_marker_that_tells_a_launcher_the_answers_are_arrays(tmp_path):
+    case = Questions("test_exact_and_retry")
+    case.setUp()
+    try:
+        marker = case.args.job / "in" / ".prefetch-array"
+        assert marker.read_text(encoding="utf8") == "Use generated steps without --contract.\n"
+    finally:
+        case.doCleanups()
+
+
+# ---- regressions found after row 7 r4: a damaged old receipt, a packet typed in another case ------------------------
+
+def test_one_damaged_old_receipt_spoils_only_its_own_batch(tmp_path):
+    """An older-style receipt whose packet path holds a NUL: that batch is invalid, the others are checked, as in 1.14.0."""
+    import argparse
+    import subprocess
+    code_line = "/* istanbul ignore next */ export function charge() {"
+    a = argparse.Namespace(root=tmp_path / "src", job=tmp_path / "job", source=tmp_path / "packets", size=1, retry=None)
+    a.root.mkdir()
+    a.source.mkdir()
+    for name, content in (("a", code_line), ("b", "missing = true;")):
+        (a.root / (name + ".js")).write_text(content)
+        (a.source / (name + ".md")).write_text(questions.meaning_packet.MARKER + "\n\n## Code chosen for this report, most "
+                                               "relevant first\n\n### " + name + ".js lines 1-1\n    1  " + content + "\n")
+    assert questions.pack(a)[0]["packets"] == 2
+    out = a.job / "out"
+    out.mkdir()
+    first = dict(id=1, status="complete", answer="charge is exported", file="a.js", line=1, quote=code_line)
+    (out / "batch-0001.answer.md").write_text(json.dumps([first]))
+    (out / "batch-0002.answer.md").write_text(json.dumps([dict(id=2, status="needs_context")]))
+    rows = [{"answer": "batch-0001.answer.md", "packet": "batch-0001.md", "ok": True},
+            {"answer": "batch-0002.answer.md", "packet": "C:/elsewhere/batch-0002\u0000.md", "ok": True}]
+    (out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    r = subprocess.run([sys.executable, "-B", str(Path(questions.__file__).resolve()), "check", str(a.source), str(a.job), "--root", str(a.root)],
+                       capture_output=True, text=True, encoding="utf-8", check=False)
+    print("PROOF_REACHED", flush=True)
+    assert r.returncode == 1, r.stderr[-300:]
+    assert [x["status"] for x in json.loads(r.stdout)["results"]] == ["quote_checked", "invalid"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows opens one file under names that differ in case")
+def test_a_packet_typed_in_another_case_is_this_jobs_own_receipt(tmp_path):
+    case = ReceiptsThatNameTheirInput("setUp")
+    case.setUp()
+    try:
+        typed = case.packed.with_name("Batch-0001.md")
+        answer = case.out / (typed.stem + ".answer.md")
+        data = json.dumps([case.next, case.first]).encode("utf-8")
+        answer.write_bytes(data)
+        case.save({"packet": str(typed), "answer": str(answer), "ok": True, "run_id": "20261228T000000Z-aaaaaaaa",
+                   "packet_path": str(typed.resolve()), "answer_name": answer.name, "prompt_sha256": case.sent(),
+                   "answer_bytes": len(data), "answer_sha256": hashlib.sha256(data).hexdigest()})
+        code, rows, why = case.seen()
+        print("PROOF_REACHED", flush=True)
+        assert (code, rows) == (0, [("quote_checked", "Max is 300"), ("needs_context", None)]), why
+    finally:
+        case.doCleanups()

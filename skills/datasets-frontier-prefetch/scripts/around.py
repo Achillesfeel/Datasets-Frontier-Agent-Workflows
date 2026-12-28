@@ -6,7 +6,9 @@ Each step that has to go and look costs a turn, so all of it is fetched here, on
 Everything is found by name in the text of the project. It is evidence of where to look, not a proof of who calls what.
 """
 import ast
+import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -468,18 +470,363 @@ def by_symbol(project, text, most=4):
     return list(dict.fromkeys(found)), list(dict.fromkeys(unknown))
 
 
-def asked_for(path):
-    """What a reader said was missing: the text of each missing_context entry of a run_oneshot.py --contract answer."""
-    raw = packet.decode(Path(path).read_bytes())[0].strip()
-    start, end = raw.find("{"), raw.rfind("}")
-    try:
-        reply = json.loads(raw[start:end + 1])
-        wants = [str(m["symbol_or_range"]).strip() for m in reply.get("missing_context") or []]
-    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-        raise ValueError(f"{path} is not an answer with missing_context; run_oneshot.py --contract writes one") from None
-    if not any(wants):
+def asked_for(path, notes=None):
+    """What a reader said was missing: the symbol_or_range of each missing_context entry of a needs_context answer.
+    ValueError, naming the file and why, for any answer that is not shown to be one. notes: a list that gets a line
+    when the answer's receipt is too old to show the file is the one its run wrote."""
+    reply = accepted_answer(Path(path), notes if notes is not None else [])
+    if reply["status"] != "needs_context":
+        raise ValueError(f"{path} asked for nothing: its status is {reply['status']}, not needs_context")
+    wants = [m["symbol_or_range"].strip() for m in reply["missing_context"]]
+    if not wants:
         raise ValueError(f"{path} asked for nothing, so there is no wider packet to build")
-    return [w for w in wants if w]
+    return wants
+
+
+# ---- which answers may widen a packet ---------------------------------------------------------------------------------
+# run_oneshot.py --contract (Bare Agents) writes NAME.answer.md and appends a row to results.jsonl beside it; an object
+# found inside prose is saved as NAME.recovered.json and counts only when the run accepted it (--accept-embedded-json).
+# Its rules are re-stated here, not imported: the two plugins are installed apart.
+
+CONTRACT = ("status", "answer", "evidence", "proposed_edits", "missing_context", "uncertainties")
+STATUSES = ("complete", "needs_context", "cannot_answer")
+JSON_FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*)\n```", re.DOTALL | re.IGNORECASE)    # Bare's, the whole answer
+DEEPEST = 64
+RUN_ARTEFACT = re.compile(r"[0-9a-f]{6}\.part")      # an answer being written, or an earlier one a rerun set aside
+NEW_ROW = ("packet_path", "prompt_sha256", "answer_name", "answer_sha256")    # a launcher that records its answer's digest
+RETRY = "Run the agent again into a fresh --out-dir and pass the answer that run saves"
+
+
+def strict_object(text):
+    """The one JSON object TEXT is, by Bare's strict rules, or None: no repeated key, finite numbers, at most 64 deep."""
+    def unique(pairs):
+        if len({k for k, _ in pairs}) != len(pairs):
+            raise ValueError("repeated key")
+        return dict(pairs)
+
+    def finite(number):
+        value = float(number)
+        if not math.isfinite(value):
+            raise ValueError("not finite")
+        return value
+    try:
+        obj = json.loads(text, object_pairs_hook=unique, parse_float=finite, parse_constant=finite)
+    except (ValueError, RecursionError):
+        return None
+    level = [obj]
+    for _ in range(DEEPEST):
+        level = [c for item in level if isinstance(item, (dict, list)) for c in (item.values() if isinstance(item, dict) else item)]
+    return obj if isinstance(obj, dict) and not any(isinstance(item, (dict, list)) for item in level) else None
+
+
+def whole_object(text):
+    """The object an answer's whole text is, or the one closed ```json fence around all of it is; else None."""
+    s = text.strip()
+    if s.startswith("```"):
+        fence = JSON_FENCE.fullmatch(s)
+        return strict_object(fence[1]) if fence else None
+    return strict_object(s)
+
+
+KEY_READ = re.compile(r'\{\s*"(?:[^"\\]|\\.)*"')   # an object that got as far as its first key
+
+
+def bracket_end(text, i):
+    """The index after the bracket that closes the one opened at i, strings skipped; -1 if it never closes."""
+    depth, quoted = 0, False
+    while i < len(text):
+        c = text[i]
+        if quoted:
+            i += c == "\\"
+            quoted = c != '"'
+        elif c == '"':
+            quoted = True
+        elif c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+def outer_object(text):
+    """(start, end) of the one top-level object inside prose, found as Bare's find_answer_object finds the object it
+    recovers; None when there is not exactly one. What is nested inside that object is never taken for it."""
+    decoder, found, i, depths = json.JSONDecoder(), [], 0, None
+    while True:
+        i = min((p for p in (text.find("{", i), text.find("[", i)) if p >= 0), default=-1)
+        if i < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(text, i)
+        except (ValueError, RecursionError) as exc:
+            pos = getattr(exc, "pos", None)
+            if pos is not None and not KEY_READ.search(text, i, pos):
+                i += 1                                # a bracket in prose, such as [0, 1): step past it
+                continue
+            i = bracket_end(text, i)                  # a broken object: never step inside it
+            if i < 0:
+                return None
+            # A closer too many after it, as Bare counts: the bracket depth from i ever goes below zero. Worked out once for
+            # the whole text (running depth, and the lowest it reaches from each point on), not by counting again each time.
+            if depths is None:
+                depths = [0]
+                for c in text:
+                    depths.append(depths[-1] + (c in "{[") - (c in "}]"))
+                lowest = depths[:]
+                for k in range(len(lowest) - 2, -1, -1):
+                    lowest[k] = min(lowest[k], lowest[k + 1])
+            if i < len(text) and lowest[i + 1] < depths[i]:
+                return None
+            continue
+        if isinstance(value, dict) or any(isinstance(v, (dict, list)) for v in value):
+            found.append((value, i, end))
+        i = end
+    return found[0][1:] if len(found) == 1 and isinstance(found[0][0], dict) else None
+
+
+def loose_whole(text):
+    """True when the whole answer, or one closed fence around it, is JSON by the lenient rules: then it is not prose,
+    whatever strict rule it breaks."""
+    s = text.strip()
+    fence = JSON_FENCE.fullmatch(s) if s.startswith("```") else None
+    try:
+        json.loads(fence[1] if fence else s)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
+def same_json(a, b):
+    """Equal in value and in JSON type: 1, 1.0 and true are three answers."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same_json(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same_json(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def contract_errors(obj):
+    """Why OBJ is not an answer of the reader contract run_oneshot.py --contract checks, or an empty list."""
+    errors = [f"no {f}" for f in CONTRACT if f not in obj]
+    if obj.get("status") not in STATUSES:
+        errors.append(f"status is {obj.get('status')!r}, not one of {', '.join(STATUSES)}")
+    if not isinstance(obj.get("answer", ""), str):
+        errors.append("answer is not text")
+    for kind, fields in (("evidence", ("file", "claim")), ("proposed_edits", ("file", "rationale")),
+                         ("missing_context", ("symbol_or_range", "reason")), ("uncertainties", ())):
+        items = obj.get(kind, [])
+        if not isinstance(items, list):
+            errors.append(f"{kind} is not a list")
+            continue
+        for n, item in enumerate(items):
+            if kind == "uncertainties":
+                if not isinstance(item, str) or not item.strip():
+                    errors.append(f"uncertainties[{n}] is not text")
+                continue
+            if not isinstance(item, dict) or any(not isinstance(item.get(f), str) or not item[f].strip() for f in fields):
+                errors.append(f"{kind}[{n}] lacks {' or '.join(fields)}")
+                continue
+            if kind == "missing_context":
+                continue
+            start, end = item.get("start_line"), item.get("end_line")
+            if type(start) is not int or type(end) is not int or not 1 <= start <= end:
+                errors.append(f"{kind}[{n}] has no lines from start_line to end_line")
+            if kind == "proposed_edits" and not isinstance(item.get("replacement"), str):
+                errors.append(f"{kind}[{n}] has no replacement")
+    return errors                                     # a blank complete answer is refused anyway: it asks for nothing
+
+
+def contract_object(path, text, how):
+    """The answer TEXT holds, checked as the reader contract; ValueError otherwise. how: what TEXT is, for the error."""
+    obj = whole_object(text)
+    if obj is None:
+        if how == "answer" and not loose_whole(text) and outer_object(text) is not None:
+            raise ValueError(f"{path} is prose around a JSON object, not one JSON object. Only a run with "
+                             f"--accept-embedded-json can accept that object. {RETRY}")
+        raise ValueError(f"{path} is not one JSON object: it is cut short, holds more than one, repeats a key or has a "
+                         "number that is not finite")
+    errors = contract_errors(obj)
+    if errors:
+        raise ValueError(f"{path} is not an answer of the reader contract: {'; '.join(errors[:3])}")
+    return obj
+
+
+def leaf(value):
+    return value.replace("\\", "/").rpartition("/")[2] if isinstance(value, str) else None
+
+
+def receipts_of(folder):
+    """results.jsonl in FOLDER, read once, as its rows; None when there is none. ValueError for a log that cannot be
+    trusted: unreadable, torn, or a line that is not one JSON object."""
+    log = folder / "results.jsonl"
+    try:
+        raw = log.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise ValueError(f"{log} cannot be read ({exc}), so the run of this answer cannot be told") from None
+    if raw and not raw.endswith(b"\n"):
+        raise ValueError(f"{log} is torn: its last line has no end, so the last run of this answer cannot be told")
+    rows = []
+    for n, line in enumerate(raw.split(b"\n"), 1):
+        if line.strip():
+            try:
+                row = strict_object(line.decode("utf-8"))
+            except UnicodeDecodeError:
+                row = None
+            if row is None:
+                raise ValueError(f"results.jsonl line {n} in {folder} is not one JSON object, so the last run of this "
+                                 "answer cannot be told")
+            rows.append(row)
+    return rows
+
+
+def names(row):
+    """The answer file names a row is about: answer_name, the answer it spelt, and for a row that names neither, the
+    answer of its packet."""
+    said = {leaf(row.get(k)) for k in ("answer_name", "answer")} - {None}
+    if not said and isinstance(row.get("packet"), str):
+        said = {leaf(row["packet"]).rpartition(".")[0] + ".answer.md"}
+    return said
+
+
+def one_file(folder, written, name):
+    """True when the leaf WRITTEN names the file NAME in FOLDER on this system: the same name as the system compares
+    names (Windows ignores case), or, for names that differ only in case, the same file (a case-blind disk elsewhere).
+    Two names that differ in case stay two files on a disk that keeps them apart."""
+    if written is None:
+        return False
+    if os.path.normcase(written) == os.path.normcase(name):
+        return True
+    return written.casefold() == name.casefold() and same_file(folder / written, folder / name)
+
+
+def same_file(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def as_text(path):
+    """A path as this system compares names, worked out from its text alone: nothing on disk, or on a network, is asked."""
+    return os.path.normcase(os.path.normpath(path.replace("\\", "/")))
+
+
+def same_parent(written, other, folders):
+    """True when two paths a row wrote name one folder as written, and, when written in full, that folder is one of
+    FOLDERS (this answer's folder as given and as the system names it). Compared as text only: a path a receipt wrote
+    is never looked up, and a relative one is not resolved, as the run that wrote it may have had another working folder."""
+    if not isinstance(written, str) or not isinstance(other, str):
+        return False
+    a, b = (as_text(os.path.dirname(p)) for p in (written, other))
+    return a == b and (not os.path.isabs(written) or a in {as_text(str(f)) for f in folders})
+
+
+def accepted_answer(path, notes):
+    """The reader contract object PATH holds, once it is shown to be one its run accepted, or one a person gave. The
+    last row in results.jsonl beside it that is about its answer decides, a failed or unstarted run included; with no
+    such row it is a person's answer, judged by the strict rules alone. Names are compared as this system compares
+    them, and suffixes in any case, so another spelling of a run's file is still that run's file. PATH is first named
+    as the system names it: a trailing dot or space, a stream suffix or a short 8.3 name is the same file."""
+    given = Path(os.path.abspath(path))
+    try:
+        path = path.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise ValueError(f"{given} cannot be read ({exc})") from None
+    if RUN_ARTEFACT.fullmatch(path.name.casefold()):
+        raise ValueError(f"{path} is a run artefact: an answer being written, or an earlier one a rerun set aside. {RETRY}")
+    side = path.name.casefold().endswith(".recovered.json")
+    name = path.name[:-len(".recovered.json")] + ".answer.md" if side else path.name
+    rows = receipts_of(path.parent) or []
+    judged = {}                                       # each name a row gives is judged once, however many rows give it
+
+    def is_this(n):
+        if n not in judged:
+            judged[n] = one_file(path.parent, n, name)
+        return judged[n]
+    mine = [r for r in rows if any(is_this(n) for n in names(r))]
+    if not mine:
+        if side:
+            raise ValueError(f"{path} is a recovered object no run accepted: results.jsonl beside it has no row for "
+                             f"{name}. {RETRY}")
+        return contract_object(path, read_text(path), "answer")
+    row = mine[-1]
+    if not all(is_this(n) for n in names(row)):
+        raise ValueError(f"the last receipt for {name} names two answers (answer and answer_name disagree). {RETRY}")
+    modern = any(k in row for k in NEW_ROW)
+    if modern or "run_id" in row:                     # Bare Agents 2.8.7 records run_id without the fields of NEW_ROW
+        run = row.get("run_id")
+        if not isinstance(run, str) or not run:
+            raise ValueError(f"the last receipt for {name} does not say which run wrote it (run_id). {RETRY}")
+        if sum(r.get("run_id") == run for r in mine) > 1:
+            raise ValueError(f"two receipts of one run are about {name}, so its last run cannot be told. {RETRY}")
+    if row.get("ok") is not True:
+        raise ValueError(f"the last run of {name} failed or was not started ({row.get('error') or 'no error given'}). "
+                         f"An earlier answer is not used. {RETRY}")
+    contract = row.get("contract")
+    if not isinstance(contract, dict) or contract.get("ok") is not True:
+        raise ValueError(f"the run of {name} did not check its answer against the reader contract (--contract). {RETRY}")
+    if contract.get("status") != "needs_context":
+        raise ValueError(f"{path} asked for nothing: its run recorded status {contract.get('status')}, not needs_context")
+    answer_path = path.with_name(name)
+    raw = read_bytes(answer_path)
+    if modern:
+        size = row.get("answer_bytes")
+        if not isinstance(row.get("answer_sha256"), str) or type(size) is not int:
+            raise ValueError(f"the receipt for {name} does not record its answer's bytes (answer_sha256, answer_bytes). {RETRY}")
+        if row["answer_sha256"] != hashlib.sha256(raw).hexdigest() or size != len(raw):
+            raise ValueError(f"{answer_path} is not the answer its run wrote (sha256 and length differ): it was changed "
+                             f"after the run. {RETRY}")
+    else:
+        size = row.get("answer_bytes")                # Bare Agents 2.8.7 and earlier: a length at most, no digest
+        if size is not None and (type(size) is not int or size != len(raw)):
+            raise ValueError(f"{answer_path} is not the length its run recorded (answer_bytes): it was changed after "
+                             f"the run. {RETRY}")
+        notes.append(f"{answer_path}: its run's launcher recorded no answer digest (answer_sha256), so this file is "
+                     f"matched to that run by its name{' and length' if size is not None else ''} only.")
+    if contract.get("recovered") is True:
+        stem = name[:-len(".answer.md")] if name.casefold().endswith(".answer.md") else name
+        rf = contract.get("recovered_file")
+        if not one_file(path.parent, leaf(rf), stem + ".recovered.json") or not same_parent(rf, row.get("answer"), (path.parent, given.parent)):
+            where = os.path.dirname(rf) if isinstance(rf, str) else rf
+            raise ValueError(f"the receipt for {name} accepted a recovered object it names as {rf!r} (folder {where!r}), "
+                             f"and this answer is in {given.parent}: they are not shown to be one pair, so it is not used. "
+                             f"If the folder was moved after the run, {RETRY.lower()}")
+        sidecar = path.with_name(stem + ".recovered.json")
+        obj = contract_object(sidecar, read_text(sidecar), "recovered")
+        text = decoded(answer_path, raw, "utf-8")
+        span = outer_object(text)
+        if span is None or not same_json(strict_object(text[span[0]:span[1]]), obj):
+            raise ValueError(f"{sidecar} is not the object its answer {name} holds. {RETRY}")
+        return obj
+    if side:
+        raise ValueError(f"the last run of {name} did not accept {path.name}: only an object a run accepted with "
+                         f"--accept-embedded-json counts. Pass {name} instead")
+    return contract_object(path, decoded(path, raw, "utf-8-sig"), "answer")
+
+
+def read_bytes(path):
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise ValueError(f"{path} cannot be read ({exc})") from None
+
+
+def decoded(path, raw, codec):
+    try:
+        return raw.decode(codec)
+    except UnicodeDecodeError:
+        raise ValueError(f"{path} is not UTF-8 text") from None
+
+
+def read_text(path):
+    return decoded(path, read_bytes(path), "utf-8-sig")
 
 
 def as_name(want):

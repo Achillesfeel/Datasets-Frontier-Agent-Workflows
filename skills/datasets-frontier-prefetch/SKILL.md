@@ -22,8 +22,8 @@ python -I -B "scripts/packet.py" --root project --brief "WORK/brief.md" --out "W
 - `--for job` fetches the whole function, who uses it, what it calls and reads, the same lines in other files, its tests, the files that change with it, the docs that mention it, its history and how changes are written up here.
 - `--for slice` is for a small, targeted change that needs only a builder and a reviewer. It leaves out docs, history and write-up.
 - It looks two weeks back and widens only until it finds a change to that code. Its row says how far it looked.
-- Read `PREFETCH.md`, then start. `PREFETCH.wide.md` is there when anything had to be left out. Open a file only for what both lack.
-- When an agent answers `needs_context`, run it once more with `--missing-from ANSWER.md`. What the agent asked for is added.
+- Read `PREFETCH.md`, then start. `PREFETCH.wide.md` is there when anything had to be left out. If the row has a `note`, the file at that name is not shown to be this packet's wider packet (for example one an earlier version wrote): do not read it as this packet's. Open a file only for what both lack.
+- When an agent answers `needs_context`, run it once more with `--missing-from ANSWER.md`, the answer as its run saved it. What the agent asked for is added. An answer whose last run failed, or a recovered object that run did not accept, is refused. An edit after the run is caught when the run recorded the answer's digest; for an older run only its name, and its length where recorded, are compared, and a matching length proves nothing about the content.
 
 You judge the size of the job. If a slice turns out to touch more, fetch again with `--for job`. It takes about a second. [What it finds and misses](references/packets.md#everything-a-job-needs)
 

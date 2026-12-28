@@ -198,11 +198,12 @@ def test_check_leaves_a_silent_or_foreign_holder(tmp_path, monkeypatch, capsys):
     def check(rows, live_root, answer):
         calls = []
 
-        def fake(lane_dir, path, payload):
+        def fake(lane_dir, path, payload, at=False):
             calls.append(path)                        # list.append is safe between threads
             return answer(path, payload)
         monkeypatch.setattr(lane, "ask_holder", fake)
-        (folder / "index" / "LIVE.json").write_text(json.dumps({"root": str(live_root)}), encoding="utf-8")
+        (folder / "index" / "LIVE.json").write_text(json.dumps({"root": str(live_root), "port": 1, "token": "TEST_ONLY_A"}),
+                                                    encoding="utf-8")
         findings.write_text(rows, encoding="utf-8")
         lane.main(["check", str(folder), str(findings), "--out", str(tmp_path / "out.tsv")])
         return calls, json.loads(capsys.readouterr().out)["results"]
@@ -355,6 +356,16 @@ def run(*argv):
     with contextlib.redirect_stdout(io.StringIO()) as out:
         code = lane.main([str(a) for a in argv])
     return code, json.loads(out.getvalue())
+
+
+def own_notice(lane_dir, **more):
+    """LIVE.json of the lane's own holder, as status, check and changed judge one: its root, its open's word, a port and
+    a token. For tests whose holder is faked: only this holder is asked."""
+    info = json.loads((Path(lane_dir) / "LANE.json").read_text(encoding="utf-8"))
+    note = Path(lane_dir) / "index" / "LIVE.json"
+    note.parent.mkdir(exist_ok=True)
+    note.write_text(json.dumps({"root": info["root"], "opening": info.get("opening"), "port": 1, "token": "TEST_ONLY_A"} | more),
+                    encoding="utf-8")
 
 
 def sleeper(seconds=60):
@@ -701,12 +712,11 @@ class Check(Base):
         self.assertEqual((opened.count("b.py"), opened.count("a.py")), (1, 1))
 
     def test_the_holder_is_asked_several_at_once_and_the_order_stays(self):
-        self.note.parent.mkdir()
-        self.note.write_text("{}", encoding="utf-8")
+        own_notice(self.lane)
         turn, first_in, second_in, first_out = threading.Lock(), threading.Event(), threading.Event(), threading.Event()
         calls, waits = [], []
 
-        def answer(_lane, _path, body):
+        def answer(_lane, _path, body, _at=False):
             with turn:
                 calls.append(body["line"])
                 mine = len(calls)
@@ -842,8 +852,9 @@ def test_lane_owned_by_another_login(tmp_path, monkeypatch, capsys):
     # close, with a page this login can write
     code, out = run("close", mine, "--page", tmp_path / "page.md")
     assert code == lane.EXIT_FAILED
-    assert "LANE.json" in out["error"]
+    assert "may belong to another login" in out["error"]   # its open.lock is refused, before anything is written
     assert notes.read_bytes() == before
+    assert not (tmp_path / "page.md").exists()
 
     # open: the lock file is refused, then the lane folder itself
     for folder, name in ((mine, "open.lock"), (fresh, "new")):
@@ -1289,7 +1300,7 @@ class CheckTests(LaneBase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             (self.lane / "index").mkdir(exist_ok=True)
-            (self.lane / "index" / "LIVE.json").write_text(json.dumps({"port": server.server_port, "token": "t"}), encoding="utf-8")
+            own_notice(self.lane, port=server.server_port, token="t")
             code, out = run_lane("check", self.lane, self.findings([("src/app.py", 9, "only the stand-in says so")]),
                             "--out", Path(self.tmp.name) / "c.tsv")
         finally:
@@ -1412,7 +1423,7 @@ class CloseRefreshTests(unittest.TestCase):
         code, _ = run_close("open", self.root, self.lane, "--model", no_model)
         self.assertEqual(code, 0)
         self.asked = []
-        self.patch = mock.patch.object(lane, "ask_holder", lambda ln, path, payload: self.asked.append(path))
+        self.patch = mock.patch.object(lane, "ask_holder", lambda ln, path, payload, at=False: self.asked.append(path))
         self.patch.start()
 
     def tearDown(self):
@@ -1425,6 +1436,7 @@ class CloseRefreshTests(unittest.TestCase):
         self.assertNotIn("/refresh", self.asked)
 
     def test_changed_still_asks_for_a_refresh(self):
+        own_notice(self.lane)
         code, out = run_close("changed", self.lane)
         self.assertEqual(code, 0, out)
         self.assertIn("/refresh", self.asked)
@@ -1513,7 +1525,9 @@ class FailedOpen(unittest.TestCase):
         if self.readings == 1 or not self.beat.exists():
             return time.monotonic()
         self.note.parent.mkdir(exist_ok=True)
-        self.note.write_text(json.dumps({"pid": int((self.here / "pid").read_text())}), encoding="utf-8")
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))     # this open's own root and word
+        self.note.write_text(json.dumps({"pid": int((self.here / "pid").read_text()), "root": info["root"],
+                                         "opening": info["opening"]}), encoding="utf-8")
         return time.monotonic() + 10_000
 
     def clock(self):
@@ -2100,11 +2114,23 @@ def test_a_note_cut_short_is_not_success(holder, monkeypatch):
     assert proc is None and "code 3" in why
 
 
-def test_a_whole_note_from_a_running_holder_is_success(holder):
+def test_a_whole_note_from_a_running_holder_is_success(holder, monkeypatch):
     holder.keep = RewriteKeep([None])
-    lane.live_note(holder.lane).write_text(json.dumps({"pid": 1}), encoding="utf-8")
+    lane.live_note(holder.lane).write_text(json.dumps({"pid": 1, "root": "root"}), encoding="utf-8")    # this open's root
+    clock = iter(range(1000))                         # bounded here only: a miss gives up after LIVE_WAIT ticks, not minutes
+    monkeypatch.setattr(lane, "time", types.SimpleNamespace(monotonic=lambda: float(next(clock)), sleep=lambda s: None))
     assert lane.start_holder("root", holder.lane, "model", 60) == (holder.keep, None)
     assert holder.stopped == []
+
+
+def test_a_whole_note_that_names_no_root_is_not_success(holder, monkeypatch):
+    holder.keep = RewriteKeep([None])
+    lane.live_note(holder.lane).write_text(json.dumps({"pid": 1}), encoding="utf-8")
+    clock = iter(range(1000))
+    monkeypatch.setattr(lane, "time", types.SimpleNamespace(monotonic=lambda: float(next(clock)), sleep=lambda s: None))
+    monkeypatch.setattr(lane, "drop_dead_note", lambda *a: None)
+    proc, why = lane.start_holder("root", holder.lane, "model", 60)
+    assert proc is None and why and holder.stopped == [holder.keep]
 
 
 @pytest.fixture
@@ -3290,3 +3316,486 @@ class CloseWaits(Base):
             code, out = run("close", self.lane)
         self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
         self.assertEqual(asked, [1500])
+
+
+class CloseTakesTheLaneLock(Base):
+    """An ordinary close holds the lane's open.lock from before it reads the lane to the end, as an open and the close of
+    a cut-short open already did. So two closes, or a close and an open, cannot overlap, and a close never acts on an
+    open that began after it did: it would mark the newer open closed and write over its record."""
+
+    def setUp(self):
+        super().setUp()
+        self.said = []
+        real_say = lane.say
+
+        def say(obj, code=lane.EXIT_OK):                               # what each command answered, and in which thread
+            self.said.append((threading.current_thread().name, code, obj))
+            return real_say(obj, code)
+        patch_say = patch.object(lane, "say", say)
+        patch_say.start()
+        self.addCleanup(patch_say.stop)
+
+    def close(self, *more):
+        with contextlib.redirect_stdout(io.StringIO()):                # the answer is read from self.said
+            return lane.main(["close", str(self.lane), *map(str, more)])
+
+    def record(self):
+        return json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+
+    def test_an_ordinary_close_still_closes_and_a_closed_lane_is_still_refused(self):
+        self.assertEqual(self.open()[0], 0)
+        self.assertEqual(self.close(), lane.EXIT_OK)
+        self.assertEqual(self.state(), "closed")
+        self.assertEqual(self.close(), lane.EXIT_STATE)
+
+    def test_two_closes_at_once_close_the_lane_once(self):
+        self.assertEqual(self.open()[0], 0)
+        first = self.record()
+        inside, go_on, codes = threading.Event(), threading.Event(), []
+        real_changes = lane.changes
+
+        def slow(*a, **k):
+            if threading.current_thread().name == "A":
+                inside.set()
+                self.assertTrue(go_on.wait(15))
+            return real_changes(*a, **k)
+
+        with patch.object(lane, "changes", slow):
+            a = threading.Thread(target=lambda: codes.append(self.close()), name="A")
+            a.start()
+            self.assertTrue(inside.wait(10))
+            self.assertEqual(self.close(), lane.EXIT_STATE)            # B: refused while A holds the lane
+            self.assertIn("another open or close", self.said[-1][2]["error"])
+            self.assertEqual(self.record(), first)                     # B wrote nothing
+            go_on.set()
+            a.join(20)
+        self.assertEqual(codes, [lane.EXIT_OK])
+        self.assertEqual(self.state(), "closed")
+        self.assertEqual(self.open()[0], 0)                            # a new open after the close is free to start
+        self.assertNotEqual(self.record()["opening"], first["opening"])
+
+    def test_an_open_cannot_start_while_a_close_is_running(self):
+        self.assertEqual(self.open()[0], 0)
+        self.assertEqual(self.close(), lane.EXIT_OK)
+        inside, go_on, codes = threading.Event(), threading.Event(), []
+        self.assertEqual(self.open()[0], 0)
+        second = self.record()
+        real_changes = lane.changes
+
+        def slow(*a, **k):
+            if threading.current_thread().name == "A":
+                inside.set()
+                self.assertTrue(go_on.wait(15))
+            return real_changes(*a, **k)
+
+        with patch.object(lane, "changes", slow):
+            a = threading.Thread(target=lambda: codes.append(self.close()), name="A")
+            a.start()
+            self.assertTrue(inside.wait(10))
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = lane.main(["open", str(self.root), str(self.lane), "--model", str(self.no_model)])
+            self.assertEqual(code, lane.EXIT_STATE)
+            go_on.set()
+            a.join(20)
+        self.assertEqual(codes, [lane.EXIT_OK])
+        self.assertEqual(self.record()["opening"], second["opening"])
+
+    def test_a_close_that_began_before_a_new_open_leaves_the_new_open_alone(self):
+        """The close read the lane, then another chat closed it and opened it again before this close had the lock. What
+        it read is gone: it refuses, and the new open, its record and its page place are left as they are."""
+        self.assertEqual(self.open()[0], 0)
+        real_opening, swapped = lane.opening, []
+
+        @contextlib.contextmanager
+        def late(folder):
+            if not swapped:                                            # between this close's first look and its lock
+                swapped.append(1)
+                lane.write_lane(folder, self.record() | {"opening": "f" * 16, "opened": "later", "note": "the new open"})
+            with real_opening(folder) as mine:
+                yield mine
+
+        with patch.object(lane, "opening", late):
+            self.assertEqual(self.close(), lane.EXIT_STATE)
+        self.assertIn("opened again", self.said[-1][2]["error"])
+        self.assertEqual((self.record()["state"], self.record()["opening"], self.record()["note"]), ("open", "f" * 16, "the new open"))
+        self.assertFalse(self.page.exists())
+
+    def test_a_lane_from_another_computer_is_still_refused_first(self):
+        self.assertEqual(self.open()[0], 0)
+        lane.write_lane(self.lane, self.record() | {"opened_on": {"key": "0" * 32, "kind": "machine-id", "host": "the-other-pc"}})
+        self.assertEqual(self.close(), lane.EXIT_STATE)
+        self.assertIn("the-other-pc", self.said[-1][2]["error"])
+
+
+class LaneLockThatCannotBeTaken(Base):
+    """A lane's open.lock that cannot be taken at all (a drive or system without locks, or another error that is not
+    another process holding it) is not taken as held: open and close refuse and change nothing. Only a lock that is
+    held by another process is "still running"."""
+
+    def fault(self):
+        """Every attempt at the lock fails as a drive without locks makes it fail."""
+        unsupported = OSError(errno.ENOTSUP, "locks are not supported here")
+        if sys.platform == "win32":
+            import msvcrt
+            return patch.object(msvcrt, "locking", side_effect=unsupported)
+        import fcntl
+        return patch.object(fcntl, "flock", side_effect=unsupported)
+
+    def test_close_refuses_before_it_looks_at_the_project(self):
+        self.assertEqual(self.open()[0], 0)
+        before = (self.lane / "LANE.json").read_bytes()
+        looked = []
+        with self.fault(), patch.object(lane, "changes", side_effect=lambda *a, **k: looked.append(1)):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("could not be locked", out["error"])
+        self.assertEqual(looked, [])                                   # refused before changes(), not after
+        self.assertEqual((self.lane / "LANE.json").read_bytes(), before)
+        self.assertFalse(self.page.exists())
+
+    def test_open_refuses_and_writes_no_lane(self):
+        with self.fault():
+            code, out = self.open()
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.assertIn("could not be locked", out["error"])
+        self.assertFalse((self.lane / "LANE.json").exists())
+
+    def test_a_lock_held_by_another_is_still_told_apart(self):
+        self.assertEqual(self.open()[0], 0)
+        with lane.opening(self.lane) as mine:                          # another open or close has it
+            self.assertIs(mine, True)
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_STATE, out)
+        self.assertIn("another open or close", out["error"])
+
+
+class StatusNamesItsOwnHolder(Base):
+    """lane.py status reports a holder as this lane's only when its notice is for this lane's root and, for a lane that
+    names its open, carries that open's word. It asks only that holder, at the port and token it judged, and only for
+    /status. Any other notice is named in "notice" and nothing is sent to it."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.open()[0], 0)
+        self.other = self.base / "other"
+        self.other.mkdir()
+        (self.other / "a.py").write_text("x = 2\n", encoding="utf-8")      # the same file name in another root
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        lane.write_lane(self.lane, info | {"held": True, "holder_pid": 1})
+        self.word = info["opening"]
+        self.note.parent.mkdir(exist_ok=True)
+        self.asked = []
+
+    def notice(self, **more):
+        body = {"root": str(self.root), "opening": self.word, "port": 1111, "token": "TEST_ONLY_A", "pid": 111} | more
+        self.note.write_text(json.dumps({k: v for k, v in body.items() if v is not None}), encoding="utf-8")
+
+    def status(self, reply=None, switch=None):
+        import bridge
+
+        def post(port, token, path, payload):
+            self.asked.append((port, path))
+            if switch:
+                self.note.write_text(json.dumps(switch), encoding="utf-8")
+            if reply is ConnectionError:
+                raise ConnectionError("fixture off")
+            return 200, json.dumps(reply or {"live": True, "files": 1}).encode()
+
+        with patch.object(bridge, "post", post):
+            code, out = run("status", self.lane)
+        self.assertEqual(code, lane.EXIT_OK)
+        self.assertNotIn("TEST_ONLY", json.dumps(out))
+        return out
+
+    def test_its_own_holder_is_asked_and_live(self):
+        self.notice()
+        out = self.status()
+        self.assertEqual((out["live"], out["notice"], self.asked), (True, "this lane's holder", [(1111, "/status")]))
+
+    def test_a_holder_of_another_root_is_not_this_lanes(self):
+        for name, more in (("another root", {"root": "OTHER", "opening": "b" * 16, "port": 2222}),
+                           ("another root, same word", {"root": "OTHER", "port": 2222}),
+                           ("another open of this root", {"opening": "b" * 16}),
+                           ("no word", {"opening": None}),
+                           ("no root", {"root": None})):
+            with self.subTest(name):
+                self.asked.clear()
+                self.notice(**{k: (str(self.other) if v == "OTHER" else v) for k, v in more.items()})
+                out = self.status()
+                self.assertEqual((out["live"], self.asked), (False, []), out)
+                self.assertNotEqual(out["notice"], "this lane's holder")
+                self.assertEqual(out["root"], str(self.root.resolve()))     # open stores the resolved root
+
+    def test_the_same_root_typed_another_way_is_still_its_own(self):
+        self.notice(root=str(self.root) + os.sep + ".")
+        self.assertEqual(self.status()["live"], True)
+
+    def test_no_notice_an_unreadable_one_or_a_silent_holder_is_not_live(self):
+        for name, write, reply, word in (("no notice", None, None, "no holder notice found"),
+                                         ("unreadable", "{", None, "cannot be read"),
+                                         ("silent", "own", ConnectionError, "this lane's holder")):
+            with self.subTest(name):
+                self.note.unlink(missing_ok=True)
+                if write == "own":
+                    self.notice()
+                elif write:
+                    self.note.write_text(write, encoding="utf-8")
+                out = self.status(reply=reply)
+                self.assertEqual(out["live"], False)
+                self.assertIn(word, out["notice"])
+
+    def test_a_notice_that_changes_during_the_request_does_not_change_whom_it_asked(self):
+        self.notice()
+        foreign = {"root": str(self.other), "opening": "b" * 16, "port": 2222, "token": "TEST_ONLY_B", "pid": 222}
+        out = self.status(switch=foreign)
+        self.assertEqual((out["live"], self.asked), (True, [(1111, "/status")]))
+
+    def test_a_lane_of_an_earlier_version_is_judged_by_its_root(self):
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        lane.write_lane(self.lane, {k: v for k, v in info.items() if k not in ("opening", "opened_on")})
+        self.notice(opening=None)
+        out = self.status()
+        self.assertEqual(out["live"], True)
+        self.assertIn("earlier version", out["notice"])
+        self.notice(opening=None, root=str(self.other))
+        self.asked.clear()
+        self.assertEqual((self.status()["live"], self.asked), (False, []))
+
+class ReadersAskOnlyTheirOwnHolder(Base):
+    """check and changed judge LIVE.json once, by status's rule, and ask only that holder, at the port and token
+    judged, for every batch of check, its status fallback and the refresh of changed. Any other holder is asked
+    nothing: check reads the disk and changed walks the root itself. --no-refresh asks nothing at all."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.open()[0], 0)
+        self.other = self.base / "other"
+        self.other.mkdir()
+        (self.other / "a.py").write_text("x = 2\n", encoding="utf-8")      # the same file name in another root
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        lane.write_lane(self.lane, info | {"held": True, "holder_pid": 1})
+        self.word, self.asked = info["opening"], []
+        self.note.parent.mkdir(exist_ok=True)
+        self.findings = self.base / "f.tsv"
+
+    def notice(self, **more):
+        body = {"root": str(self.root), "opening": self.word, "port": 1111, "token": "TEST_ONLY_A", "pid": 111} | more
+        self.note.write_text(json.dumps({k: v for k, v in body.items() if v is not None}), encoding="utf-8")
+
+    def ask(self, *argv, refuse_first=False, switch=None):
+        """Run lane.py with every holder call recorded as (port, path). A holder confirms anything: only the lane's own
+        may be believed. refuse_first: the first call is refused. switch: the notice written after the first call."""
+        import bridge
+
+        def post(port, token, path, payload):
+            with lock:
+                self.asked.append((port, path))
+                first = len(self.asked) == 1
+                if first and switch:
+                    self.note.write_text(json.dumps(switch), encoding="utf-8")
+            if first and refuse_first:
+                return 403, b"refused"
+            reply = {"/confirm": {"confirmed": True, "found": True, "on_that_exact_line": True},
+                     "/refresh": {"changed_files": 1}}.get(path, {"live": True})
+            return 200, json.dumps(reply).encode()
+        lock = threading.Lock()
+        self.asked.clear()
+        with patch.object(bridge, "post", post):
+            code, out = run(*argv)
+        self.assertNotIn("TEST_ONLY", json.dumps(out))
+        return code, out
+
+    def check(self, rows="a.py\t1\tx = 2\n", **how):
+        self.findings.write_text(rows, encoding="utf-8")
+        return self.ask("check", self.lane, self.findings, "--out", self.base / "c.tsv", **how)[1]
+
+    def changed(self, *flags, **how):
+        return self.ask("changed", self.lane, *flags, **how)[1]
+
+    def test_its_own_holder_is_asked(self):
+        self.notice()
+        out = self.check()
+        self.assertEqual(([r["how"] for r in out["results"]], self.asked), (["holder"], [(1111, "/confirm")]))
+        out = self.changed()
+        self.assertEqual((out["holder_refresh"], self.asked), ({"changed_files": 1}, [(1111, "/refresh")]))
+
+    def test_another_projects_holder_is_asked_nothing(self):
+        for name, more in (("another root", {"root": "OTHER", "opening": "b" * 16, "port": 2222}),
+                           ("another root, same word", {"root": "OTHER", "port": 2222}),
+                           ("another open of this root", {"opening": "b" * 16}),
+                           ("no word", {"opening": None}),
+                           ("no root", {"root": None}),
+                           ("no port or token", {"port": None, "token": None})):
+            with self.subTest(name):
+                self.notice(**{k: (str(self.other) if v == "OTHER" else v) for k, v in more.items()})
+                out = self.check()
+                print("PROOF_REACHED", flush=True)
+                self.assertEqual(([(r["how"], r["verdict"]) for r in out["results"]], self.asked), ([("disk", "NOT CONFIRMED")], []))
+                out = self.changed()
+                self.assertEqual((out["holder_refresh"], self.asked, out["counts"]["added"]), (None, [], 0))
+
+    def test_the_same_root_typed_another_way_is_its_own(self):
+        self.notice(root=str(self.root) + os.sep + ".")
+        self.assertEqual(self.check()["results"][0]["how"], "holder")
+
+    def test_a_notice_that_changes_during_check_or_changed_does_not_change_whom_they_ask(self):
+        foreign = {"root": str(self.other), "opening": "b" * 16, "port": 2222, "token": "TEST_ONLY_B", "pid": 222}
+        n = lane.ASK_AT_ONCE
+        for refuse in (False, True):
+            with self.subTest(refuse_first=refuse):
+                self.notice()
+                self.check("a.py\t1\tx = 1\n" * (3 * n), refuse_first=refuse, switch=foreign)
+                print("PROOF_REACHED", flush=True)
+                self.assertEqual({port for port, _ in self.asked}, {1111})
+                self.assertIn("/confirm", {path for _, path in self.asked})
+                if refuse:
+                    self.assertIn((1111, "/status"), self.asked)
+        self.notice()
+        self.changed(switch=foreign)
+        self.assertEqual(self.asked, [(1111, "/refresh")])
+
+    def test_a_lane_of_an_earlier_version_is_judged_by_its_root(self):
+        info = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        lane.write_lane(self.lane, {k: v for k, v in info.items() if k not in ("opening", "opened_on")})
+        self.notice(opening=None)
+        self.assertEqual(self.check()["results"][0]["how"], "holder")
+        for more in ({"root": str(self.other)}, {"root": None}):
+            self.notice(opening=None, **more)
+            self.assertEqual((self.check()["results"][0]["how"], self.asked), ("disk", []))
+
+    def test_no_refresh_asks_nothing(self):
+        self.notice()
+        self.assertEqual((self.changed("--no-refresh")["holder_refresh"], self.asked), (None, []))
+
+class OpenWaitsForItsOwnHolder(unittest.TestCase):
+    """start_holder takes its holder as live only when LIVE.json is this open's own, by status's rule: this root, the
+    same folder however typed, and this open's word (an open with no word is judged by root alone). Any other notice
+    is waited past within the same deadline. On expiry the holder is stopped and nothing else changes. No process is
+    started: Popen, the clock and the clean-up are stand-ins."""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(scratch.cleanup)
+        self.base = Path(scratch.name)
+        self.root, self.lane = self.base / "source", self.base / "lane"
+        self.root.mkdir()
+        (self.base / "same").mkdir()
+        (self.lane / "index").mkdir(parents=True)
+
+    def record(self, label, opening):
+        good = {"root": str(self.root), "opening": opening, "port": 1, "token": "TEST_ONLY_A", "pid": 1}
+        return {"match": good, "alternate": good | {"root": str(self.base / "same" / ".." / "source")},
+                "elsewhere": good | {"root": str(self.base / "other")}, "stale": good | {"opening": "previous"},
+                "no root": {k: v for k, v in good.items() if k != "root"},
+                "no opening": {k: v for k, v in good.items() if k != "opening"}, "broken": "{", "missing": None}[label]
+
+    def start(self, sequence, opening="mine"):
+        seen, stopped = [], []
+
+        def poll():                                   # each look at the holder writes the next notice
+            label = sequence[min(len(seen), len(sequence) - 1)]
+            seen.append(label)
+            note, body = self.lane / "index" / "LIVE.json", self.record(label, opening)
+            if body is not None:                      # poll gives None: the holder is still running
+                note.write_text(body if isinstance(body, str) else json.dumps(body), encoding="utf-8")
+        proc = types.SimpleNamespace(pid=123456, poll=poll, returncode=None)
+        fakes = types.SimpleNamespace(Popen=lambda *a, **k: proc, DEVNULL=-3, STDOUT=-2, CREATE_NEW_PROCESS_GROUP=0, CREATE_NO_WINDOW=0)
+        clock = types.SimpleNamespace(monotonic=lambda: len(seen) * 0.5, sleep=lambda s: None)
+        with patch.object(lane, "subprocess", fakes), patch.object(lane, "time", clock), patch.object(lane, "LIVE_WAIT", 1.0), \
+                patch.object(lane, "signal", types.SimpleNamespace(getsignal=lambda n: None, SIGINT=0, SIG_IGN=1)), \
+                patch.object(lane, "child_env", dict), patch.object(lane, "stop_tree", lambda p: stopped.append(p is proc) or []), \
+                patch.object(lane, "drop_dead_note", lambda *a: None), patch.object(lane, "ask_holder", None):
+            got, why = lane.start_holder(self.root, self.lane, "fixture", 60, opening=opening)
+        return got is proc, seen, stopped, why
+
+    def test_its_own_notice_is_live_at_once(self):
+        for sequence in (["match"], ["alternate"]):
+            with self.subTest(sequence):
+                self.assertEqual(self.start(sequence)[:3], (True, sequence, []))
+
+    def test_another_notice_is_waited_past_until_its_own_comes(self):
+        for first in ("broken", "stale", "elsewhere", "no root", "no opening", "missing"):
+            with self.subTest(first):
+                (self.lane / "index" / "LIVE.json").unlink(missing_ok=True)
+                live, seen, stopped, _ = self.start([first, "match"])
+                print("PROOF_REACHED", flush=True)
+                self.assertEqual((live, seen, stopped), (True, [first, "match"], []))
+
+    def test_only_other_notices_until_the_deadline_stop_the_holder_and_leave_the_notice(self):
+        for only in ("stale", "elsewhere", "no root", "no opening", "missing", "broken"):
+            with self.subTest(only):
+                note = self.lane / "index" / "LIVE.json"
+                note.unlink(missing_ok=True)
+                live, _, stopped, why = self.start([only])
+                print("PROOF_REACHED", flush=True)
+                self.assertEqual((live, stopped, bool(why)), (False, [True], True))
+                if only != "missing":
+                    self.assertEqual(note.read_text(encoding="utf-8"), self.record(only, "mine") if only == "broken"
+                                     else json.dumps(self.record(only, "mine")))
+
+    def test_an_open_with_no_word_is_judged_by_root(self):
+        self.assertEqual(self.start(["no opening"], opening="")[0], True)
+        self.assertEqual(self.start(["elsewhere"], opening="")[0], False)
+
+
+
+class FoundAfterTheReaders(Base):
+    """Regressions found after R13: whose notice it is, and two refusal messages."""
+
+    def test_this_lanes_own_root_is_its_own_when_the_disk_cannot_resolve_it(self):
+        """A network blip makes resolve raise. The same text settles it; another spelling still falls back to the folder."""
+        def down(self, *a, **k):
+            raise OSError(1231, "network unreachable")
+        word, root = "a" * 16, str(self.root)
+        with patch.object(Path, "resolve", down):
+            for held in (root, root + os.sep + "."):
+                print("PROOF_REACHED", flush=True)
+                self.assertEqual(lane.whose_notice({"root": held, "opening": word}, {"root": root, "opening": word}),
+                                 (True, lane.OWN_HOLDER), held)
+
+    def test_another_opens_notice_names_no_path_that_is_looked_up(self):
+        asked = []
+        real_resolve, real_stat = Path.resolve, os.stat
+
+        def resolve(self, *a, **k):
+            asked.append(str(self))
+            return real_resolve(self, *a, **k)
+
+        def stat(p, *a, **k):
+            asked.append(str(p))
+            return real_stat(p, *a, **k)
+        with patch.object(Path, "resolve", resolve), patch.object(os, "stat", stat):
+            own, _ = lane.whose_notice({"root": "//nohost.invalid/share", "opening": "b" * 16},
+                                       {"root": str(self.root), "opening": "a" * 16})
+        print("PROOF_REACHED", flush=True)
+        self.assertEqual((own, [p for p in asked if "nohost" in p]), (False, []))
+
+    def test_close_of_an_open_that_was_then_cut_short_says_the_lane_is_not_open(self):
+        """Close reads the lane while an open has marked it opening; that open is cut short and puts the closed record
+        back before close takes the lock. Nothing was opened again: the lane is closed."""
+        self.assertEqual(self.open()[0], 0)
+        self.assertEqual(run("close", self.lane)[0], lane.EXIT_OK)
+        closed = json.loads((self.lane / "LANE.json").read_text(encoding="utf-8"))
+        lane.write_lane(self.lane, closed | {"state": "opening", "opening": "c" * 16, "opened": "2099-01-01 00:00:00",
+                                             "closed": None, "held": False, "holder_pid": None})
+        real, done = lane.opening, []
+
+        @contextlib.contextmanager
+        def late(folder):
+            if not done:
+                done.append(1)
+                lane.put_back(folder, closed)
+            with real(folder) as mine:
+                yield mine
+        with patch.object(lane, "opening", late):
+            code, out = run("close", self.lane)
+        print("PROOF_REACHED", flush=True)
+        self.assertEqual((code, "opened again" in out["error"], "not open" in out["error"]), (lane.EXIT_STATE, False, True))
+
+    def test_an_open_that_saw_only_another_notice_says_so(self):
+        case = OpenWaitsForItsOwnHolder("test_its_own_notice_is_live_at_once")
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        live, _, _, why = case.start(["stale"])
+        print("PROOF_REACHED", flush=True)
+        self.assertEqual((live, "no LIVE.json after" in why, "not this open's" in why), (False, False, True), why)
