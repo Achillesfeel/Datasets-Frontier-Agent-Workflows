@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.0
+
+- **Behaviour change:** `lane.py close --page` refuses a page inside the project, and refuses to replace any file that is not an earlier closing page of the same project. It used to write over whatever was there. A lane that is itself inside the project keeps its `CLOSE.md`.
+- **Behaviour change:** `lane.py close` stops only the holder that its own `open` started. `open` records a word for the open, and the computer and login it ran on. The holder publishes the word in `LIVE.json`. A close from another computer or login is refused with exit 3, and nothing is stopped or written.
+- **Behaviour change:** a held lane opened by 1.13.2 or earlier is not stopped by `close`. It exits 3 and gives the steps: stop the holder with `bridge.py`, then run `close --holder-ended`.
+- New flag `lane.py close --holder-ended`: your own word that the holder has ended, for a held lane with no notice left whose holder `close` cannot check. It asks nothing of a holder and ends no process. `holder_stopped` is then `null`.
+- **Behaviour change:** `close` clears a holder's `LIVE.json` only when the notice carries its own open's word. Any other notice, a damaged one included, is kept and named. This narrows the rule 1.13.1 brought in.
+- **Behaviour change:** a holder that cannot lock `LIVE.lock` beside its notice does not start, so a held lane on a drive without file locks gets no holder. A keeper process that cannot be seen, or a notice that appears while a lane is being closed, keeps the lane open with exit 7.
+- When the holder has not stopped, `close` says which wait ran out and for how long: the notice (60 seconds) or the keeper (5 seconds). That error has the new fields `state`, `wait`, `waited_seconds` and `wait_limit_seconds`. Exit 7 with `state` `closed` says not to close the lane again.
+- The guides say to read `state` before closing a lane again, and what to do with a lane an earlier version opened.
+
 ## 1.13.2
 
 - New benchmark: `benchmarks/replay.py` replays past commits of your own and counts how many of the files each one touched were in the packet. It starts no agents.
