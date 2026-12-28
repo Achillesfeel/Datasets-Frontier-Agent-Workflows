@@ -214,7 +214,7 @@ Only the chat that owns the lane runs `close`, on the computer that opened it: f
 python -I -B scripts/lane.py close LANE
 ```
 
-- `close` writes `LANE/CLOSE.md` and stops the holder. The page holds your note, the times, the counts and the lists of files, cut at 200 each. It also holds the first line of every `VERIFY-REPORT.md` that was added or changed inside the project, so end each checker's work with one and put the verdict on its first line. It does not delete or move project files.
+- `close` writes `LANE/CLOSE.md` and stops the holder. `--page FILE` puts the page somewhere else. It must be outside the project, and either a new name or the page of an earlier close of this project. Any other file is refused before the holder is asked to stop, and the lane stays open. A lane that is itself inside the project keeps its pages in its own folder. The page holds your note, the times, the counts and the lists of files, cut at 200 each. It also holds the first line of every `VERIFY-REPORT.md` that was added or changed inside the project, so end each checker's work with one and put the verdict on its first line. It does not delete or move project files.
 
 ## Measured once
 
