@@ -3169,3 +3169,124 @@ class RowsClose(RowsBase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.state(), "closed")
         self.assertIn("- bad\\udc80name.txt", self.page.read_text(encoding="utf-8"))
+
+
+class CloseWaits(Base):
+    """A close that gives up says which of its two waits ran out and how long that wait lasted. The first wait is for
+    the holder's notice to go, the second for its keeper to end. Each is timed by itself."""
+
+    PREFIX = "holder has not stopped yet; lane remains open"
+
+    def lagging(self):
+        """A held lane whose keeper is a real process that goes on after the holder has taken its notice away, and the
+        /stop that such a holder answers."""
+        keeper = subprocess.Popen([sys.executable, "-I", "-c", "import sys, time; sys.stdin.readline(); time.sleep(60)"],
+                                  stdin=subprocess.PIPE)
+        self.addCleanup(keeper.wait)
+        self.addCleanup(keeper.kill)
+        self.addCleanup(keeper.stdin.close)
+        self.held(keeper.pid, {"root": str(self.root), "pid": keeper.pid, "port": 9, "token": "never-printed-token"})
+
+        def stop(_lane, path, _payload, *_):
+            self.assertEqual(path, "/stop")
+            time.sleep(1.2)                           # the holder's answer takes its time: no part of either wait
+            self.note.unlink()                        # it takes its notice away, and its keeper only starts to end
+            keeper.stdin.write(b"stop\n")
+            keeper.stdin.flush()
+            return {"stopping": True}
+        return keeper, stop
+
+    def timed_out(self, out, wait, limit):
+        self.assertTrue(out["error"].startswith(self.PREFIX), out)
+        self.assertEqual((out.get("state"), out.get("wait"), out.get("wait_limit_seconds")), ("open", wait, limit), out)
+        self.assertIsNone(out.get("holder_stopped"))              # as before: a holder that still runs is not reported on
+        self.assertGreaterEqual(out["waited_seconds"], limit - 0.05)      # Windows ends a timed wait up to a clock tick early
+        self.assertLess(out["waited_seconds"], limit + 1)         # that wait alone: not /stop's answer, not the other wait
+        self.assertIn("status", out["error"])
+        self.assertIn("only once the holder has gone", out["error"])
+        self.assertNotIn("never-printed-token", json.dumps(out))
+        self.assertEqual(self.state(), "open")
+        self.assertFalse(self.page.exists())
+
+    def test_a_keeper_that_outlives_its_wait_is_named_with_the_time_waited(self):
+        keeper, stop = self.lagging()
+        with patch.object(lane, "ask_holder", stop), patch.object(lane, "KEEPER_WAIT", 0.4, create=True):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.timed_out(out, "keeper", 0.4)
+        self.assertIn(f"keeper (process {keeper.pid})", out["error"])
+        self.assertIn("Its notice went", out["error"])
+        self.assertFalse(self.note.exists())
+        keeper.kill()
+        keeper.wait()
+        if lane.machine_key()[1] != "machine-id":
+            self.skipTest("this system gives no machine id and login id: the retry needs the user's own word")
+        code, out = run("close", self.lane)           # the retry, once the holder has gone
+        self.assertEqual((code, out.get("state"), out.get("holder_stopped")), (lane.EXIT_OK, "closed", True), out)
+        for field in ("wait", "waited_seconds", "wait_limit_seconds"):
+            self.assertNotIn(field, out)              # a clean close has waited for nothing that ran out
+
+    def test_a_notice_that_outlives_its_wait_is_named_with_the_time_waited(self):
+        for name, answer in (("the holder answers /stop", {"stopping": True}), ("nothing answers /stop", None)):
+            with self.subTest(stop=name):
+                keeper = self.child()
+                self.held(keeper.pid, {"root": str(self.root), "pid": keeper.pid, "port": 9, "token": "never-printed-token"})
+
+                def stop(*_):
+                    time.sleep(1.2)                   # /stop's own round trip is not counted in the wait
+                    return answer
+
+                with patch.object(lane, "ask_holder", stop), patch.object(lane, "STOP_WAIT", 0.4), \
+                        patch.object(lane, "KEEPER_WAIT", 7, create=True):
+                    code, out = run("close", self.lane)
+                self.assertEqual(code, lane.EXIT_FAILED, out)
+                self.timed_out(out, "notice", 0.4)
+                self.assertIn(str(self.note), out["error"])
+                self.assertNotIn("keeper (process", out["error"])     # the keeper was never waited for
+                self.assertEqual("may be stale" in out["error"], answer is None)
+                self.assertTrue(self.note.exists())
+                shutil.rmtree(self.lane)
+
+    def test_a_second_close_with_no_notice_says_it_was_absent_and_names_the_keeper_wait(self):
+        if lane.machine_key()[1] != "machine-id":
+            self.skipTest("this system gives no machine id and login id: such a lane is not waited for at all")
+        keeper = self.child()
+        self.held(keeper.pid)                         # no notice: an earlier close saw it go and gave up on the keeper
+        with patch.object(lane, "KEEPER_WAIT", 0.4, create=True):
+            code, out = run("close", self.lane)
+        self.assertEqual(code, lane.EXIT_FAILED, out)
+        self.timed_out(out, "keeper", 0.4)
+        self.assertIn(f"keeper (process {keeper.pid})", out["error"])
+        self.assertIn("No notice was there", out["error"])
+        self.assertNotIn("Its notice went", out["error"])             # this close did not see one go
+
+    def test_exit_7_with_the_lane_closed_carries_no_wait(self):
+        self.assertEqual(self.open()[0], 0)
+        with patch.object(lane, "root_gone", return_value="the project folder cannot be reached"):
+            code, out = run("close", self.lane)
+        self.assertEqual((code, out["state"]), (lane.EXIT_FAILED, "closed"), out)
+        self.assertEqual(self.state(), "closed")
+        self.assertIn("closed all the same", out["error"])
+        self.assertIn("Do not close it again", out["error"])
+        for field in ("wait", "waited_seconds", "wait_limit_seconds"):
+            self.assertNotIn(field, out)
+
+    def test_the_keeper_wait_is_five_seconds_and_is_what_close_passes_on(self):
+        self.assertEqual(getattr(lane, "KEEPER_WAIT", None), 5)
+        keeper = ended_pid()
+        self.held(keeper, {"root": str(self.root), "pid": keeper, "port": 9, "token": "t"})
+        asked = []
+
+        def waited(pid, seen=None, wait=5000):
+            asked.append(wait)
+            return True
+
+        def stop(*_):
+            self.note.unlink()
+            return {"stopping": True}
+
+        with patch.object(lane, "ask_holder", stop), patch.object(lane, "wait_for_keeper", waited), \
+                patch.object(lane, "KEEPER_WAIT", 1.5, create=True):
+            code, out = run("close", self.lane)
+        self.assertEqual((code, out.get("state")), (lane.EXIT_OK, "closed"), out)
+        self.assertEqual(asked, [1500])
