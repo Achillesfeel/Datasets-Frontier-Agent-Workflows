@@ -16,6 +16,9 @@ Layout of an index folder:
   texts-00001.json      the text of each row's chunk, in the same row order (one JSON list)
   files.jsonl           one line per finished file: path, size, modified time, and its chunks (first line, last line, hash)
   writer.lock           empty; locked by the one process writing this folder, so a second writer is refused
+  ROOT.sha256           which project folder this index belongs to (count.py bind_root); a count build locks it; an index build is held by writer.lock
+  LIVE.json             a holder's notice, while it runs (holder.py)
+  LIVE.lock             the lock that guards the notice; it stays after a holder ends, so it says nothing about whether one is live
 """
 import atexit
 import errno

@@ -5,6 +5,7 @@ import ast
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import sys
@@ -32,6 +33,21 @@ def read(folder, name, newline=None):
         raise ValueError(f"invalid or missing input file: {path}")
     with path.open(encoding="utf8", newline=newline) as f:
         return f.read()
+
+
+def read_raw(folder, name):
+    """A job file's bytes, read once, with the checks read() makes. Each decoding below is taken from these same bytes, so
+    a file that changes while it is checked cannot pass one check with old text and another with new."""
+    path = folder / name
+    if (Path(name).name != name or not path.is_file() or path.is_symlink()
+            or not path.resolve().is_relative_to(folder.resolve()) or packet.looks_secret(name)):
+        raise ValueError(f"invalid or missing input file: {path}")
+    return path.read_bytes()
+
+
+def as_read(raw):
+    """Bytes as read() gives them: strict UTF-8, every line end a line feed."""
+    return raw.decode("utf8").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def read_packet(folder, name):
@@ -387,17 +403,123 @@ def check_input(args, tasks, steps, text):
         raise ValueError(refusal + "generated input differs from the original numbered questions")
 
 
-def check(args):
-    groups = load_manifest(read(args.job, "manifest.json"))
-    answers = args.job / "out"
-    launches = []
-    for number, s in enumerate(read(answers, "results.jsonl").split("\n"), 1):
-        if s.strip():
-            try:
-                launches.append(loads(s))
-            except ValueError as exc:
-                raise ValueError(f"results.jsonl line {number} is not valid JSON ({exc})") from None
-    latest, succeeded, mismatched, malformed = {}, {}, set(), set()
+def as_sent(raw):
+    """A file's text as a launcher reads it before sending: UTF-8 with a leading byte order mark dropped, bytes that are
+    not UTF-8 replaced, and every line end a line feed."""
+    return raw.decode("utf-8-sig", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def prompt_digest(steps_raw, batch_raw):
+    """SHA-256 of the prompt a launcher makes from these steps and this batch, given as the bytes check read: the steps
+    with their trailing space off, two line feeds, the batch's text, as UTF-8. A receipt's prompt_sha256 is the same hash
+    of what was sent."""
+    steps, body = as_sent(steps_raw), as_sent(batch_raw)
+    return hashlib.sha256((steps.rstrip() + "\n\n" + body).encode("utf-8")).hexdigest()
+
+
+def one_path(path):
+    """A path as the system compares it, without touching the disk: the receipt wrote a real path when it was made."""
+    return os.path.normcase(os.path.normpath(path))
+
+
+NEW_RECEIPT = ("packet_path", "prompt_sha256", "answer_name", "answer_sha256")    # a launcher that says what a row is about
+
+
+def about(row):
+    """The input a receipt says it is about, or None. Only a full packet_path says: a relative one names no one file."""
+    path = row.get("packet_path") if isinstance(row, dict) else None
+    return one_path(path) if isinstance(path, str) and os.path.isabs(path) else None
+
+
+def batches_named(row):
+    """The batches a receipt names by a file name alone: its packet's stem, and the stem of an answer of it, numbered
+    (STEM-2.answer.md) or not."""
+    def leaf(key):
+        return basename(row[key]) if isinstance(row.get(key), str) else ""
+    stems = {leaf("packet")[:-3]} if leaf("packet").endswith(".md") and not leaf("packet").endswith(".answer.md") else set()
+    for key in ("answer", "answer_name"):
+        if leaf(key).endswith(".answer.md") and len(leaf(key)) > len(".answer.md"):
+            name = leaf(key)[:-len(".answer.md")]
+            stems.add(name)
+            numbered = re.fullmatch(r"(.+)-\d+", name)       # batch-0001-2 is an answer of batch-0001
+            if numbered:
+                stems.add(numbered[1])
+    return stems
+
+
+class Receipts:
+    """results.jsonl looked through once: each receipt's input, as a dict of lists, and for each batch named by a file name
+    alone the last receipt that does so. Nothing on disk is read for a receipt here."""
+
+    def __init__(self, launches):
+        self.launches, self.by_input, self.last_loose = launches, {}, {}
+        for n, row in enumerate(launches):
+            if not isinstance(row, dict):
+                continue
+            path = about(row)
+            if path is not None:
+                self.by_input.setdefault(path, []).append(n)
+            else:
+                for stem in batches_named(row):
+                    self.last_loose[stem] = n
+
+
+def named_answer(job, stem, receipts, sent_now):
+    """The text of the answer for this batch, chosen by the receipts and never by a file's name. The receipts about this
+    job's own input file are taken, and the newest of them decides, a failed or unstarted attempt included: an earlier
+    success is never gone back to. Only then is that receipt verified. The prompt it says was sent must be this job's
+    steps and input. Its answer is read once, by the name the receipt gives, inside this job's out folder, and must be
+    the bytes the receipt describes; those same bytes are what gets parsed. ValueError says which of these failed.
+    sent_now: the digest of this job's steps and batch as check read them, once, for every check of this batch."""
+    launches = receipts.launches
+    here = one_path(str((job / "in" / (stem + ".md")).resolve()))
+    mine = receipts.by_input.get(here, [])
+    loose = receipts.last_loose.get(stem)
+    if not mine:
+        raise ValueError(("receipts name this batch but not the input file they were about" if loose is not None else
+                          "no receipt in results.jsonl is about this job's input file: the answers there are for a packet "
+                          "in another folder") + ". Run the job again in a fresh job folder")
+    if loose is not None and loose > mine[-1]:
+        raise ValueError("a later receipt names this batch but not the input file it was about, so the last attempt "
+                         "cannot be told")
+    row = launches[mine[-1]]
+    run = row.get("run_id")
+    if not isinstance(run, str) or not run:
+        raise ValueError("the receipt does not say which run wrote it (run_id), so the last attempt cannot be told")
+    if sum(launches[n].get("run_id") == run for n in mine) > 1:
+        raise ValueError("two receipts of one run are about this input, so the last attempt cannot be told")
+    said = {key: basename(row[key]) for key in ("packet", "answer") if isinstance(row.get(key), str)}
+    same = lambda a, b: isinstance(b, str) and os.path.normcase(a) == os.path.normcase(b)    # as this system compares names
+    if not same(said.get("packet", stem + ".md"), basename(row["packet_path"])):
+        raise ValueError("the receipt's packet and packet_path name different files")
+    if "answer" in said and not same(said["answer"], row.get("answer_name")):
+        raise ValueError("the receipt's answer and answer_name name different files")
+    if row.get("ok") is not True:
+        raise ValueError("the last attempt for this input failed or was not started; an earlier answer is not used")
+    sent = row.get("prompt_sha256")
+    if not isinstance(sent, str) or not sent:
+        raise ValueError("the receipt does not say which prompt was sent (no prompt_sha256)")
+    if sent != sent_now:
+        raise ValueError("the prompt that was sent is not this job's steps and input")
+    name, out = row.get("answer_name"), job / "out"
+    if not isinstance(name, str) or not name.endswith(".answer.md") or basename(name) != name or Path(name).name != name:
+        raise ValueError("the receipt names no answer file in this job's out folder (answer_name)")
+    path = out / name
+    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(out.resolve()) or packet.looks_secret(name):
+        raise ValueError(f"the answer its receipt names is not a file in this job's out folder: {name}")
+    raw = path.read_bytes()
+    size = row.get("answer_bytes")
+    if row.get("answer_sha256") != hashlib.sha256(raw).hexdigest() or type(size) is not int or size != len(raw):
+        raise ValueError(f"the answer file {name} is not the one its receipt describes (answer_sha256, answer_bytes): it "
+                         "was changed, or written by another run")
+    # The bytes that were verified are the ones parsed. Line ends are read as a text file's are, as the answer always was.
+    return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def by_answer_name(job, launches):
+    """What receipts of a launcher that does not say their input tell, by answer name: (latest, succeeded, mismatched,
+    malformed, elsewhere). A packet typed as a full path is resolved once for each file name, not for each receipt."""
+    latest, succeeded, mismatched, malformed, elsewhere, own = {}, {}, set(), set(), set(), {}
     for launch in launches:
         if (not isinstance(launch, dict) or not isinstance(launch.get("answer"), str)
                 or not isinstance(launch.get("packet", ""), str)
@@ -417,22 +539,82 @@ def check(args):
         malformed.discard(filename)
         if "packet" in launch and basename(launch["packet"]) != filename.removesuffix(".answer.md") + ".md":
             mismatched.add(filename)
+        if os.path.isabs(launch.get("packet", "")):     # typed in full: it is this job's input file, or it is another's
+            leaf = basename(launch["packet"])
+            if leaf not in own:
+                here = job / "in" / leaf
+                try:                                  # a damaged receipt's path (a NUL) makes only its own batch invalid
+                    own[leaf] = (one_path(str(here)), one_path(str(here.resolve())))
+                except (OSError, ValueError, RuntimeError):
+                    own[leaf] = (one_path(str(here)),)
+            if one_path(launch["packet"]) not in own[leaf]:
+                elsewhere.add(filename)
         latest[filename] = launch.get("ok") is True
         if latest[filename]:
             succeeded[filename] = succeeded.get(filename, 0) + 1
+    return latest, succeeded, mismatched, malformed, elsewhere
+
+
+def numbered_stems(answers):
+    """The batches that have a numbered answer (STEM-2.answer.md) in ANSWERS, with the folder listed once for all of them."""
+    return {m[1] for p in answers.iterdir() if (m := re.fullmatch(r"(.+)-\d+\.answer\.md", p.name))}
+
+
+def legacy_answer(answers, stem, legacy, numbered=None):
+    """The answer of a batch whose receipts do not say their input: found by its name, as in Prefetch 1.14.0 and earlier."""
+    latest, succeeded, mismatched, malformed, elsewhere = legacy
+    filename = stem + ".answer.md"
+    if stem in (numbered if numbered is not None else numbered_stems(answers)):
+        raise ValueError("more than one answer file for this batch, and its receipts do not say which input "
+                         "each is about. Run the job again in a fresh job folder")
+    if filename in mismatched:
+        raise ValueError("receipt packet does not match this answer's input file")
+    if filename in elsewhere:
+        raise ValueError("a receipt for this answer is about a packet in another folder. Run the job again in "
+                         "a fresh job folder")
+    if filename in malformed:
+        raise ValueError("malformed receipt in results.jsonl")
+    if not latest.get(filename) or succeeded.get(filename) != 1:
+        raise ValueError("last attempt failed, or missing or repeated success")
+    return read(answers, filename)
+
+
+def check(args):
+    groups = load_manifest(read(args.job, "manifest.json"))
+    answers = args.job / "out"
+    launches = []
+    for number, s in enumerate(read(answers, "results.jsonl").split("\n"), 1):
+        if s.strip():
+            try:
+                launches.append(loads(s))
+            except ValueError as exc:
+                raise ValueError(f"results.jsonl line {number} is not valid JSON ({exc})") from None
     rows = []
+    # A launcher that records which input each receipt is about is judged by that, for every batch. One that does not
+    # (Bare Agents 2.8.7 and earlier) is judged as before, by the answer's name. Which one is settled first, so each
+    # route looks through the receipts once and the other route's work is not done at all.
+    identified = any(isinstance(launch, dict) and any(key in launch for key in NEW_RECEIPT) for launch in launches)
+    receipts = Receipts(launches) if identified else None
+    legacy = None if identified else by_answer_name(args.job, launches)
+    numbered = None                                   # listed once, when the first batch needs it
+    try:                                              # read once, for every batch: each check of the steps uses these bytes
+        steps_raw, steps_error = read_raw(args.job, "steps.txt"), None
+    except (OSError, ValueError) as exc:
+        steps_raw, steps_error = None, exc
     for stem, tasks in groups.items():
         try:
-            filename = stem + ".answer.md"
-            if filename in mismatched:
-                raise ValueError("receipt packet does not match this answer's input file")
-            if filename in malformed:
-                raise ValueError("malformed receipt in results.jsonl")
-            if not latest.get(filename) or succeeded.get(filename) != 1:
-                raise ValueError("last attempt failed, or missing or repeated success")
-            text = read(args.job / "in", stem + ".md")
-            check_input(args, tasks, read(args.job, "steps.txt"), text)
-            replies = parse_group(read(answers, stem + ".answer.md"), tasks)
+            if steps_error is not None:
+                raise steps_error
+            batch_raw = read_raw(args.job / "in", stem + ".md")     # once: the prompt digest and the manifest check use it
+            if identified:
+                answer = named_answer(args.job, stem, receipts, prompt_digest(steps_raw, batch_raw))
+            else:
+                if numbered is None:
+                    numbered = numbered_stems(answers)
+                answer = legacy_answer(answers, stem, legacy, numbered)
+            text = as_read(batch_raw)
+            check_input(args, tasks, as_read(steps_raw), text)
+            replies = parse_group(answer, tasks)
         except (OSError, ValueError) as exc:
             rows.extend(dict(packet=t["packet"], status="invalid", reason=str(exc)) for t in tasks)
             continue

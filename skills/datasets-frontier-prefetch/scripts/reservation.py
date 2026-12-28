@@ -3,7 +3,8 @@
 Three things, all released when the holder's process ends:
   - Files. Every finished piece of the index (vectors, hashes, text) is opened so that other processes may read it
     but none may write, rename or delete it. The file records are appended through the one handle held here.
-    So the only way to change the index is through the holder, which is reached through the tunnel.
+    So the index is changed through the holder, which is reached through the bridge. Each reservation is asked of
+    Windows and can be refused in part; the holder's notice lists what took effect.
   - Memory. The process's minimum working set is raised to what it holds, so Windows keeps it in RAM and does
     not page it out while other work runs.
   - Sleep. The computer is asked not to sleep while the holder is live.

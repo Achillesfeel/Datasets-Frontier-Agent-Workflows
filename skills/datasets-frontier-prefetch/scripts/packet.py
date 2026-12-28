@@ -26,7 +26,7 @@ DEFAULT_TESTS = ("tests/**/*.py", "**/test_*.py", "**/*_test.py", "**/*.test.*",
 MARKER = "# Context packet (built by prefetch packet.py)"
 SHELL_LINE = ("Shell: write paths with forward slashes (`python C:/work/x.py`); the Bash tool halves doubled "
               "backslashes, so write such text to a file and run it.\n")
-NOTE_BYTES = 60_000             # over this, the scripts' output recommends a bare-agents run
+NOTE_BYTES = 60_000             # over this, the scripts' output recommends a Bare Agents run
 SEVERAL_AGENTS_BYTES = 300_000  # over this, more than one agent's packet: plan several agents
 MAX_BYTES, WIDE_BYTES = 24_000, 72_000
 KINDS = ("slice", "job")
@@ -57,7 +57,7 @@ def size_note(nbytes, files):
     if nbytes <= NOTE_BYTES:
         return None
     note = (f"Note: this reading is {nbytes:,} bytes in {files:,} file{'' if files == 1 else 's'}. "
-            "A chat that reads it itself carries it on every later call, so a bare-agents run is recommended: "
+            "A chat that reads it itself carries it on every later call, so a Bare Agents run is recommended: "
             "plan it, one brief for each agent.")
     if nbytes > SEVERAL_AGENTS_BYTES:
         note += " That is more than one agent's packet, so plan several agents."
@@ -516,9 +516,10 @@ class Job:
         if not text.strip():
             raise ValueError(f"the brief is empty: {self.brief}")
         self.root = root = root.resolve()
-        wants = [around.as_name(w) for path in item.get("missing_from") or [] for w in around.asked_for(path)]
+        said = []                                     # what can and cannot be shown of each answer
+        wants = [around.as_name(w) for path in item.get("missing_from") or [] for w in around.asked_for(path, said)]
         tree = batch.tree_for(root) if batch else walk(root)
-        named, self.notes = mentions(text) + mentions("\n".join(wants)), []
+        named, self.notes = mentions(text) + mentions("\n".join(wants)), said
         found = self.found = gather(root, tree, named, batch=batch)
         project = batch.project_for(root, item["tests"], found.loaded) if batch else around.Project(root, tree, item["tests"], found.loaded)
         for source in ("\n".join(wants), text):
@@ -561,7 +562,9 @@ class Job:
         """The packet up to its surroundings: what it is, how to run, the code named."""
         purpose = ("a small, targeted change: the code, who uses it, what it calls and its tests" if self.kind == "slice" else
                    "a whole job: the code, who uses it, what it calls, its tests, the docs that mention it, its history and how changes are written up")
-        text = (f"{MARKER}\nA script fetched this for `{self.brief.name}`, before the work started. It covers {purpose}.\n"
+        owner = getattr(self, "wide_of", None)
+        text = (f"{MARKER}\n" + (f"{WIDE_OF}{json.dumps(owner)}\n" if owner else "")
+                + f"A script fetched this for `{self.brief.name}`, before the work started. It covers {purpose}.\n"
                 f"Copied at {self.when}; the files themselves are the truth. Found by name, so it shows where to look and does not prove who calls what.\n"
                 "If something you need is not here, say which name or `path:line`. Do not guess it.\n"
                 + (SHELL_LINE if on_windows() else "") + "".join(f"{n}\n" for n in notes))
@@ -578,9 +581,11 @@ class Job:
         lines += [f"- {d}: dropped for size (limit {limit})\n" for d in dropped] + [f"- {s}: {places}\n" for s, places in left_out(left).items()]
         return out + ("\n## Not included\n" + "".join(lines) if lines else "")
 
-    def fit(self, limit):
+    def fit(self, limit, wide_of=None):
         """(text, the items in it, the items left out, dropped excerpts) for one size. The named code comes first. Then
-        each section gives its best item in turn, so a small packet still holds something for every step."""
+        each section gives its best item in turn, so a small packet still holds something for every step.
+        wide_of: for a wider packet, the file name of the packet it belongs to, written as its second line."""
+        self.wide_of = wide_of
         narrower, dropped, notes = [s for s in NARROWER_SPANS if s < self.span], [], self.notes
         excerpts = excerpts_for(self.found, self.span, whole=self.whole)
         reserve = min(1500, limit // 8)
@@ -621,6 +626,33 @@ def wide_path(out):
     return out.with_name(out.stem + ".wide" + out.suffix)
 
 
+WIDE_OF = "Wider packet of: "   # the whole second line of a wider packet: this, then its packet's file name as JSON
+HEADER_LINE = 8192              # the most bytes companion_of reads of each of the two header lines, newline included
+
+
+def companion_of(path):
+    """The file name of the packet whose wider packet this file is, or None. Read from the second line only, which this
+    script writes before any evidence, the name in JSON so that any file name comes back exactly. A packet without that
+    line may be another brief's own packet given this name with --out: its first line alone does not say whose it is.
+    Only those two lines are read and decoded, each whole and at most HEADER_LINE bytes: what follows them is evidence,
+    in any language, and has no say. A line cut short by that bound is refused."""
+    try:
+        with open(path, "rb") as fh:
+            lines = [fh.readline(HEADER_LINE) for _ in range(2)]
+        if not all(line.endswith(b"\n") for line in lines):
+            return None
+        first, second = (line[:-1].removesuffix(b"\r").decode("utf-8", errors="strict") for line in lines)    # CRLF as is_packet reads it
+    except (OSError, UnicodeDecodeError):
+        return None
+    if first != MARKER or not second.startswith(WIDE_OF):
+        return None
+    try:
+        name = json.loads(second[len(WIDE_OF):])
+    except ValueError:
+        return None
+    return name if isinstance(name, str) else None
+
+
 def check_replaceable(out):
     # An interrupted write_packet can leave an empty file, and replacing one loses nothing.
     if out.exists() and not (out.is_file() and (out.stat().st_size == 0 or is_packet(out))):
@@ -641,12 +673,21 @@ def write_job(item, out, clock, batch):
     if item["for"] == "job":
         row |= {"docs": shown("Docs"), "looked_back_days": job.days if job.days or not kept or not shown("Recent") else "all"}
     data = text.encode("utf-8", errors="replace")
+    # Only this packet's own wider packet is replaced or removed: the one whose second line names this packet's file,
+    # letter for letter. Any other file at that name, an empty one included, is left as it is.
+    own = not os.path.lexists(wide) or companion_of(wide) == out.name
     write_packet(out, data)
     if (left or dropped) and item.get("wide_bytes"):
-        write_packet(wide, job.fit(item["wide_bytes"])[0].encode("utf-8", errors="replace"))
-        row["wide"] = str(wide)
-    else:
+        if own:
+            write_packet(wide, job.fit(item["wide_bytes"], out.name)[0].encode("utf-8", errors="replace"))
+            row["wide"] = str(wide)
+        else:
+            row["note"] = (f"{wide} is there and is not shown to be this packet's wider packet, so it was left as it is and "
+                           "no wider packet was written. If it is an old one of this packet's, remove it and run again")
+    elif own:
         wide.unlink(missing_ok=True)                           # checked above: only an earlier packet can be there
+    else:
+        row["note"] = f"{wide} was left as it is: it is not shown to be this packet's wider packet"
     if job.bad:
         row["warning"] = "Bytes that are not valid UTF-8 were replaced in: the brief"
     return row | {"ok": True, "bytes": len(data)}
@@ -884,16 +925,22 @@ def out_path(item):
 
 
 def check_outputs(items):
-    """Refuse a list in which two briefs write one packet: the second would replace the first and both rows would say ok."""
+    """Refuse a list in which two briefs write one file: the second would replace the first and both rows would say ok.
+    A --for brief also writes, or removes, its wider packet NAME.wide.md beside its packet, so that name is its too."""
+    def key(path):
+        found = os.path.normcase(os.path.realpath(path))
+        if sys.platform == "darwin":                     # its volumes ignore case and Unicode form, and normcase does nothing there
+            found = unicodedata.normalize("NFC", found).casefold()
+        return found
     seen = {}
     for item in items:
         out = out_path(item)
-        key = os.path.normcase(os.path.realpath(out))
-        if sys.platform == "darwin":                     # its volumes ignore case and Unicode form, and normcase does nothing there
-            key = unicodedata.normalize("NFC", key).casefold()
-        if key in seen:
-            raise ValueError(f"{seen[key]} and {item['brief']} would both write {out}: give each its own out")
-        seen[key] = item["brief"]
+        for path in (out, wide_path(out)) if item.get("for") else (out,):
+            k = key(path)                             # once: each is a realpath
+            if k in seen:
+                raise ValueError(f"{seen[k]} and {item['brief']} would both write {path}: give each its own out, and "
+                                 "do not name one NAME.wide.md beside another named NAME.md")
+            seen[k] = item["brief"]
 
 
 def file_id(path):
@@ -919,8 +966,10 @@ def make_packet(index, item, clock, batch=None, written=None):
         check_replaceable(out)
         if item.get("for"):
             row.update(write_job(item, out, clock, batch))
-            if written is not None and file_id(out):
-                written[file_id(out)] = str(brief)
+            if written is not None:                   # its wider packet is its file too, however a later item spells it
+                for mine in (out, row.get("wide")):
+                    if mine and file_id(mine):
+                        written[file_id(mine)] = str(brief)
             return row
         text, files, tests, dropped, warning, named = build(Path(item["root"]), brief, item["commands"], item["span"],
                                                      item["tests"], item["max_bytes"], clock, batch)
@@ -1020,7 +1069,9 @@ def main(argv=None, clock=None):
                         help=f"With --for: the limit of the wider packet, written beside the first as NAME.wide.md when anything was "
                              f"left out (default {WIDE_BYTES}). Give it to an agent that says something is missing.")
     parser.add_argument("--missing-from", action="append", metavar="ANSWER",
-                        help="With --for: an answer from run_oneshot.py --contract that says needs_context. What it asked for is added.")
+                        help="With --for: an answer from run_oneshot.py --contract that says needs_context, in the folder its run wrote. "
+                             "What it asked for is added. An answer whose last run failed, or a recovered object that run did not accept, "
+                             "is refused. Without a recorded digest, edits that keep the same length can go undetected.")
     parser.add_argument("--tests", action="append", metavar="GLOB",
                         help="Where tests live, relative to the root. Repeat for more. Default: "
                              + ", ".join(DEFAULT_TESTS) + ".")

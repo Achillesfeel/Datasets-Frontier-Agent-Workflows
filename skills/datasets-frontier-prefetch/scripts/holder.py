@@ -1,9 +1,16 @@
 """Holder : keep a directory's index warm in RAM, fold changes in, and answer exact questions.
 
   holder.py start ROOT INDEX --model DIR [--count COUNT_INDEX] [--every 300] [--ram-mb 3000] [--port 0]
+                  [--gpu-idle 30] [--card-timeout 60] [--reserve] [--opening WORD]
+  holder.py keep  (the same arguments)     run start, and start it again after an unexpected failure; not after a
+                                           stop through the bridge, nor after an error that every start would
+                                           repeat. A signal such as kill counts as a failure: keep starts it again
 
 It loads the index from its SSD copy (never the project), then stays up. While it runs:
   - LIVE.json in INDEX is the notice: process, port, token, what is held, since when, and whether it is refreshing.
+    It is written and removed only under the lock in LIVE.lock beside it, which a lane's close shares. A holder that
+    cannot take that lock for its first notice does not start. --opening is the word of the lane open that started
+    this holder; it is published in the notice so that lane's close knows its own holder.
   - Every --every seconds, and when asked, it walks ROOT (nothing opened), re-reads only files whose size or
     modified time changed, embeds only chunks it has never seen, and writes them to the SSD copy as well.
   - Each answer about a file first checks that one file's size and time on disk. A changed file is re-read then
@@ -50,6 +57,9 @@ BATCH_SECONDS = 2.0                      # a batch starts no further report afte
 SPARE_ROWS, SPARE_SHARE = 1024, 8        # spare rows in the vector array: this many, or one for every 8 held if that is more
 REFRESH_WAIT = 240.0                     # longest a /refresh waits for a running refresh before it gives up
 DRAIN_BYTES = 64_000_000                 # most of a refused body that is read and dropped so the client can read the error
+# A notice draft a holder writes, so one a killed holder left may be cleared: LIVE.json.tmp from earlier versions, and
+# LIVE.json.<8 hex>.tmp (tmp_name). No other name: a file a person or another tool put beside the notice is theirs.
+OLD_NOTE_DRAFT = re.compile(r"LIVE\.json(?:\.[0-9a-f]{8})?\.tmp")
 
 
 def replace_file(tmp, dest, tries=20, pause=0.05):
@@ -826,7 +836,7 @@ def start(a):
             n["opening"] = a.opening
           for left in d.glob("LIVE.json*.tmp"):             # a killed holder's holds a token; a recent one may be in use
             try:
-                if time.time() - left.stat().st_mtime > 60:
+                if OLD_NOTE_DRAFT.fullmatch(left.name) and time.time() - left.stat().st_mtime > 60:
                     left.unlink()
             except OSError:
                 pass

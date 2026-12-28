@@ -1,4 +1,5 @@
 """Tests for bridge.py. Offline."""
+import ast
 import contextlib
 import errno
 import functools
@@ -603,3 +604,55 @@ def test_a_call_to_a_judged_holder_goes_to_its_port_and_token_and_reads_no_notic
     assert bridge.call_at(1111, "the judged holder's", "/stop", {}) == {"ok": True}
     assert bridge.call(str(tmp_path), "/status", {}) == {"ok": True}      # the plain call still reads the notice, and uses the same sender
     assert asked == [(1111, "the judged holder's", "/stop"), (2222, "the notice's", "/status")]
+
+
+def only_defines(node):
+    """True for a top-level statement that does no work when the file is imported. This is the rule a caller applies
+    before it loads bridge.py into its own process (Bare Agents' run_chain.py does): a docstring, an import, a name set
+    to a plain value, a function with no decorator but the three built-in ones, or a class made of such things."""
+    def plain(value):
+        if isinstance(value, ast.Constant):
+            return True
+        if isinstance(value, (ast.Tuple, ast.List, ast.Set)):
+            return all(plain(e) for e in value.elts)
+        if isinstance(value, ast.Dict):
+            return all(k is not None and plain(k) for k in value.keys) and all(plain(v) for v in value.values)
+        return isinstance(value, ast.UnaryOp) and isinstance(value.op, (ast.USub, ast.UAdd)) and isinstance(value.operand, ast.Constant)
+    if isinstance(node, ast.Expr):
+        return isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+    if isinstance(node, (ast.Import, ast.ImportFrom, ast.Pass)):
+        return True
+    if isinstance(node, (ast.Assign, ast.AnnAssign)):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        parts = [] if isinstance(node, ast.Assign) else [node.annotation]
+        if node.value is None or not plain(node.value) or not all(isinstance(t, ast.Name) for t in targets):
+            return False
+    elif isinstance(node, ast.FunctionDef):
+        if not all(isinstance(d, ast.Name) and d.id in ("staticmethod", "classmethod", "property") for d in node.decorator_list):
+            return False
+        parts = [node.args] + ([node.returns] if node.returns else [])
+    elif isinstance(node, ast.ClassDef):
+        if node.decorator_list or node.keywords or not all(only_defines(n) for n in node.body):
+            return False
+        parts = node.bases
+    else:
+        return False
+    return not any(isinstance(n, ast.Call) for part in parts for n in ast.walk(part))
+
+
+def test_the_bridge_does_no_work_at_import_so_a_caller_may_load_it_into_its_own_process():
+    """Bare Agents confirms picks through bridge.call in its own process, and loads bridge.py only when its top level
+    only defines things. A decorator there is a call made at import: 1.14.0 put one on live_lock, and every confirm
+    then cost a new process. The answers were the same, so nothing else showed it."""
+    path = Path(bridge.__file__)
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    guard = "__name__ == '__main__'"
+    refused = [f"{type(n).__name__} {getattr(n, 'name', '')} at line {n.lineno}".replace("  ", " ") for n in tree.body
+               if not only_defines(n)
+               and not (isinstance(n, ast.If) and not n.orelse and ast.unparse(n.test).replace('"', "'") == guard)]
+    assert refused == [], f"bridge.py does work at import: {refused}"
+    assert any(isinstance(n, ast.FunctionDef) and n.name == "call" for n in tree.body)
+    import inspect
+    inspect.signature(bridge.call).bind("", "", {})              # (index, path, payload), as the callers pass them
+    inspect.signature(bridge.live_lock).bind("index")            # and the lock keeps its own form
+    inspect.signature(bridge.live_lock).bind("index", 0.1)

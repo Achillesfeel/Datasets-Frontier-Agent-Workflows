@@ -88,7 +88,7 @@ python -I -B scripts/bridge.py LANE/index confirm "src/app.py" 12 "def main"
 - A match can sit within three lines. Look for `on that exact line` when the line number matters.
 - `CONFIRMED` proves the words are in the text the holder read. It does not prove the finding is right.
 - `confirm` reads the file on disk each time. The note `unchanged since it was indexed` means the size, timestamp and chunk fingerprints also match.
-- A script confirms faster than an agent. Have agents hand back `path | line | quoted words`, and let a script run `confirm` on each before a dearer model sees them. 57 picks were checked in 0.6 seconds this way.
+- A script confirms faster than an agent. Have agents hand back the path, the line and the quoted words for each finding, and let a script run `confirm` on each before a dearer model sees them. For `lane.py check`, write them one a line with a tab between the 3 parts. 57 picks were checked in 0.6 seconds this way.
 
 ## Other live calls
 
@@ -194,7 +194,7 @@ python -I -B scripts/lane.py changed LANE
 python -I -B scripts/lane.py check LANE findings.tsv --out checked-a.tsv
 ```
 
-`changed` first asks the holder to re-read the edited files. Add `--no-refresh` when you only want the lists.
+`changed` first asks the lane's own holder to re-read the edited files. A holder of another root or another open is asked nothing, and `holder_refresh` is then `null`, as it is when the holder is silent or refuses. On a lane an earlier version opened, which names no open, the holder is judged by its root alone. Add `--no-refresh` when you only want the lists.
 
 A second chat on this computer, on any login, can check the same findings. Tell it: "Enter this lane, run check on these findings, and we compare." Then either chat can compare.
 
@@ -204,7 +204,7 @@ python -I -B scripts/lane.py compare checked-a.tsv checked-b.tsv
 ```
 
 - `check` exits 5 when any finding is not confirmed.
-- Each `check` row records the route, `holder` or `disk`. Both read the file for confirmation. Check the exact-line flag separately.
+- Each `check` row records the route, `holder` or `disk`. Both read the file for confirmation. Only the lane's own holder is asked, judged as `status` judges it; with any other notice every row is `disk`. Check the exact-line flag separately.
 - `compare` exits 0 for agreement and 6 for a difference.
 - `compare` matches rows by path and line. All quotations at a location count, including repeated ones. Different wording, verdicts or exact-line flags produce a difference. The order of rows and the checker used do not matter.
 
@@ -233,13 +233,14 @@ These numbers are from one tree of 320,000 files and 12 GB on one laptop, measur
 ## When something fails
 
 - **`held` is false and `live` is not true.** Read `why_not_held`. If it says the holder is not confirmed stopped, check whether the processes it names are still running. If one is, stop here and ask the owner. Otherwise read `index.log` or `holder.log` in the lane. Close the lane, fix the cause and open a new lane in a fresh directory.
-- **`held` is true but `live` is false.** Pause the batch. The holder may be restarting, so check `status` again every 30 seconds. If `live` is still false after 300 seconds, stop, read `holder.log` in the lane and tell the owner.
-- **`held` is false but `live` is true.** `close` will not stop this holder. The owner can run `python -I -B scripts/bridge.py LANE/index stop`.
+- **`held` is true but `live` is false.** Read `notice` first. If it names a holder of another root or another open, that holder is not this lane's and `status` asked it nothing: do not use it, and tell the owner. Otherwise pause the batch. The holder may be restarting, so check `status` again every 30 seconds. If `live` is still false after 300 seconds, stop, read `holder.log` in the lane and tell the owner.
+- **`held` is false but `live` is true.** `close` will not stop this holder. Do not stop it because the two disagree. Tell the owner, who first establishes whose holder it is from `notice`, `root` and `why_not_held`.
 - **The project folder cannot be reached.** Make the folder reachable again. If you opened with `--every 0`, run `python -I -B scripts/bridge.py LANE/index refresh`. Then check `holder.last_refresh_age_seconds` in `status`: it is the time since the last successful refresh. Until a refresh succeeds, the index is kept as it was, and `find` and `ask` answer from it. Files in a folder that cannot be listed stay indexed until they are known to be missing.
 - **`cannot start: port ...`.** Another program listens on the port given to `holder.py --port`. `holder.py` exits 2 before it loads the index and `keep` does not try again. Leave `--port` out to get a free one.
-- **Exit 3 from `lane.py`.** The lane is in the wrong state, another `open` of it is still running or a holder notice exists. Do not delete `LIVE.json` to get past it.
+- **Exit 3 from `lane.py`.** The lane is in the wrong state, another open or close of it is still running, a holder notice exists, or (from `close`) the lane was closed and opened again after this close began. Do not delete `LIVE.json` or `open.lock` to get past it. From `close` it also means the close was refused and nothing was stopped: see the entries for exit 3 from `close` below.
 - **Exit 4 from `lane.py`.** The folder has no `LANE.json`, or the file is damaged.
 - **Exit 7 from `open`.** The count failed, or `LANE.json` could not be written. Read `error`, then `count.log`.
+- **Exit 7 from `open` or `close`, "The lane could not be locked".** The system would not lock `open.lock` in the lane's folder, as on a drive without file locks, so two opens or closes of it could not be kept apart. No lane was opened or closed. Check this folder or use a local drive. `open` may already have made the lane folder and `open.lock`; nothing else. A lock failure can pass, as when a share drops for a moment: retry on the same computer and login once the folder is reachable again. Put new lanes on a local drive. Do not move or delete a lane's records while a job could still be using it, and do not delete `open.lock`.
 - **Exit 7 from `check`.** The output file could not be written. The results are still in the printed JSON.
 - **Exit 7 from `close`.** Read `state` in the output first, then `error`. Exit 7 alone is not a reason to close again.
   - `state` is `closed`: the lane closed, but the step that compares the project failed. Do not close it again.
@@ -266,4 +267,5 @@ These numbers are from one tree of 320,000 files and 12 GB on one laptop, measur
 - **Storage.** The index stores source text on disk and in RAM. Closing keeps the disk copy, and old text can remain after a file changes. Check `holder.ram_mb` in `status`, as nothing caps RAM.
 - **Reach.** The holder listens on this computer only.
 - **Isolation.** Neither a lane nor a copied job is a sandbox.
+- **The lock file.** `LIVE.json` is the holder's notice. `LANE/index/LIVE.lock` beside it is how a holder and `close` take turns at that notice. It can stay after a close, or after a start that failed, so it never shows that a holder is live. Leave it there, and never delete it to get past an error.
 - **Private files.** Keep `LIVE.json` private, as it holds the access token, port and root path. Never commit it, paste it or put it in a packet. Treat the whole lane as private too, because its logs, index and closing page can reveal paths or source text.

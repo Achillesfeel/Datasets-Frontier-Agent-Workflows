@@ -10,6 +10,8 @@ the project. The holder searches its index but reads the current file from disk 
   bridge.py INDEX ask "plain words" [--max-bytes 24000] [--out FILE]     a packet of the most relevant code
   bridge.py INDEX copies PATH                         where else the identical file exists
   bridge.py INDEX refresh                             fold in what changed on disk, now
+  bridge.py INDEX stop                                end the holder; for a lane, use lane.py close, except where
+                                                      close itself says to stop the holder here first
 
 INDEX can be left out when the PREFETCH_LIVE variable names it. Paths are relative to the live directory, with
 forward slashes. Exit 0 with an answer, 2 for bad usage (too many arguments too: confirm never checks a part of a quote
@@ -17,6 +19,11 @@ the shell split up) or an --out that cannot be written, 3 when the directory is 
 or its reply is not whole JSON, 3 also when the holder is still working and did not answer in time (it then prints
 "live": true, "busy": true: ask again, do not start a second holder), 4 when the holder refused or gave an answer this cannot read. Put quotes around the text of find and ask: if the shell splits it, a word in it that
 reads like a flag can be taken as one.
+
+For a program that imports this file: `call(index, path, payload)` returns the holder's answer. On a bridge error it
+prints and exits, so catch SystemExit and read standard output: exit 3 with one JSON line (not live, or busy), exit 4
+with the holder's own reply as it came (a refusal), which may be several lines. The top level of this file only
+defines things, with no decorator, so that a caller may load it into its own process.
 """
 import contextlib
 import errno
@@ -64,14 +71,21 @@ def post(port, token, path, payload):
     return int(first[1]), body
 
 
-@contextlib.contextmanager
 def live_lock(index, wait=2.0):
     """The one lock on LIVE.json in this index folder, shared by everything that writes, replaces or removes it: the
     holder when it publishes its notice or takes it away, and a lane's close when it clears a dead holder's. Yields True
     while this process alone holds it, False when another kept it for `wait` seconds, and None when the folder cannot hold
-    a lock at all (a writer then goes on as before; whoever would remove a notice does not). The lock is a byte of
+    a lock at all. No notice is written or removed without the lock: the holder does not write its first notice and leaves out a later one,
+    and whoever would remove a notice leaves it. The lock is a byte of
     LIVE.lock, which the system lets go of when the process ends, however it ends. Asking a holder and waiting for one are
     done outside it."""
+    # No decorator on purpose: a decorator is a call made when this file is imported, and a caller that loads the
+    # bridge into its own process (Bare Agents' run_chain.py) takes only a file whose top level defines things.
+    return contextlib.contextmanager(_live_lock)(index, wait)
+
+
+def _live_lock(index, wait):
+    """What live_lock runs: one try at the lock, yielding True, False or None as its text above says."""
     windows = sys.platform == "win32"
     try:
         fh = open(os.path.join(str(index), "LIVE.lock"), "a+b")

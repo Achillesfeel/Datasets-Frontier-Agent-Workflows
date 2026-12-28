@@ -1162,7 +1162,7 @@ class TheNote(unittest.TestCase):
         self.assertIn("60,001 bytes", note)
         self.assertIn("12 files", note)
         self.assertIn("every later call", note)
-        self.assertIn("bare-agents", note)
+        self.assertIn("Bare Agents", note)
         self.assertIn("one brief for each agent", note)
         self.assertNotIn("several agents", note)
 
@@ -1241,14 +1241,14 @@ class CountNote(Base):
         last = out.rstrip("\n").splitlines()[-1]
         self.assertIn("70,000 bytes", last)
         self.assertIn("2 files", last)
-        self.assertIn("bare-agents", last)
+        self.assertIn("Bare Agents", last)
 
     def test_report_under_the_line_prints_no_note(self):
         write(self.base / "tree", {"a/one.txt": big(500)})
         self.run_count("build", self.base / "tree", self.base / "index")
         code, out = self.run_count("report", self.base / "index")
         self.assertIsNone(code)
-        self.assertNotIn("bare-agents", out)
+        self.assertNotIn("Bare Agents", out)
 
 
 class PacketNote(Base):

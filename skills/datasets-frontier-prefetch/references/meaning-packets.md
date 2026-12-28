@@ -191,6 +191,13 @@ python -I -B scripts/meaning_packet.py --live-index LANE/index --root PROJECT --
 
 Keep the generated inputs, steps and receipts together. The checker rejects changed inputs or steps and mismatched packet names.
 
+Launch each job folder into its own `JOB/out`. To ask again, pack a new job folder. A rerun of failed batches into the same `out` is checked by its receipts when every receipt there records its input (`packet_path`, written by Bare Agents after 2.8.7). With older receipts, or a mix of older and newer ones, launch again into a fresh job folder: a later older-style row for a batch keeps `check` from deciding it. Never launch from a copy of a job folder that kept its `out`. Run `check` before you move or archive a job folder: it refuses one that was moved or copied, because its receipts name the folder the run used. In Prefetch 1.14.0 and earlier, `check` can accept an earlier answer in a reused folder without saying so.
+
+How `check` finds each batch's answer in `JOB/out/results.jsonl`:
+
+- **Receipts that say what they are about** (Bare Agents after 2.8.7: `packet_path`, `run_id`, `prompt_sha256`, `answer_name`, `answer_sha256`, `answer_bytes`). The newest receipt for the batch's own input file decides, a failed one included. It must be a success, the prompt it sent must be this job's steps and input, and the answer file it names must be the bytes it describes. Those fields are the authority: a receipt whose `packet` or `answer` disagrees with them is refused. Anything that cannot be tied to one attempt is `invalid`.
+- **Older receipts** (Bare Agents 2.8.7 and earlier). The answer is found by its name, as before. A receipt that names another folder's packet in full, or a second answer file for the batch, is `invalid`. Such a receipt cannot show that the prompt or the answer is the one that was sent and written, so its result is weaker evidence: keep to one launch per job folder.
+
 Fix failed rows first, because `pack` cannot see missing packets. Keep each job inside one project and permission boundary.
 
 Pack only packets for implementation questions. Put reports about tests or docs in their own reports folder and build them into their own output folder, so `pack` never sees them. Read those packets yourself, because `check` gives exit 1 for any answer that cites tests or docs.
