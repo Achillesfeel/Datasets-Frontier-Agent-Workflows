@@ -3524,7 +3524,7 @@ class StatusNamesItsOwnHolder(Base):
                 out = self.status()
                 self.assertEqual((out["live"], self.asked), (False, []), out)
                 self.assertNotEqual(out["notice"], "this lane's holder")
-                self.assertEqual(out["root"], str(self.root))
+                self.assertEqual(out["root"], str(self.root.resolve()))     # open stores the resolved root
 
     def test_the_same_root_typed_another_way_is_still_its_own(self):
         self.notice(root=str(self.root) + os.sep + ".")
