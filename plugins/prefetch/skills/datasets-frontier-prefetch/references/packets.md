@@ -17,7 +17,7 @@ Use this page to check a packet's rules, limits or omissions.
 
 ## Smallest check
 
-Run commands from the skill folder. In a clone it is `skills/datasets-frontier-prefetch`. Use `python3` instead of `python` on Linux and macOS. Replace `WORK` with an existing folder outside the source tree.
+Run commands from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`. Use `python3` instead of `python` on Linux and macOS. Replace `WORK` with an existing folder outside the source tree.
 
 Save this line as `WORK/brief.md`.
 
@@ -78,7 +78,7 @@ Try one real brief or small folder before you broaden the run.
 - **Everything is matched by name.** A call made through a variable, a name built at run time or a config file is not found. The packet shows where to look. It does not prove who calls what.
 - Git is only read. Nothing the repository configures is run, and nothing is fetched. A shallow clone has only the history it holds.
 
-Measured on 48 past commits in 4 repositories, not looked at while this was built. Not all 4 are public, so the figures cannot be rerun from here. To measure your own commits, use [`replay.py`](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/tree/main/benchmarks#replay-your-own-commits). One changed line was named and the packet was built from the commit before. Of the 149 other files each change went on to touch, the packet without `--for` held 31, `--for slice` 44 and `--for job` 74, or 80 with the wider one. The changed line itself was in all 48. With only the commit's one-line title as the brief, `--for job` held 102 of 197 files by meaning on the graphics card and 83 by keywords alone, and showed the first changed line in 11 and 9 of 48. So name the place when you can. About half of what a job touches is still not there: treat the packet as a head start, not as the whole truth.
+Measured on 48 past commits in 4 repositories, not looked at while this was built. Not all 4 are public, so the figures cannot be rerun from here. To measure your own commits, use [`replay.py`](../../../benchmarks/README.md#replay-your-own-commits). One changed line was named and the packet was built from the commit before. Of the 149 other files each change went on to touch, the packet without `--for` held 31, `--for slice` 44 and `--for job` 74, or 80 with the wider one. The changed line itself was in all 48. With only the commit's one-line title as the brief, `--for job` held 102 of 197 files by meaning on the graphics card and 83 by keywords alone, and showed the first changed line in 11 and 9 of 48. So name the place when you can. About half of what a job touches is still not there: treat the packet as a head start, not as the whole truth.
 
 ## Code packets
 
@@ -166,7 +166,7 @@ python -I -B scripts/packet.py --list-file "WORK/briefs.jsonl" --jsonl
 - An empty brief, a missing root or no readable named file fails that row.
 - `packet.py` needs an existing output folder. `folder_packet.py` creates one.
 - Both scripts replace an earlier packet of their own type without asking. They refuse other existing files. `packet.py` also refuses to write over the brief itself.
-- A `note` appears when the files a brief names hold more than 60,000 bytes. It suggests handing the reading to [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) and blocks nothing.
+- A `note` appears when the files a brief names hold more than 60,000 bytes. It suggests handing the reading to [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) and blocks nothing.
 - Code packets record their build time. Rebuild after the source changes.
 
 ## Secrets

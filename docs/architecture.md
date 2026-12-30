@@ -1,0 +1,94 @@
+# How a job moves through the two skills
+
+Prefetch prepares and locates evidence. Bare Agents distributes bounded assignments. The person or model coordinating a job defines the outcome, reads the returns and decides what deserves another round.
+
+This work grew out of staging shell commands before an agent needed their results. The early Claude Boost and Codex Boost experiments explored the cost of starting tools and repeating reads. The two current plugins separate the speed problem from the parallel work problem. They work independently and share a file-based handoff. The early chronology comes from the maintainer's recollection. The Git history below starts at the recoverable public sources.
+
+## What you can run today
+
+| Need | Where to start | What comes back |
+|---|---|---|
+| Known location | [Code packets](../plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md) | Numbered code and surrounding evidence |
+| Unnamed implementation | [Meaning packets](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md) | Ranked excerpts with source locations |
+| Multiple rounds | [Live directory](../plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md) | A persisted index and a holder that can answer further questions |
+| One reader | [One-shot launcher](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md) | A response from a supplied packet |
+| Tools or a particular skill | [Skilled workers](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md) | A scoped worker result and usage information |
+| A proposed patch | [Checked workflows](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md) | A plan, checked proposal or recorded stop |
+| Many source-backed edits | [Review chains](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | Findings checked across tiers and proposed edits to inspect |
+
+### Walk the handoff
+
+1. State a behaviour and how it will be checked. Record what must keep working and which files may change.
+2. Collect evidence. Use a direct read when the location is obvious. For repeated investigations, open a lane once and check freshness after edits.
+3. Inspect the packet and record the source revision. Choose the worker, budget and permitted tools. A packet can include callers or tests outside the editable list.
+4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. Run `plan` before considering paid execution. The [local demo](../demo.py) ends here.
+5. For an authorised run, check the candidate with trusted tests. Look at refusals and incomplete replies as well as the verdict. Compare the proposal with the actual files before applying it.
+6. Return the outcome, diff and evidence to the coordinator. Keep the index available while the job still needs it. Record the status of the lane separately from the worker status.
+
+### What stays warm
+
+The source stays authoritative. A saved index on disk can outlast a process. The holder loads searchable data into RAM. The embedding model may use a GPU and can be released while the index stays available. A fresh worker can use the same held evidence without inheriting another worker's conversation.
+
+Those resources have different costs. On the [100 MB sample](evidence.md), building the index took 382.420 seconds. Opening it later took 2.837. A process being alive tells you little about whether a changed file has been incorporated. Check the source revision and current content at the point of use.
+
+## What is still experimental
+
+The following return path is a design for repeated allocations. The shipped four-tier chain runs a bounded job. The surrounding autonomous loop, automatic switching and independent review at each return are proposals.
+
+```text
+                Original objective
+                        |
+                +-------v-------+
+          +---->|  Coordinator  |----> Close when proved
+          |     +-------+-------+
+          |             |
+          |      Choose next batch
+          |             |
+          |     Shared warm evidence
+          |             |
+          |        Parallel work
+          |             |
+          |      Compare and check
+          |             |
+          |       Final synthesis
+          |             |
+          |      Isolated reviewer <----+
+          |             |               |
+          |             +---- Inspect evidence
+          |             |
+          +-- Unchanged result + separate note
+```
+
+The coordinator retains the objective, approved amendments, prior decisions and current state. The strongest available synthesis model can inspect the full returns, resolve disagreements and preserve minority findings that could change the decision. The reviewer gets a concise baseline and the proposed result. Its source checks return to that reviewer. It forwards the original deliverable with its own judgement.
+
+A compact return should identify the baseline, changed files, proposed diff, tests on that version, issues still open and evidence a reviewer can retrieve. A failed or missing worker remains visible. A batch can return when the coordinator has a decision to make, avoiding a full wake-up for every local operation.
+
+### Allocate the experiment once
+
+Test a mutable working area against a known baseline. Allocate files or folders to the experiment, then divide work among workers. Let the job keep a current candidate and a best verified state. Record changes and refresh affected evidence before another pass. Preserve untracked work separately because a Git revision cannot recover content it never contained.
+
+Capture documentation changes alongside accepted behaviour. Separate essential repairs, optional improvements and future work. Stop on success, a resource limit, an unresolved authority question or repeated lack of progress. Retention and cleanup need their own evidence and permission.
+
+The [research plan](roadmap.md) proposes comparisons between narrow and broad teams, fresh and persistent reviewers, and lightweight workers using different model capabilities. The hardware, worker count and model mix are variables to test.
+
+## Using an existing installation
+
+Use `/plugin` in Claude Code to inspect the enabled source and version first. The combined marketplace retains the original plugin names. A second source can create ambiguous commands. Choose one enabled source for each plugin. Existing installations and the external loader are unchanged by cloning this repository. In a checkout, use explicit script paths when working with different versions.
+
+## Source history
+
+The combined import `ea562de877c1a8579e0e7d600ebf6ed520455fde` has two parents. Both import trees match their source commits before the installation and documentation changes here.
+
+| Source | Imported version | Commit | Combined folder |
+|---|---|---|---|
+| [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch) | 1.15.0 | `c1da3dad9bc5df30fa6a0469d5865f0c104af9e1` | `plugins/prefetch` |
+| [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) | 2.8.9 | `27a8b3900b2a523d4d8d3e0b6a172a63e245263b` | `plugins/bare-agents` |
+
+Earlier commits used different paths. A history search restricted to the new path can miss them, including when a tool looks for literal paths. Search the prior roots directly from a full clone.
+
+```sh
+git log c1da3da -- skills/datasets-frontier-prefetch/scripts/packet.py
+git log 27a8b39 -- skills/datasets-frontier-bare-agents/scripts/workflow.py
+```
+
+Both original changelogs remain with their plugins. Earlier standalone experiments, unavailable inputs and local-only review material are distinguished from reproducible fixtures in the [evidence guide](evidence.md).

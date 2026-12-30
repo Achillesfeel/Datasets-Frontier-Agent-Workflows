@@ -74,7 +74,7 @@ For `meaning_packet.py`:
 
 ## Produce a checked patch
 
-- Use `workflow.py` from a copy of [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) already installed on this machine. If there is none, stop and ask the user to install it. It calls `job_packet.py` automatically, so leave `job_packet.py` to it for this job.
+- Use `workflow.py` from a copy of [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) already installed on this machine. If there is none, stop and ask the user to install it. It calls `job_packet.py` automatically, so leave `job_packet.py` to it for this job.
 - For a small, targeted change use its `build-review` or `read-write` pair. Name the packet from `packet.py --for slice` in the job's `context` key, so both agents see the callers and tests. For a bigger job use `--for job` and one of its longer recipes.
 - Run `plan` first. Execution needs explicit approval for data, model and spend.
 - Proposals go to a new folder. Apply one without asking when the user asked for the change to be made, the check passes and it can be undone, as in a clean Git tree. Otherwise ask first, and always ask when it deletes a file or touches client or private data. Then say what changed.

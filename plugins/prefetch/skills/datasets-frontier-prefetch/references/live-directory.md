@@ -2,7 +2,7 @@
 
 Use a live directory when many questions or agents need the same tree. A holder keeps the text index in RAM and answers from it.
 
-- Run commands from the skill folder. In a clone it is `skills/datasets-frontier-prefetch`. On Linux, or if `python` is not found, use `python3`.
+- Run commands from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`. On Linux, or if `python` is not found, use `python3`.
 - `project` is the folder you want to search. This page also calls it the tree or the root.
 - `LANE` is the folder for one run. It holds the opening count, the index and the logs.
 - `COUNT` is the folder for a separate count. `INDEX` is the folder for a separately built index.

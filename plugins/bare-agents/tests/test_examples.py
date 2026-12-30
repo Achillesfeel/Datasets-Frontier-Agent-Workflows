@@ -53,6 +53,25 @@ def load(path):
     return module
 
 
+@pytest.mark.parametrize("bare,prefetch", [
+    ("datasets-frontier-bare-agents/2.8.9", "datasets-frontier-prefetch/1.15.0"),
+    ("datasets-frontier-bare-agents/2.8.7", "datasets-frontier-prefetch/1.13.2"),
+    ("bare-agents", "prefetch"),
+    ("Datasets-Frontier-Bare-Agents", "Datasets-Frontier-Prefetch"),
+])
+def test_prefetch_discovery_uses_paired_install_or_sibling(monkeypatch, bare, prefetch):
+    prepare = load(SOURCE)
+    root = Path("plugins")
+    prepare.HERE = root / bare / "skills/datasets-frontier-bare-agents/examples"
+    script = Path("skills/datasets-frontier-prefetch/scripts/job_packet.py")
+    expected = root / prefetch / script
+    unrelated = root / "datasets-frontier-prefetch/9.9.9" / script
+    monkeypatch.setattr(Path, "is_file", lambda path: path in {expected, unrelated})
+    assert prepare.neighbouring_prefetch() == expected
+    monkeypatch.setattr(Path, "is_file", lambda path: path == unrelated)
+    assert not prepare.neighbouring_prefetch().is_file()
+
+
 def run(module, tmp_path, monkeypatch, hook, bom):
     body = (hook + "\n" + DETAILS).encode("utf-8")
     (tmp_path / "notice.txt").write_bytes((BOM if bom else b"") + body)

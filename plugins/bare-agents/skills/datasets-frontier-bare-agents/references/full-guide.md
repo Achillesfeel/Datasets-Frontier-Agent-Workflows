@@ -10,7 +10,7 @@ Start with the [short guide](../SKILL.md). Before each launch, add the most it c
 
 ## Checking a finding
 
-Use exact quotations and fresh lines. A quote proves location only. A summary is not evidence. Have one-shots hand back `PICK | path | line | exact words | why`, and let a script confirm every pick before a dearer model sees it. Given a live index, `run_chain.py` confirms every pick this way. Ask the live [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch) bridge for one line or pass several requests in one batch.
+Use exact quotations and fresh lines. A quote proves location only. A summary is not evidence. Have one-shots hand back `PICK | path | line | exact words | why`, and let a script confirm every pick before a dearer model sees it. Given a live index, `run_chain.py` confirms every pick this way. Ask the live [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) bridge for one line or pass several requests in one batch.
 
 ```sh
 python -I -B "<prefetch skill>/scripts/bridge.py" "<index>" confirm "<path>" "<line>" "exact words"
@@ -18,7 +18,7 @@ python -I -B scripts/bridge_batch.py --bridge "<prefetch skill>/scripts/bridge.p
 ```
 
 - Run both from the Bare Agents skill folder. Neither searches for Prefetch.
-- `<prefetch skill>` is the full path to `skills/datasets-frontier-prefetch` in a Prefetch clone or installed copy.
+- `<prefetch skill>` is the full path to `plugins/prefetch/skills/datasets-frontier-prefetch` in the checkout or `skills/datasets-frontier-prefetch` inside the installed plugin.
 - `<index>` is the full path to `LANE/index`, made by Prefetch's `lane.py open`. `<path>` is relative to the folder that lane was opened on, so open it on the same `--root` the packets used.
 - `<line>` is the number of the line that holds the exact words, such as `12`. Count it in the `<path>` file as it is on disk now: confirm reads the current file, not the index.
 - `<work>/asks.json` is a JSON list of read-only requests, such as the one below. The batch takes `confirm`, `lines`, `find`, `ask` and `copies`.
@@ -65,7 +65,7 @@ The budget is the most one agent may spend. The cap is the most the whole run ma
 
 See [commands](commands.md) for every flag, output and exit code.
 
-1. **Pack.** Use [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch) once for the batch. Its skill, in `skills/datasets-frontier-prefetch`, says how to build packets. For work on code, `packet.py --for slice` gives each unit its code, users and tests, and `--for job` adds docs, history and write-up. With `--list-file` one command builds a packet for every unit. Count first if the size or duplicate content matters. Reuse numbered packets when they already cover the question. Cut the work into units that make sense alone, with a packet per one-shot and a throwaway project copy per doer. Compute any lookup many agents need once, by script. Make each doer's copy a git worktree of one clone, so every doer shares one copy of the history. See [commands](commands.md#run-doers).
+1. **Pack.** Use [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) once for the batch. The skill at `plugins/prefetch/skills/datasets-frontier-prefetch` explains how to build packets. For work on code, `packet.py --for slice` gives each unit its code, users and tests, and `--for job` adds docs, history and write-up. With `--list-file` one command builds a packet for every unit. Count first if the size or duplicate content matters. Reuse numbered packets when they already cover the question. Cut the work into units that make sense alone, with a packet per one-shot and a throwaway project copy per doer. Compute any lookup many agents need once, by script. Make each doer's copy a git worktree of one clone, so every doer shares one copy of the history. See [commands](commands.md#run-doers).
 2. **Write the prompt.** A bare agent cannot ask. Say what the material is, the steps, what a change must keep, and exactly what to hand back. Tell each worker to write one proposal file.
    End each reader packet with a line that restates the task, because a reader answers the last message in a packet of chat messages. Cap the answer's length in words and keep the packet small: a one-shot that runs out of budget is paid for and saves nothing.
    For a doer, also name the files it must not touch, and when it must stop and report `BLOCKED` instead of guessing. It stops when a file it needs is missing, the task clashes with what it must not touch, or it cannot check success. Ask for a report that gives status (done, partial or `BLOCKED`), files changed, each check it ran with its last line of output, each decision it took and why, and what is left. Then you check its claims instead of trusting them.

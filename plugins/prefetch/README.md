@@ -9,31 +9,33 @@
 
 An agent pays for its whole conversation again every time it stops to look something up. Prefetch does the looking first. It finds the code behind a job or a question, keeps the original file names and line numbers, and packs the evidence for a person or an agent. The scripts run on your machine and make no paid model calls.
 
-[Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents)
+[Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](../bare-agents/README.md)
 
 ## Install in Claude Code
 
+Add the Agent Workflows marketplace once, then install Prefetch.
+
 ```text
-/plugin install datasets-frontier-prefetch --marketplace Achillesfeel/Datasets-Frontier-Prefetch
+/plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
+/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
 ```
 
-This needs Claude Code 2.1.275 or later. On an older version, run `/plugin marketplace add Achillesfeel/Datasets-Frontier-Prefetch` and then `/plugin install datasets-frontier-prefetch@datasets-frontier-prefetch`.
+If you already use Prefetch, check the source of your installed plugin before switching. Keep one enabled copy, including any earlier `prefetch` installation. The commands and job format are unchanged.
 
-Then ask Claude about your code, for example: `Use the datasets-frontier-prefetch skill to find where a rate limit is handled.`
+Try asking Claude to `Use the datasets-frontier-prefetch skill to find where a rate limit is handled.`
 
-- This marketplace also lists `datasets-frontier-bare-agents`. Install each plugin from one marketplace only.
-- If you have the earlier `prefetch` plugin, switch to this one and keep only one enabled. The commands and job format are the same.
+[Bare Agents](../bare-agents/README.md) is optional. It installs separately from the same marketplace.
 
 ## Use it without the plugin
 
 You need Git and Python 3.10 or later. If `python` is not found, type `python3` in every command on this page.
 
 ```sh
-git clone https://github.com/Achillesfeel/Datasets-Frontier-Prefetch.git
-cd Datasets-Frontier-Prefetch
+git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
+cd Datasets-Frontier-Agent-Workflows/plugins/prefetch
 ```
 
-Run the examples below from that folder. For your own project, give its folder as `--root`.
+Run the examples below from `plugins/prefetch`. For your own project, use its folder as `--root` and keep the output in a private folder outside the project.
 
 ### Fetch a whole job
 
@@ -44,7 +46,9 @@ echo "Explain and test read_one() in prefetch.py" > demo-brief.md
 python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brief demo-brief.md --out demo-job.md --for job
 ```
 
-Open `demo-job.md`. It holds the function, who uses it, what it calls, its tests, the docs that mention it, its recent history and how changes are written up here. For a small change, `--for slice` fetches only the code, its users and its tests.
+Open `demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
+
+The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root.
 
 On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs)
 
@@ -73,7 +77,7 @@ Keywords need no model. On twelve test questions, the small packet held the righ
 | A large tree and its likely copies | [Count and inspect the gaps](skills/datasets-frontier-prefetch/references/live-directory.md#count-first) |
 | Several independent GitHub reads | [Batch read-only requests](skills/datasets-frontier-prefetch/references/github-reads.md) |
 | Commit subjects already on disk | [Local Git](skills/datasets-frontier-prefetch/references/local-git.md) |
-| Short questions answered by several agents | [Grouped questions](skills/datasets-frontier-prefetch/references/meaning-packets.md#grouped-questions) for [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) |
+| Short questions answered by several agents | [Grouped questions](skills/datasets-frontier-prefetch/references/meaning-packets.md#grouped-questions) for [Bare Agents](../bare-agents/README.md) |
 
 Prefetch never launches an agent. Read each packet before you share it: exclusions check file names, so they can miss sensitive text inside an ordinary file.
 
@@ -103,6 +107,8 @@ python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close demo-lane
 
 ## Run the tests
 
+From `plugins/prefetch` in a development checkout, use a Python environment with the test dependencies.
+
 ```sh
 python -m pip install pytest numpy
 python -m pytest -q -rs tests
@@ -110,4 +116,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the replay benchmark and the links in the guides. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.14.0** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**1.15.0** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

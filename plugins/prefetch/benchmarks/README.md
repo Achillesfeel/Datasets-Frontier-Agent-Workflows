@@ -14,12 +14,12 @@ On a tree this small, keywords only was fastest and needs no model. The live ind
 
 ## Run it
 
-From the root of a checkout, fetch the fixed source once. It goes beside the checkout as `../prefetch-input`.
+The historical input is separate from this repository. The benchmark needs a clean copy of the predecessor at commit `aa5040fb8cb668f6bb3499e2491892052063fe65`, including its original `skills/prefetch/scripts` paths. The current plugin has different paths and cannot serve as that input.
+
+If you have the pinned source, run this from `plugins/prefetch` and replace `INPUT` with the full path to that copy. This measures the current scripts on the historical input. If you lack the source, inspect the [recorded runs](observations.json) or [replay your own commits](#replay-your-own-commits).
 
 ```sh
-git clone https://github.com/Achillesfeel/prefetch.git ../prefetch-input
-git -C ../prefetch-input checkout --detach aa5040fb8cb668f6bb3499e2491892052063fe65
-python -I -B benchmarks/questions.py ../prefetch-input
+python -I -B benchmarks/questions.py "INPUT"
 ```
 
 This measures keywords and makes three packets of four questions each. Expect exit 0 and JSON with `"questions": 12`, a `keyword` entry and `"reader_packets": 3`. It needs no network, starts no agents and removes its temporary folder.
@@ -27,7 +27,7 @@ This measures keywords and makes three packets of four questions each. Expect ex
 To add the two model rows, install the [local model and runtime](../skills/datasets-frontier-prefetch/references/meaning-packets.md#add-meaning-ranking) and put the model's folder in place of `MODEL`:
 
 ```sh
-python -I -B benchmarks/questions.py ../prefetch-input --model MODEL
+python -I -B benchmarks/questions.py "INPUT" --model "MODEL"
 ```
 
 `cold` loads the model and builds a fresh index for each batch. `held` opens a live index, refreshes it before each batch and closes it after. Check that `stopped` is true.
@@ -38,11 +38,13 @@ python -I -B benchmarks/questions.py ../prefetch-input --model MODEL
 
 [`replay.py`](replay.py) measures `packet.py` on past commits. It names one line a commit changed, builds the packet from the commit before, and counts how many of the other files that commit touched are in it. It starts no agents and needs no network.
 
+Run this from `plugins/prefetch`. Replace `PATH_TO_YOUR_CLONE` with the full path to a local Git checkout and `RESULT` with a new JSON file path in a private folder outside the checkout.
+
 ```sh
-python -B benchmarks/replay.py skills/datasets-frontier-prefetch/scripts/packet.py replay.json PATH_TO_YOUR_CLONE --args=--for,job
+python -B benchmarks/replay.py skills/datasets-frontier-prefetch/scripts/packet.py "RESULT" "PATH_TO_YOUR_CLONE" --args=--for,job
 ```
 
-Your clone is only read: the replay happens in a temporary copy. Read `files needed` and `in packet`. To compare two versions, run the second with `--same-as replay.json`.
+The replay reads your clone and works in a temporary copy. Read `files needed` and `in packet`. To compare two versions, use a fresh output path for the second and pass the first result as `--same-as "RESULT"`.
 
 ## What the numbers cover
 

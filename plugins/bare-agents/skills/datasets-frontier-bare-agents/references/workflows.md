@@ -51,9 +51,9 @@ writers run whatever the reader says.
 ## Set up the job
 
 Place `JOB.json` beside the source directory. `workflow.py` does not search
-for [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch), so
+for [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch), so
 the job must name it in `prefetch`. The path below assumes the job directory
-sits beside a `Datasets-Frontier-Prefetch` clone. Use a full clone that you trust,
+sits beside the `Datasets-Frontier-Agent-Workflows` checkout. Use a full clone that you trust,
 and set `prefetch` to the `job_packet.py` file inside it, as shown below.
 Do not copy that file out on its own. This example checks plain text without
 executing generated code. Start with `src/label.txt` containing `Closed` and a newline.
@@ -65,7 +65,7 @@ executing generated code. Start with `src/label.txt` containing `Closed` and a n
   "editable": ["label.txt"],
   "output": "result-01",
   "request": "Replace Closed with Open and retain the final newline.",
-  "prefetch": "../Datasets-Frontier-Prefetch/skills/datasets-frontier-prefetch/scripts/job_packet.py",
+  "prefetch": "../Datasets-Frontier-Agent-Workflows/plugins/prefetch/skills/datasets-frontier-prefetch/scripts/job_packet.py",
   "check": ["python", "-I", "-B", "-c", "from pathlib import Path; raise SystemExit(Path('label.txt').read_text() != 'Open\\n')"],
   "recipe": "quick",
   "model": "haiku",
@@ -103,7 +103,7 @@ executing generated code. Start with `src/label.txt` containing `Closed` and a n
   Each batch starts one load probe. The default effort is `low`.
 
 **Trust boundary.** The user must trust the job, checker, executable paths and
-Prefetch clone. A copy protects the patch target. It does not sandbox a process.
+Prefetch source. A copy protects the patch target. It does not sandbox a process.
 A checker that imports a proposed module executes model-written code. Use a static
 checker or run in a restricted disposable environment with no private data,
 credentials or external access available to the checked code. Keep checker scripts
@@ -114,7 +114,7 @@ to publish, apply or deploy in a job.
 ## Run the commands
 
 Run every `workflow.py` command in this guide from the Bare Agents scripts directory,
-`skills/datasets-frontier-bare-agents/scripts`. Replace `JOB.json` with the path to
+`plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts` in the checkout. Replace `JOB.json` with the path to
 your job file. Write `python3` if `python` is not on PATH.
 
 ## Start from a brief
@@ -421,6 +421,6 @@ before spending again.
 
 ## Offline verification
 
-From a clone, run `python -m pytest tests/test_workflow.py` for fixture-only tests. They use a trusted
+From `plugins/bare-agents`, run `python -m pytest tests/test_workflow.py` for fixture-only tests. They use a trusted
 Python stub with `--launcher`, the one-shot flags and local JSON receipts. Use
 the default sibling `run_oneshot.py` for normal approved runs.

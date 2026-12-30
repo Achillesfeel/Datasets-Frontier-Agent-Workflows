@@ -1,0 +1,17 @@
+# Runtime data stays outside this checkout.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.log
+artifacts/
+frontier-demo/
+node_modules/

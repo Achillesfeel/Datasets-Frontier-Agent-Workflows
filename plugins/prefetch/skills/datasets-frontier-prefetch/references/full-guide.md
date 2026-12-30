@@ -1,6 +1,6 @@
 # Prefetch operations
 
-Start with the [short guide](../SKILL.md). From this skill folder use `python -I -B scripts/NAME.py --help`. In a clone the skill folder is `skills/datasets-frontier-prefetch`. The examples below also work from another directory if you replace the skill path. Use local commands only on authorised data.
+Start with the [short guide](../SKILL.md). From this skill folder use `python -I -B scripts/NAME.py --help`. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. The examples below also work from another directory if you replace the skill path. Use local commands only on authorised data.
 
 - One or two known reads are usually quicker directly.
 - Use [whole files](job-packets.md) for a change to known text. This is a complete snapshot of each listed file with a hash manifest. A paired workflow creates this snapshot for you.
@@ -29,7 +29,7 @@ python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --o
 
 - Use `--for slice` for a small, targeted change and `--for job` when the work also has to check the history, correct the docs and be written up.
 - The brief may name a line, a function or nothing. [What each one fetches](packets.md#everything-a-job-needs)
-- Give the packet to an agent in its prompt, or to a [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) workflow in its `context` key.
+- Give the packet to an agent in its prompt, or to a [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) workflow in its `context` key.
 - When an agent says something is missing, build one more with `--missing-from ANSWER.md`. Stop there.
 
 ## Meaning packet
@@ -82,7 +82,7 @@ Give the reader a packet instead of tools to search with. On the same 12 repair 
 
 Prefetch launches no reader. The chat that launches the readers runs these scripts. The readers get the packet in their prompt and need neither this skill nor a tool.
 
-If the task needs judgement, use `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents). Ask the user for the model and the per-reader budget, then run `--plan` with both and show the user the plan. Launch a reader only after the user approves that plan. If Bare Agents is not installed, ask the user whether to install it or use [the plain command](#without-bare-agents).
+If the task needs judgement, use `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents). Ask the user for the model and the per-reader budget, then run `--plan` with both and show the user the plan. Launch a reader only after the user approves that plan. If Bare Agents is not installed, ask the user whether to install it or use [the plain command](#without-bare-agents).
 
 - For a single packet, pass `--packet` and `--prompt-file`.
 - For a group of questions, leave out `--contract`, because the reader returns an array. For a single packet, check `run_oneshot.py --help` for whether `--contract` applies.

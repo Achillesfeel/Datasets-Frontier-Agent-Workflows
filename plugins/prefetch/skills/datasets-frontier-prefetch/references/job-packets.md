@@ -8,7 +8,7 @@ Save a UTF-8 JSON list as `files.json` and pass its path to `--files`. Inside th
 ["src/limits.py", "tests/test_limits.py"]
 ```
 
-From the Prefetch skill directory, `skills/datasets-frontier-prefetch` in a clone, give the command a new output folder outside the project. It refuses an existing folder.
+From the Prefetch skill directory, `plugins/prefetch/skills/datasets-frontier-prefetch` in a clone, give the command a new output folder outside the project. It refuses an existing folder.
 
 ```sh
 python -I -B scripts/job_packet.py --root project --files files.json --out job --max-bytes 300000
@@ -22,7 +22,7 @@ On success the command exits 0 and prints one JSON summary with the file count, 
 - `src/` contains separate, byte-for-byte copies at the listed paths. With the example list and command above, the copy of `src/limits.py` is `job/src/src/limits.py`. Original line endings and byte order marks are preserved here.
 - `manifest.json` records the SHA-256 of each copy under `files`, keyed by relative path. `packet_sha256` and `bytes` describe the exact bytes of `packet.md`.
 
-Give [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents) `packet.md` as the only input for the model, alongside your instructions. Keep the copies and manifest for checking the answer. Building this folder runs no models and grants no permission to send files or spend money.
+Give [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) `packet.md` as the only input for the model, alongside your instructions. Keep the copies and manifest for checking the answer. Building this folder runs no models and grants no permission to send files or spend money.
 
 ## When the command stops
 

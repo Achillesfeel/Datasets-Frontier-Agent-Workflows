@@ -1,0 +1,37 @@
+# Help develop Agent Workflows
+
+A useful first contribution is a small, reproducible failure case. Pick a question from the [research plan](docs/roadmap.md), or identify the exact command, revision, expected behaviour and result. No paid model account is needed for the offline work below.
+
+## Offline checks
+
+Use Python 3.10 or later. Run from the combined repository root.
+
+```sh
+python -I -B benchmarks/check.py
+python -I -B benchmarks/chart.py
+python -I -B plugins/bare-agents/benchmarks/score.py
+python -I -B plugins/bare-agents/benchmarks/verify.py
+python -I -B demo.py ../frontier-demo
+```
+
+Choose a new sibling directory for the demo. It prepares an example job and a plan. The input retains the two bugs deliberately. The fixture verifier runs the bundled synthetic programs after checking the fixture digest. Inspect any code changes before running them.
+
+For the plugin suites use a development environment with pytest and NumPy. Some optional cases need platform facilities or a local embedding model. Run each suite from its own plugin folder so the two test environments stay separate.
+
+```sh
+cd plugins/prefetch
+python -B -m pytest -q -rs -p no:cacheprovider tests
+cd ../bare-agents
+python -B -m pytest -q -rs -p no:cacheprovider tests
+```
+
+The imported workflow files live under each plugin. GitHub looks for workflows at the repository root. Use the local commands above for this combined checkout. A local pass does not establish a hosted CI result.
+
+## Send a focused change
+
+- Name the problem and affected plugin. Include a small working case beside the failure. If a packet, schema or command changes, check the consumer too.
+- Keep the plugins independently usable. Preserve explicit paths for jobs that use a different checkout. Check entry points, examples and versions in [catalog.json](catalog.json).
+- For experiments include the baseline, fixed inputs, checks, repeats, failure counts, setup time and limitations. Use a new study ID or identify exactly which rows you are correcting. Follow the [dataset guide](benchmarks/README.md). Rebuild the chart with `python -I -B benchmarks/chart.py --write` only if its observations change.
+- Share only material you have rights to publish. Use synthetic fixtures in place of third-party code, work records and transcripts. Keep prompts containing private data, machine paths, live indexes and configuration outside the checkout.
+
+In your contribution describe the actual result, what you ran, what was skipped and what remains uncertain. Negative results, slower runs and counterexamples are useful.

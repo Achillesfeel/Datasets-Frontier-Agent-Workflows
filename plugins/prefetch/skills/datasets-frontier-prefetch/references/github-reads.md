@@ -13,7 +13,7 @@ Use [prefetch.py](../scripts/prefetch.py) to batch live, read-only GitHub REST r
 
 ## Read a batch
 
-Run commands from the skill folder. In a clone it is `skills/datasets-frontier-prefetch`. On Linux and macOS, use `python3` instead of `python`.
+Run commands from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`. On Linux and macOS, use `python3` instead of `python`.
 
 Run the batch directly. It needs no login check or trial read first, because each failed row carries `gh`'s own error.
 

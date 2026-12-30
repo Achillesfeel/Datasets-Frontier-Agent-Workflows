@@ -1,0 +1,801 @@
+{
+  "format_version": 1,
+  "repository": "Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "path_base": "repository root",
+  "navigation": {
+    "readme": "README.md",
+    "agent_guidance": "CLAUDE.md",
+    "contributing": "CONTRIBUTING.md",
+    "architecture": "docs/architecture.md",
+    "evidence": "docs/evidence.md",
+    "roadmap": "docs/roadmap.md",
+    "benchmarks": "benchmarks/results.json",
+    "demo": "demo.py",
+    "marketplace": ".claude-plugin/marketplace.json",
+    "license": "LICENSE",
+    "check": "benchmarks/check.py"
+  },
+  "demo": {
+    "path": "demo.py",
+    "use": "Prepare a local paging example and inspect the estimated cost of a checked workflow.",
+    "inputs": [
+      "New folder outside the repository"
+    ],
+    "outputs": [
+      "Example source",
+      "evidence.md",
+      "JOB.json",
+      "plan.json"
+    ],
+    "requires": [
+      "Python 3.10 or later",
+      "Git"
+    ],
+    "model_calls": "none",
+    "launches_agents": false,
+    "side_effects": [
+      "Creates an example job folder. Does not run the proposed workflow."
+    ]
+  },
+  "discovery": {
+    "tools": "Command-line scripts under each skill. Consult the linked guide for complete arguments and the implementation for precise behaviour.",
+    "helpers": "Imported Python modules without a command-line entry point.",
+    "source": "Original repository and commit imported for each plugin. The paths describe the combined checkout.",
+    "launches_agents": "True when any mode can launch an agent. Local services and CPU probes are listed under side_effects.",
+    "model_calls": {
+      "none": "No model calls.",
+      "local_only": "Can use local embeddings directly or through a holder. No paid calls.",
+      "paid_on_execution": "Has a free planning mode. Execution can call paid models.",
+      "paid": "No free planning mode. Launching workers can incur charges."
+    },
+    "authority": "Listing a tool grants no permission to send data, launch workers, spend or edit. Check model, scope, permitted tools and the total budget before a paid run. Review output before sharing or applying it."
+  },
+  "contribution": [
+    "Read the contribution guide and the affected skill before editing.",
+    "Use the linked code and tests to confirm behaviour. Update the catalogue when paths, versions, capabilities or side effects change.",
+    "For shared changes, check both the producing tool and its consumer. Keep private source, job output and indexes out of the repository."
+  ],
+  "skills": [
+    {
+      "name": "datasets-frontier-prefetch",
+      "version": "1.15.0",
+      "path": "plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md",
+      "use": "Gather and verify project evidence before a change, review or handoff.",
+      "manifest": "plugins/prefetch/.claude-plugin/plugin.json",
+      "readme": "plugins/prefetch/README.md",
+      "changelog": "plugins/prefetch/CHANGELOG.md",
+      "source": {
+        "repository": "Achillesfeel/Datasets-Frontier-Prefetch",
+        "revision": "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1"
+      },
+      "requirements": [
+        "Python 3.10 or later"
+      ],
+      "optional_dependencies": {
+        "git": "Git for local history and files that change together.",
+        "github": "GitHub CLI (gh) with existing authorised access for remote GitHub reads.",
+        "embeddings": "Local ONNX model and tokenizer files, numpy, tokenizers and one compatible ONNX Runtime build. Keyword search works without these.",
+        "tests": "pytest and numpy."
+      },
+      "guides": [
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/job-packets.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/local-git.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md"
+      ],
+      "tests": "plugins/prefetch/tests",
+      "examples": [
+        "plugins/prefetch/skills/datasets-frontier-prefetch/evals/big-batch-with-failures/case.yaml",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/evals/git-subjects-dup-missing-blob/case.yaml",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/evals/paginated-list-size-cap-deadline/case.yaml"
+      ],
+      "benchmarks": "plugins/prefetch/benchmarks/README.md",
+      "tools": [
+        {
+          "name": "packet.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/packet.py",
+          "use": "Collect the source, callers and tests behind a brief. Add documentation and history for a whole job.",
+          "capabilities": [
+            "code search",
+            "evidence packets",
+            "Git history"
+          ],
+          "inputs": [
+            "Project root and brief file, or a JSON Lines list of jobs"
+          ],
+          "outputs": [
+            "Numbered Markdown packet and optional wider packet",
+            "JSON or JSON Lines status"
+          ],
+          "requires": [
+            "Git for history",
+            "Optional local embeddings for unnamed code"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "--for slice": "Include nearby code, callers and tests.",
+            "--for job": "Also include docs, related files and available history.",
+            "--keywords-only": "Skip local embeddings."
+          },
+          "side_effects": [
+            "Reads project files and may read Git history. Writes packets and can replace or remove an earlier matching wide packet."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md",
+          "test": "plugins/prefetch/tests/test_packet.py"
+        },
+        {
+          "name": "job_packet.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/job_packet.py",
+          "use": "Freeze the complete text files needed for a checked change.",
+          "capabilities": [
+            "source snapshots",
+            "hash manifests"
+          ],
+          "inputs": [
+            "Project root",
+            "JSON array of relative file paths",
+            "New output directory outside the project"
+          ],
+          "outputs": [
+            "packet.md",
+            "src/ copies",
+            "manifest.json with SHA-256 digests",
+            "JSON summary"
+          ],
+          "requires": [
+            "Readable text files"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Creates a private directory containing exact source copies."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/job-packets.md",
+          "test": "plugins/prefetch/tests/test_job_packet.py"
+        },
+        {
+          "name": "meaning_packet.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/meaning_packet.py",
+          "use": "Find source lines from plain language reports when the file is unknown.",
+          "capabilities": [
+            "keyword search",
+            "semantic search",
+            "evidence packets"
+          ],
+          "inputs": [
+            "Project root",
+            "One report or a directory of reports",
+            "Output directory"
+          ],
+          "outputs": [
+            "Numbered Markdown packets",
+            "Optional wide packets",
+            "JSON or JSON Lines status"
+          ],
+          "requires": [
+            "Optional local embeddings or matching live index"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "--keywords-only": "Use keyword ranking without an embedding model.",
+            "--live-index": "Query the specified running holder.",
+            "--probe": "Inspect and time available devices instead of making packets."
+          },
+          "side_effects": [
+            "Writes packets. Optional vector caching and device selection can write local data."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
+          "test": "plugins/prefetch/tests/test_meaning_packet.py"
+        },
+        {
+          "name": "folder_packet.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/folder_packet.py",
+          "use": "Give a reader a bounded overview of one or more folders.",
+          "capabilities": [
+            "folder summaries",
+            "file previews"
+          ],
+          "inputs": [
+            "Folder paths",
+            "Output directory"
+          ],
+          "outputs": [
+            "One Markdown summary per folder",
+            "JSON or JSON Lines status"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads file beginnings and writes summaries that may contain source text."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
+          "test": "plugins/prefetch/tests/test_folder_packet.py"
+        },
+        {
+          "name": "questions.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/questions.py",
+          "use": "Batch questions for a separate reader and check returned quotes against the packet and source.",
+          "capabilities": [
+            "question batching",
+            "citation checks"
+          ],
+          "inputs": [
+            "Directory of meaning packets",
+            "Job directory",
+            "For check, reader replies, receipts and original project root"
+          ],
+          "outputs": [
+            "steps.txt and grouped packets in the job directory",
+            "JSON results for packing or checking"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "pack": "Prepare groups of up to four questions without launching a reader.",
+            "check": "Check receipts, packet text and current source. Assess the conclusion separately."
+          },
+          "side_effects": [
+            "Packing creates a fresh job directory. Checking relies on original paths. Verify before moving the job."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
+          "test": "plugins/prefetch/tests/test_questions.py"
+        },
+        {
+          "name": "count.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/count.py",
+          "use": "Estimate the size of a tree and identify known copies before indexing.",
+          "capabilities": [
+            "inventory",
+            "duplicate detection"
+          ],
+          "inputs": [
+            "Root and count index for build",
+            "Existing count index for report"
+          ],
+          "outputs": [
+            "files.tsv and hashes.tsv",
+            "report.json and printed copy coverage"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "build": "Record file metadata and hash likely copies.",
+            "report": "Read the saved counts and report gaps."
+          },
+          "side_effects": [
+            "Build reads eligible files and writes index tables. Report writes report.json in the index. Neither removes project files."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+          "test": "plugins/prefetch/tests/test_count.py"
+        },
+        {
+          "name": "index.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/index.py",
+          "use": "Build, inspect or tune a reusable local search index.",
+          "capabilities": [
+            "indexing",
+            "performance measurement"
+          ],
+          "inputs": [
+            "Index directory for build or status",
+            "Project root and model directory for build or tune"
+          ],
+          "outputs": [
+            "Saved chunks, hashes and vectors for build",
+            "Status or timing results"
+          ],
+          "requires": [
+            "Local embedding dependencies for build and tune"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "build": "Create or update the index on disk.",
+            "status": "Inspect the index without loading an embedding model.",
+            "tune": "Time token limits and batch budgets on a sample."
+          },
+          "side_effects": [
+            "Build saves source text in the index. Device selection can save a preference beside the model."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+          "test": "plugins/prefetch/tests/test_index.py"
+        },
+        {
+          "name": "lane.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/lane.py",
+          "use": "Manage repeat lookups and checks for a project from opening through close.",
+          "capabilities": [
+            "session management",
+            "change tracking",
+            "citation checks"
+          ],
+          "inputs": [
+            "Project and lane paths for open",
+            "Lane path for status, changed, check or close",
+            "Findings file for check or two files for compare"
+          ],
+          "outputs": [
+            "Lane state, counts and optional live index",
+            "Change lists, verification results or closing page"
+          ],
+          "requires": [
+            "Private lane directory outside the project",
+            "Local embedding dependencies for a live holder"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "open": "Count the tree and try to start the holder. Inspect held and live before relying on it.",
+            "status": "Inspect lane and holder state.",
+            "changed": "List changes since opening.",
+            "check": "Verify quoted lines.",
+            "compare": "Compare two sets of findings.",
+            "close": "Stop the owned holder and write the closing page."
+          },
+          "side_effects": [
+            "Can start a background holder, write local state and stop the owned holder. Optional Windows reservation can keep the machine awake."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+          "test": "plugins/prefetch/tests/test_lane.py"
+        },
+        {
+          "name": "holder.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/holder.py",
+          "use": "Keep an index in RAM for a project and serve local lookups.",
+          "capabilities": [
+            "live index",
+            "local service"
+          ],
+          "inputs": [
+            "Project root",
+            "Index directory",
+            "Model directory"
+          ],
+          "outputs": [
+            "Live local service",
+            "Index state and LIVE.json notice"
+          ],
+          "requires": [
+            "Local embedding dependencies"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "start": "Run the holder.",
+            "keep": "Supervise the holder and restart it after recoverable failures."
+          },
+          "side_effects": [
+            "Runs a local service and refreshes the index. May use GPU memory. Optional Windows reservation can lock files, pin memory and prevent sleep."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+          "test": "plugins/prefetch/tests/test_holder.py"
+        },
+        {
+          "name": "bridge.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/bridge.py",
+          "use": "Ask a running holder for evidence or manage a standalone holder.",
+          "capabilities": [
+            "live search",
+            "citation checks",
+            "holder control"
+          ],
+          "inputs": [
+            "Live index location",
+            "Operation and its request arguments"
+          ],
+          "outputs": [
+            "Status, source lines, matches, quote checks or an evidence packet"
+          ],
+          "requires": [
+            "Running Prefetch holder"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "modes": {
+            "status": "Read holder state.",
+            "confirm": "Verify quoted words at a current file and line.",
+            "lines": "Read a range of lines.",
+            "find": "Find exact text.",
+            "ask": "Rank code for a question.",
+            "copies": "Look up known copies.",
+            "refresh": "Update the index.",
+            "stop": "End the holder."
+          },
+          "side_effects": [
+            "Contacts the local holder. Requests can write a packet, refresh an index or stop the holder. For a managed lane use lane.py close."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+          "test": "plugins/prefetch/tests/test_bridge.py"
+        },
+        {
+          "name": "prefetch.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/prefetch.py",
+          "use": "Batch authorised read-only GitHub REST requests.",
+          "capabilities": [
+            "GitHub reads",
+            "pagination"
+          ],
+          "inputs": [
+            "Relative REST endpoints or a list file",
+            "Optional projection, pagination and deadline"
+          ],
+          "outputs": [
+            "Per-request JSON results or indexed JSON Lines"
+          ],
+          "requires": [
+            "GitHub CLI (gh) with existing authorised access",
+            "Network access to GitHub"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Sends requests through gh and consumes API quota. Results can contain private data."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md",
+          "test": "plugins/prefetch/tests/test_prefetch.py"
+        }
+      ],
+      "helpers": [
+        {
+          "name": "around.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/around.py",
+          "use": "Resolve code context, references, tests and Git history for packet.py.",
+          "test": "plugins/prefetch/tests/test_around.py"
+        },
+        {
+          "name": "embed.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/embed.py",
+          "use": "Batch local embeddings and choose a compute device.",
+          "test": "plugins/prefetch/tests/test_embed.py"
+        },
+        {
+          "name": "reservation.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/reservation.py",
+          "use": "Manage optional Windows index locks, memory and sleep requests.",
+          "test": "plugins/prefetch/tests/test_reservation.py"
+        },
+        {
+          "name": "save.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/save.py",
+          "use": "Persist index chunks, file records and progress for later reuse.",
+          "test": "plugins/prefetch/tests/test_save.py"
+        }
+      ]
+    },
+    {
+      "name": "datasets-frontier-bare-agents",
+      "version": "2.8.9",
+      "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md",
+      "use": "Plan costs, launch approved workers and check their evidence or proposed changes.",
+      "manifest": "plugins/bare-agents/.claude-plugin/plugin.json",
+      "readme": "plugins/bare-agents/README.md",
+      "changelog": "plugins/bare-agents/CHANGELOG.md",
+      "source": {
+        "repository": "Achillesfeel/Datasets-Frontier-Bare-Agents",
+        "revision": "27a8b3900b2a523d4d8d3e0b6a172a63e245263b"
+      },
+      "requirements": [
+        "Python 3.10 or later"
+      ],
+      "optional_dependencies": {
+        "execution": "Claude Code with authorised access, an approved model and a spending limit for paid launches.",
+        "prefetch": "Workflows use Prefetch job_packet.py. Live lookups use Prefetch bridge.py and an active holder.",
+        "tests": "pytest."
+      },
+      "guides": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md"
+      ],
+      "tests": "plugins/bare-agents/tests",
+      "examples": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/prepare.py",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging"
+      ],
+      "benchmarks": "plugins/bare-agents/benchmarks/README.md",
+      "tools": [
+        {
+          "name": "workflow.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/workflow.py",
+          "use": "Plan a checked change, draft requirements or compare proposed patches.",
+          "capabilities": [
+            "planning",
+            "drafting",
+            "authorised model runs",
+            "local checks",
+            "patch proposals"
+          ],
+          "inputs": [
+            "Job JSON with paths, scope and model settings",
+            "For checked changes, Prefetch job_packet.py and a trusted check",
+            "For execution, an approved spending ceiling"
+          ],
+          "outputs": [
+            "JSON plan or draft",
+            "Execution records including SUMMARY.md and result.json",
+            "selected.patch when a change is selected"
+          ],
+          "requires": [
+            "Path to Prefetch job_packet.py in the job configuration",
+            "Claude Code and spending approval for execution"
+          ],
+          "model_calls": "paid_on_execution",
+          "launches_agents": true,
+          "modes": {
+            "plan": "Print the plan without launching agents.",
+            "brief": "Plan a brief for free. With --execute and --cap-usd, pay for a draft that needs human review.",
+            "check": "Plan a check for free. With --execute and --cap-usd, pay for a draft without running it.",
+            "run": "Requires --execute and --cap-usd. Can launch paid stages and execute local checks."
+          },
+          "side_effects": [
+            "Execution sends job material to models and writes results. A run may execute trusted checks on untrusted candidate files. The working copy does not isolate processes. It never applies the patch."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md",
+          "test": "plugins/bare-agents/tests/test_workflow.py"
+        },
+        {
+          "name": "run_oneshot.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py",
+          "use": "Give each reader one packet and a prompt, with no tools or skills.",
+          "capabilities": [
+            "planning",
+            "authorised model runs",
+            "packet review"
+          ],
+          "inputs": [
+            "Prompt file",
+            "One packet or a packet directory",
+            "Model, per-reader budget and concurrency for batches"
+          ],
+          "outputs": [
+            "JSON estimate for --plan",
+            "Answers, probes.jsonl and results.jsonl on execution"
+          ],
+          "requires": [
+            "Claude Code and spending approval for execution"
+          ],
+          "model_calls": "paid_on_execution",
+          "launches_agents": true,
+          "modes": {
+            "--plan": "Estimate the batch without launching Claude or writing results.",
+            "default": "Paid launch. Check the total including the load probe before executing."
+          },
+          "side_effects": [
+            "Without --plan the launcher sends packet contents to models, can spend on a load probe and readers, and writes answers and receipts."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+          "test": "plugins/bare-agents/tests/test_run_oneshot.py"
+        },
+        {
+          "name": "run_tool_worker.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_tool_worker.py",
+          "use": "Delegate work that needs specific tools in separate working folders.",
+          "capabilities": [
+            "authorised model runs",
+            "tool use",
+            "edits",
+            "test execution"
+          ],
+          "inputs": [
+            "Task template",
+            "One working folder per worker",
+            "Model, permitted tools, budget per worker and concurrency"
+          ],
+          "outputs": [
+            "Per-folder result.json and stderr.txt",
+            "Optional JSON Lines log",
+            "Any changes made by authorised tools"
+          ],
+          "requires": [
+            "Claude Code",
+            "Approval covering all workers, load probes, tools and folders"
+          ],
+          "model_calls": "paid",
+          "launches_agents": true,
+          "side_effects": [
+            "Launches paid workers directly. Tools can edit files or run commands. Selecting skills can modify folder-level Claude settings. There is no free planning mode or total cap flag."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+          "test": "plugins/bare-agents/tests/test_run_tool_worker.py"
+        },
+        {
+          "name": "run_chain.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_chain.py",
+          "use": "Review related files in four stages with checks between readers, writers, reviewers and deciders.",
+          "capabilities": [
+            "planning",
+            "authorised model runs",
+            "multi-stage review",
+            "target edits"
+          ],
+          "inputs": [
+            "Chain configuration with source, rules, workflows, tiers and output",
+            "Target folder for applying reviewed edits"
+          ],
+          "outputs": [
+            "Printed plan, staged outputs and final/SUMMARY.md",
+            "Target edits and final/APPLY.md for apply"
+          ],
+          "requires": [
+            "Claude Code and spending approval for run",
+            "Separate edit approval for apply"
+          ],
+          "model_calls": "paid_on_execution",
+          "launches_agents": true,
+          "modes": {
+            "dry": "Print a plan without launching workers or writing files.",
+            "run": "Launch paid stages within the approved ceiling.",
+            "apply": "Write the selected edits to the target without calling a model. Requires separate edit approval."
+          },
+          "side_effects": [
+            "Run sends files and rules to models and writes staged results. Apply modifies files in the chosen target."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md",
+          "test": "plugins/bare-agents/tests/test_run_chain.py"
+        },
+        {
+          "name": "synthesis_check.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/synthesis_check.py",
+          "use": "Check that a summary cites consistent evidence rows before reviewing its meaning.",
+          "capabilities": [
+            "evidence validation",
+            "consistency checks"
+          ],
+          "inputs": [
+            "Finder rows as JSON",
+            "Synthesis claims as JSON"
+          ],
+          "outputs": [
+            "Printed findings and a status code"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads the two JSON files. It neither opens cited paths nor judges the claims’ wording."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md",
+          "test": "plugins/bare-agents/tests/test_synthesis_check.py"
+        },
+        {
+          "name": "bridge_batch.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/bridge_batch.py",
+          "use": "Check several findings against one running Prefetch index.",
+          "capabilities": [
+            "live search",
+            "citation checks",
+            "batch reads"
+          ],
+          "inputs": [
+            "Trusted Prefetch bridge.py path",
+            "Live index directory",
+            "JSON request object or list"
+          ],
+          "outputs": [
+            "Ordered text sections with individual answers or refusals"
+          ],
+          "requires": [
+            "Prefetch bridge.py and a running holder"
+          ],
+          "model_calls": "local_only",
+          "launches_agents": false,
+          "side_effects": [
+            "Loads or runs the supplied bridge locally. Allows confirm, lines, find, ask and copies. Check each response for refusal."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md",
+          "test": "plugins/bare-agents/tests/test_bridge_batch.py"
+        },
+        {
+          "name": "calibrate.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/calibrate.py",
+          "use": "Estimate how many workers a machine can support at once.",
+          "capabilities": [
+            "capacity planning",
+            "local measurement"
+          ],
+          "inputs": [
+            "Machine resources",
+            "Optional worker kind, volume or --no-probe"
+          ],
+          "outputs": [
+            "JSON capacity estimates or one concurrency number"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads local resource and power information. Runs a short CPU load probe unless skipped."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+          "test": "plugins/bare-agents/tests/test_calibrate.py"
+        }
+      ],
+      "helpers": [
+        {
+          "name": "bare.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/bare.py",
+          "use": "Share worker setup, model checks, load probes, limits and process management across launchers.",
+          "test": "plugins/bare-agents/tests/test_bare.py"
+        },
+        {
+          "name": "flow_io.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/flow_io.py",
+          "use": "Read job inputs, process line edits and run local checks for workflows.",
+          "test": "plugins/bare-agents/tests/test_flow_io.py"
+        }
+      ]
+    }
+  ],
+  "research": [
+    {
+      "id": "R1",
+      "topic": "Keep evidence through to the answer",
+      "studies": [
+        "reader-trial",
+        "localisation",
+        "reviews"
+      ],
+      "check": "Score source coverage, line support and answer quality separately. Include hard negatives and missing information."
+    },
+    {
+      "id": "R2",
+      "topic": "Bound storage in a changing tree",
+      "studies": [
+        "scale",
+        "chain",
+        "partial-index"
+      ],
+      "check": "Measure retained bytes, stale evidence and recovery after a rename, concurrent edits and interruption."
+    },
+    {
+      "id": "R3",
+      "topic": "Choose when to warm an index",
+      "studies": [
+        "retrieval",
+        "scale",
+        "reader-trial",
+        "planning"
+      ],
+      "check": "Compare direct, keyword, progressive and held search over increasing reuse counts. Include setup."
+    },
+    {
+      "id": "R4",
+      "topic": "Choose worker context and skill load",
+      "studies": [
+        "paging",
+        "graded",
+        "load",
+        "runtime",
+        "workflows",
+        "receipts",
+        "operations"
+      ],
+      "check": "Match model, tasks, cache state and tools. Report input, cached input, output and retries per verified repair."
+    },
+    {
+      "id": "R5",
+      "topic": "Return the outcome to the allocator",
+      "studies": [
+        "chain",
+        "casework",
+        "workflows",
+        "study"
+      ],
+      "check": "Compare a flat team and a tiered team on one bounded cycle. Independently verify the diff, rejected findings and stop condition."
+    }
+  ]
+}

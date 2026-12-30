@@ -11,18 +11,24 @@ For people who use Claude Code to change code. You write a job file. Claude prop
 
 The `plan` command prints a cost ceiling and makes no paid calls. The ceiling is a planning limit: the actual bill can differ.
 
-[Install](#install-in-claude-code) · [Try the free plan](#try-the-free-plan) · [Choose a workflow](#choose-a-workflow) · [Did a second opinion help?](#did-a-second-opinion-help) · [Get Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch)
+[Install](#install-in-claude-code) · [Try the free plan](#try-the-free-plan) · [Choose a workflow](#choose-a-workflow) · [Did a second opinion help?](#did-a-second-opinion-help) · [Get Prefetch](../prefetch/README.md)
 
 ## Install in Claude Code
 
+Add the shared marketplace once, then install Bare Agents. A one-shot reader can use a packet you provide.
+
 ```text
-/plugin install datasets-frontier-bare-agents --marketplace Achillesfeel/Datasets-Frontier-Bare-Agents
+/plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
+/plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
-This needs Claude Code 2.1.275 or later. On an older version, run `/plugin marketplace add Achillesfeel/Datasets-Frontier-Bare-Agents` and then `/plugin install datasets-frontier-bare-agents@datasets-frontier-bare-agents`.
+Checked patch workflows also need Prefetch’s `job_packet.py`. If you need Prefetch, install it from the same marketplace.
 
-- This marketplace also lists `datasets-frontier-prefetch`. Install each plugin from one marketplace only.
-- If you have the earlier `bare-agents` plugin, switch to this one and keep only one enabled. The commands and job format are the same.
+```text
+/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
+```
+
+If you already use either plugin, check its source before switching. Keep one enabled copy of each plugin. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin. The commands and job format are unchanged.
 
 ## Try the free plan
 
@@ -31,16 +37,15 @@ The example runs from a clone and needs no plugin. It has two real faults: a lis
 With Python 3.10 or later and Git, start in an empty directory. Type `python3` if `python` is not found.
 
 ```sh
-git clone https://github.com/Achillesfeel/Datasets-Frontier-Prefetch.git
-git clone https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents.git
-cd Datasets-Frontier-Bare-Agents
-python -I -B skills/datasets-frontier-bare-agents/examples/prepare.py paging demo --contest --adversarial
-python -I -B skills/datasets-frontier-bare-agents/scripts/workflow.py plan demo/JOB.json
+git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
+cd Datasets-Frontier-Agent-Workflows
+python -I -B plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/prepare.py paging ../demo --contest --adversarial
+python -I -B plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/workflow.py plan ../demo/JOB.json
 ```
 
 Look for `"ceiling_usd": 3.7`. That is a **US$3.70 ceiling** for this example. It counts every stage that might run, and one small start-up check for each batch of agents. Stop here unless you have approval to spend.
 
-`prepare.py` finds Prefetch in the clone beside this one. [Other layouts](skills/datasets-frontier-bare-agents/examples/README.md#prepare-and-plan-for-free)
+`prepare.py` finds Prefetch in `plugins/prefetch` and puts the example in a new `demo` folder beside the checkout. [Other layouts](skills/datasets-frontier-bare-agents/examples/README.md#prepare-and-plan-for-free)
 
 ### What a real run did
 
@@ -62,7 +67,7 @@ Pick the smallest shape that fits the job.
 | `adversarial` | Fixes where you want a failing input you can replay | Ask for a counterexample and replay it when a trusted checker is supplied |
 | `contest` | More than one fix could be right | Compare two to ten writers and judge distinct passing proposals blind |
 
-- Fetch the evidence first with Prefetch's `packet.py --for slice` or `--for job`, and name that packet in the job's `context` key. Every agent then sees the callers, tests, docs and history.
+- Fetch the evidence first with Prefetch's `packet.py --for slice` or `--for job`, and name that packet in the job's `context` key. A slice gives workers the relevant code, callers and tests. Use a job packet to add documentation and history when available.
 - Add `"adversarial": true` to a contest for both checks.
 - Set different instructions, models and effort for each stage.
 
@@ -70,7 +75,7 @@ In the first real `build-review` run, Sonnet built a fix to Prefetch and Opus ap
 
 ## Did a second opinion help?
 
-Yes. Eight faulty fixes all passed a quick check. In 72 Claude reviews of those fixes, 68 rejected the fix and none accepted it. The other 4 replies were invalid. Reviewers also accepted all 72 correct fixes. [The numbers and how to recount them](benchmarks/README.md)
+Yes. Eight faulty fixes all passed a quick check. In 72 Claude reviews of those fixes, 68 rejected the fix and none accepted it. The other 4 replies were invalid. Reviewers accepted the eight correct fixes in all 72 reviews. [The numbers and how to recount them](benchmarks/README.md)
 
 ## Use only what you need
 
@@ -84,11 +89,14 @@ Running a job needs Claude Code, an authorised account and a spending limit. Use
 
 ## Run the tests
 
+From the repository root, run the Bare Agents suite on its own.
+
 ```sh
+cd plugins/bare-agents
 python -m pip install pytest
 python -m pytest -q -rs tests
 ```
 
 There is one test file for each script, and one each for shared rules, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**2.8.7** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**2.8.9** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

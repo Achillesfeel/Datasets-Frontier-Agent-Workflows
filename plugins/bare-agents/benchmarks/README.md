@@ -7,7 +7,7 @@ Yes. This benchmark tests whether a reviewer catches a faulty proposal that pass
 | Independent review | 72 of 72 | 68 of 72 | 0 | 4 |
 | Adversarial challenge | 72 of 72 | 68 of 72 | 1 | 3 |
 
-`review` and `challenge` each rejected 68 of 72 faulty proposals. Neither rejected any of the 72 correct proposals. The challenger, which must also supply a failing input, gave an exact counterexample in all 68 of its rejections. Keep strong local tests in the workflow as well.
+`review` and `challenge` each rejected the faulty proposal in 68 of 72 assessments. Both roles accepted the eight correct proposals in all 72 assessments per role. The challenger, which must also supply a failing input, gave an exact counterexample in all 68 of its rejections. Keep strong local tests in the workflow as well.
 
 ## Check it yourself
 

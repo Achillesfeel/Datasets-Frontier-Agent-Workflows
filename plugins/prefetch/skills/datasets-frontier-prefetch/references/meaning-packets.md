@@ -2,7 +2,7 @@
 
 Use meaning packets when a plain-language report names no file. The script ranks project code against each report and writes one numbered packet per report. For a single job, [`packet.py --for job`](packets.md#everything-a-job-needs) runs the same search and adds the users, tests, docs and history of what it finds.
 
-- Run every command from the skill folder. In a clone it is `skills/datasets-frontier-prefetch`.
+- Run every command from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`.
 - Use `python3` instead of `python` on Linux and macOS.
 - Replace uppercase names with your own paths, and quote paths that contain spaces.
 - Keep reports, packets and jobs outside the project. If they are inside it, a [live holder](#choose-one-off-or-live) searches reports and earlier packets as if they were project code. A one-off run leaves this run's reports and earlier packets out of its search.
@@ -207,7 +207,7 @@ python -I -B scripts/questions.py pack PACKETS JOB --size 4
 ~~~
 
 - Expect exit 0 and a `questions` count equal to the number of main packets in `PACKETS`, one per report with `"ok": true`. `JOB` must not already exist.
-- Launch with `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents): `--prompt-file JOB/steps.txt --packets-dir JOB/in --out-dir JOB/out`. Its [commands page](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/main/skills/datasets-frontier-bare-agents/references/commands.md#grouped-questions) has the full line.
+- Launch with `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents): `--prompt-file JOB/steps.txt --packets-dir JOB/in --out-dir JOB/out`. Its [commands page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md#grouped-questions) has the full line.
 - Run it with the free `--plan` first, and check that against the job’s approval and remaining allowance. Leave out `--contract`: the generated steps set their own answer form.
 
 Check the answers with the same `--root` you gave `meaning_packet.py`. The cited paths are relative to it.

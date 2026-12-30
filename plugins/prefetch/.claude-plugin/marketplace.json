@@ -3,21 +3,15 @@
   "owner": {
     "name": "Datasets Frontier"
   },
-  "description": "Prefetch prepares the evidence. Bare Agents runs authorised workers and checks proposed changes. Install either or both.",
   "plugins": [
     {
       "name": "datasets-frontier-prefetch",
       "source": "./",
-      "description": "Fetch what a job needs before it starts: the code, who uses it, its tests, docs and history. Pack files or plain questions with line numbers and check quotes against current source. Keep a project in RAM for repeat lookups. It launches no agents.",
+      "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
       "version": "1.15.0"
-    },
-    {
-      "name": "datasets-frontier-bare-agents",
-      "source": {
-        "source": "github",
-        "repo": "Achillesfeel/Datasets-Frontier-Bare-Agents"
-      },
-      "description": "Match the shape to the job: a pair of agents for a small change, a checked workflow or contest for a bigger one. Plan the cost first, compare proposals and check evidence with Prefetch."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls."
+  }
 }

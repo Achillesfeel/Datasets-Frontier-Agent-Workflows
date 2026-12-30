@@ -2,12 +2,12 @@
   "name": "datasets-frontier-prefetch",
   "displayName": "Datasets-Frontier-Prefetch",
   "version": "1.15.0",
-  "description": "Fetch what a job needs before it starts: the code, who uses it, its tests, docs and history. Pack files or plain questions with line numbers and check quotes against current source. With an optional local model and its runtime, keep a project in RAM for repeat lookups. It launches no agents.",
+  "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
   "author": {
     "name": "Datasets Frontier"
   },
-  "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Prefetch",
-  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Prefetch",
+  "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch",
   "license": "MIT",
   "icon": ".claude-plugin/icon.png",
   "keywords": [

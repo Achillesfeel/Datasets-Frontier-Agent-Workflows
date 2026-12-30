@@ -1,6 +1,6 @@
 # Commands
 
-- Run Bare Agents commands from its skill folder. In a clone that is `skills/datasets-frontier-bare-agents`. An installed copy has the same layout.
+- Run Bare Agents commands from its skill folder. In the checkout, use `plugins/bare-agents/skills/datasets-frontier-bare-agents`. In an installation, use `skills/datasets-frontier-bare-agents` inside the plugin.
 - Use `python` on Windows. Use `python3` on Linux or macOS if `python` is unavailable.
 - Replace `WORK` with the full path to a fresh job folder outside the project and skill folders.
 - Replace `PROJECT` with the full project path. Quote paths that contain spaces.
@@ -240,7 +240,7 @@ python -I -B scripts/synthesis_check.py "WORK/FINDERS.json" "WORK/SYNTHESIS.json
 
 Group short, independent questions about one project. Keep different permissions, unrelated clients and conflicting tasks apart. Use one question per reader when you need independent judgement.
 
-Run these two free commands from the [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch) skill folder, `skills/datasets-frontier-prefetch` in its clone. Check every packet row before you continue.
+Run these two free commands from the [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) skill folder, `plugins/prefetch/skills/datasets-frontier-prefetch` in the checkout. Check every packet row before you continue.
 
 ```sh
 python -I -B scripts/meaning_packet.py --root "PROJECT/src" --reports-dir "WORK/reports" --out-dir "WORK/packets" --keywords-only --code-first --max-bytes 8000 --wide-bytes 24000
