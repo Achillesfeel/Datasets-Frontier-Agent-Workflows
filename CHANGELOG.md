@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.9
+
+- A workflow check that can't be resumed frees its build name, so the next run can use it.
+- Workers keep child processes they start early inside their job, so those stop when the worker stops.
+- The user's deny rules reach the workers. Rules that can't be read are reported, not skipped.
+- An `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` in the environment is passed to workers ahead of a subscription sign-in, so the launcher now warns about it.
+
 ## 2.8.8
 
 - The skill page: a checked patch that deletes a file now waits for the user's yes, even when the user asked for the change and the check passes. Cameron, 29 Dec 2026: small edits while building are the agent's call; deleting never is.
