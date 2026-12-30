@@ -1411,7 +1411,7 @@ def test_settings_file_is_removed_when_the_launch_stops_before_the_wave(tmp_path
     written = []
     real = tw.write_worker_settings
 
-    def noting(hooks, excludes):
+    def noting(hooks, excludes, deny=None):
         written.append(real([{"matcher": "Bash", "hooks": [{"type": "command", "command": "guard"}]}], excludes))
         return written[-1]
 

@@ -613,7 +613,7 @@ def test_dropped_provider_names_get_no_hint(monkeypatch, capsys):
 
 def test_no_hint_without_a_provider_switch(monkeypatch, capsys):
     for name in list(bare.os.environ):
-        if re.fullmatch(r"CLAUDE_CODE_USE_.+|HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS", name.upper()):
+        if re.fullmatch(r"CLAUDE_CODE_USE_.+|HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS|ANTHROPIC_(API_KEY|AUTH_TOKEN)", name.upper()):
             monkeypatch.delenv(name)
     monkeypatch.setenv("AWS_REGION", "eu-west-1")
     monkeypatch.setenv("CLOUD_ML_REGION", "europe-west1")

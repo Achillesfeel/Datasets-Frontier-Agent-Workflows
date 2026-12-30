@@ -82,6 +82,23 @@ def guard_hooks(settings_path: Path | None = None) -> list:
     return hooks
 
 
+def guard_deny(settings_path: Path | None = None) -> list[str]:
+    """The permissions.deny rules in the user's settings. Workers load no user settings, so without these a worker
+    with a shell tool could run what the user's own chat is refused. Nothing that allows is carried."""
+    config = os.environ.get("CLAUDE_CONFIG_DIR")
+    path = settings_path or (Path(config) if config else Path.home() / ".claude") / "settings.json"
+    try:
+        deny = json.loads(path.read_text(encoding="utf-8-sig")).get("permissions", {}).get("deny", [])
+        if not isinstance(deny, list) or not all(isinstance(rule, str) for rule in deny):
+            raise ValueError("permissions.deny is not a list of rules")
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError, AttributeError) as exc:
+        warn_once(f"user settings {path}: deny rules not readable ({exc}); none apply to the workers")
+        return []
+    return deny
+
+
 def ancestor_excludes(folders: list[Path]) -> list[str]:
     """Exact ancestor paths, computed without opening or inspecting any instruction files."""
     names = ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md")
@@ -105,13 +122,15 @@ def parent_memory_files(folders: list[Path]) -> list[str]:
                   for path in found | rules if not roots.intersection(path.parents))
 
 
-def write_guard_settings(hooks: list, excludes: list[str] | None = None) -> Path | None:
+def write_guard_settings(hooks: list, excludes: list[str] | None = None, deny: list[str] | None = None) -> Path | None:
     """Pass guards unchanged and scope parent exclusions to this launch only."""
     settings = {}
     if hooks:
         settings["hooks"] = {"PreToolUse": hooks}
     if excludes:
         settings["claudeMdExcludes"] = excludes
+    if deny:
+        settings["permissions"] = {"deny": deny}
     if not settings:
         return None
     fd, name = tempfile.mkstemp(prefix="bare-agents-guards-", suffix=".json")
@@ -124,9 +143,9 @@ def write_guard_settings(hooks: list, excludes: list[str] | None = None) -> Path
     return Path(name)
 
 
-def write_worker_settings(hooks: list, excludes: list[str] | None) -> Path | None:
+def write_worker_settings(hooks: list, excludes: list[str] | None, deny: list[str] | None = None) -> Path | None:
     """The settings file for this launch's workers: the guards unchanged, plus the memory files to leave out."""
-    return write_guard_settings(hooks, excludes)
+    return write_guard_settings(hooks, excludes, deny)
 
 
 def worker_cmd(model: str, tools: list[str], skills: bool, budget: float, max_turns: int,
@@ -921,15 +940,16 @@ def main() -> int:
               file=sys.stderr)
         return 5
     hooks = guard_hooks()
+    deny = guard_deny()
     excludes = parent_memory_files(folders) if a.skills == "on" else None
     guards = None
     try:   # from the write on: the file holds the user's hook commands and is removed however the launch ends
         try:
-            guards = write_worker_settings(hooks, excludes)
+            guards = write_worker_settings(hooks, excludes, deny)
         except OSError as exc:
             print(f"run_tool_worker: no worker started: cannot write the workers' settings file: {exc}", file=sys.stderr)
             return 5
-        if hooks and not guards:   # never say the guards apply when no file carries them
+        if (hooks or deny) and not guards:   # never say the guards apply when no file carries them
             print("run_tool_worker: no worker started: the guard hooks were not written to a settings file", file=sys.stderr)
             return 5
         cmd = worker_cmd(a.model, tools, a.skills == "on", a.budget_usd, a.max_turns, a.effort, guards, named)
@@ -942,6 +962,8 @@ def main() -> int:
               file=sys.stderr)
         print(f"run_tool_worker: guards: {len(hooks)} PreToolUse hook group(s) from the user's settings apply to every worker"
               if hooks else "run_tool_worker: guards: no PreToolUse hooks in the user's settings, so none apply", file=sys.stderr)
+        if deny:
+            print(f"run_tool_worker: guards: {len(deny)} deny rule(s) from the user's settings apply to every worker", file=sys.stderr)
         if excludes is not None:
             print(f"run_tool_worker: {len(excludes)} parent memory file(s) or rules folder(s) left out of every worker", file=sys.stderr)
         return run_all(a, cmd, folders, keep, template)

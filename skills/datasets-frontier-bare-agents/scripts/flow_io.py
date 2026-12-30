@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+from bare import CREATE_SUSPENDED, resume_process
+
 
 def require(test, message):
     if not test:
@@ -313,9 +315,11 @@ def build(job, name, candidate, witness=None):
         feed.write_bytes(json.dumps(witness).encode())
     try:
         with log.open("wb") as f, feed.open("rb") as stdin:
+            # Windows: suspended until it is in its job, or a child it starts at once would outlive a timeout.
+            flags = {"creationflags": CREATE_SUSPENDED} if os.name == "nt" else {}
             try:
                 started = subprocess.Popen(
-                    command, cwd=src, env=env, shell=False, stdin=stdin, stdout=f, stderr=subprocess.STDOUT
+                    command, cwd=src, env=env, shell=False, stdin=stdin, stdout=f, stderr=subprocess.STDOUT, **flags
                 )
             except OSError:
                 # Nothing ran. Take the copied tree away, or the next build of this name stops at the mkdir above.
@@ -324,6 +328,15 @@ def build(job, name, candidate, witness=None):
             with started as process:
                 tree = job_object(process.pid)
                 try:
+                    if os.name == "nt":
+                        try:
+                            resume_process(process)
+                        except OSError:
+                            # Nothing ran here either: stop it, then free the name for the next build.
+                            stop_tree(process, tree)
+                            process.wait()
+                            shutil.rmtree(src, ignore_errors=True)
+                            raise
                     process.communicate(timeout=job.timeout)
                     code = process.returncode
                 except subprocess.TimeoutExpired:

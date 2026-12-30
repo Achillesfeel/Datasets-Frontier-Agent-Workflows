@@ -163,6 +163,8 @@ This command starts Claude. Its printed ceiling is US$1.20, one worker plus one 
 ### Keep the guards
 
 - Permission checks stay on. Workers get only the tools you name.
+- The `permissions.deny` rules in your user settings apply to every tool worker, along with your `PreToolUse` hooks. Allow and ask rules are not carried.
+- An `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` in your environment is passed to workers, which use it ahead of a subscription sign-in and can read it from their shell. The launcher warns you.
 - The launcher passes your `PreToolUse` hooks to every worker and prints the group count. Stop if it reports none when you expect some.
 - A copied folder is not a sandbox. Tools such as Bash can reach outside it.
 - A doer that starts another launcher spends outside its own cap. Approve and cap that launch separately. See [skilled agents](skilled-agents.md).
