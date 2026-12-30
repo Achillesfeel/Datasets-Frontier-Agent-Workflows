@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.3
+
+- Keep grouped check output in the private job folder. Clarify refresh timing and the limits of the historical reader comparison.
+
 ## 1.15.2
 
 Carry the standalone clarification into the paired guide. A runner-produced answer needs a successful matching receipt and accepted contract before it can widen a packet. Use a separate output folder when trying the examples.

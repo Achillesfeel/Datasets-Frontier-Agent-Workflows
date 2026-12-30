@@ -6,7 +6,7 @@ I use these two Claude Code plugins to give several workers the same code to rev
 
 [Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
 
-| [Prefetch](plugins/prefetch/README.md) · 1.15.2 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.11 |
+| [Prefetch](plugins/prefetch/README.md) · 1.15.3 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.12 |
 |---|---|
 | Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
 | [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |

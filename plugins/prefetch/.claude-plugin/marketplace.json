@@ -8,7 +8,7 @@
       "name": "datasets-frontier-prefetch",
       "source": "./",
       "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
-      "version": "1.15.2"
+      "version": "1.15.3"
     }
   ],
   "metadata": {

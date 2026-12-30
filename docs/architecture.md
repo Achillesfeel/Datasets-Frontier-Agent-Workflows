@@ -118,7 +118,7 @@ The first paired version kept both source histories. Three changes reached the s
 
 | Shared code | Standalone revision | What to inspect |
 |---|---|---|
-| Prefetch 1.15.2 | [2e015d7](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/tree/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4) | [History and benchmark inputs](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4/docs/HISTORY.md) |
-| Bare Agents 2.8.11 | [cd73d5c](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/tree/cd73d5c03cacf68b3c049a84835bd91e17a846e5) | [History and interrupted work](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/cd73d5c03cacf68b3c049a84835bd91e17a846e5/docs/HISTORY.md) |
+| Prefetch 1.15.3 | [deda53b](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/tree/deda53b596e8a40a501a53f97aededf629657fe0) | [History and benchmark inputs](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/deda53b596e8a40a501a53f97aededf629657fe0/docs/HISTORY.md) |
+| Bare Agents 2.8.12 | [ee0d6e9](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/tree/ee0d6e90734e5be50e548a88c44a27bd7b3511f8) | [History and interrupted work](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/ee0d6e90734e5be50e548a88c44a27bd7b3511f8/docs/HISTORY.md) |
 
 The script and test files match those revisions. Installation instructions, repository paths, contributor memory and marketplace metadata belong to the distribution that ships them. In the catalogue, `source.revision` identifies the original import and `source.aligned_revision` identifies the later comparison. The release histories record what survives from each earlier project without inventing missing Git ancestry.

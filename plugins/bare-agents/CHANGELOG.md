@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.12
+
+- Correct the one-shot timeout help, distinguish unknown worker and probe costs, and explain inferred recovery and failures retained across chain retries. Recognise the Prefetch 1.15.3 installation alongside earlier pairs.
+
 ## 2.8.11
 
 Preserve the standalone fix for interrupted reuse. The copying run now marks a batch pending, then accepted only after the copy completes. A later run rejects an unfinished copy. Pair the examples with Prefetch 1.15.2 and require a successful matching receipt for a runner-produced context request.
