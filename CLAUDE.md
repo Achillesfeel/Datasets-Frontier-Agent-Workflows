@@ -11,7 +11,7 @@ This checkout maintains two Claude Code plugins. A project using an installed pl
 
 ## Check a change
 
-Record the user’s goal, baseline, files within scope and what must keep working. Check both ends of a shared change. Resolve skill resources from the actual skill directory, including when testing a plugin in isolation. Keep the plugin manifests, root marketplace and catalogue versions in step.
+Record the user’s goal, baseline, files within scope and what must keep working. Preserve working cases and other contributors' changes. Check both ends of a shared change. Resolve skill resources from the actual skill directory, including when testing a plugin in isolation. Keep the plugin manifests, root marketplace and catalogue versions in step.
 
 Run the [offline checks](CONTRIBUTING.md#offline-checks) first. Review the data, tools, models, checks and total budget before a live job. A paid run, applying a patch, installing a plugin, publishing changes and removing files each need the relevant authority.
 
