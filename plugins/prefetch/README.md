@@ -35,18 +35,18 @@ git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
 cd Datasets-Frontier-Agent-Workflows/plugins/prefetch
 ```
 
-Run the examples below from `plugins/prefetch`. For your own project, use its folder as `--root` and keep the output in a private folder outside the project.
+From `plugins/prefetch`, use a fresh private location outside the entire checkout for the example outputs. Adjust the example paths if needed.
 
 ### Fetch a whole job
 
 Write what you want in a line or two, and name a function or a `path:line` if you know one:
 
 ```sh
-echo "Explain and test read_one() in prefetch.py" > demo-brief.md
-python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brief demo-brief.md --out demo-job.md --for job
+echo "Explain and test read_one() in prefetch.py" > ../../../demo-brief.md
+python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brief ../../../demo-brief.md --out ../../../demo-job.md --for job
 ```
 
-Open `demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
+Open `../../../demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
 
 The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root.
 
@@ -57,10 +57,10 @@ On 48 past changes, with one changed line named, `--for job` held 74 of the 149 
 When you don't know which file to name, ask in plain words:
 
 ```sh
-python -I -B skills/datasets-frontier-prefetch/scripts/meaning_packet.py --root skills/datasets-frontier-prefetch/scripts --report benchmarks/question.md --out-dir demo-packets --keywords-only --code-first --max-bytes 8000 --wide-bytes 24000
+python -I -B skills/datasets-frontier-prefetch/scripts/meaning_packet.py --root skills/datasets-frontier-prefetch/scripts --report benchmarks/question.md --out-dir ../../../demo-packets --keywords-only --code-first --max-bytes 8000 --wide-bytes 24000
 ```
 
-Expect one row with `"ok": true` and `"method": "keywords"`. The question in `benchmarks/question.md` is about rate limits, so look in `demo-packets/question.md` for the numbered code that handles one. If the small packet misses it, open `demo-packets/wide/question.md`. Both come from the same search.
+Expect one row with `"ok": true` and `"method": "keywords"`. The question in `benchmarks/question.md` is about rate limits, so look in `../../../demo-packets/question.md` for the numbered code that handles one. If the small packet misses it, open `../../../demo-packets/wide/question.md`. Both come from the same search.
 
 Keywords need no model. On twelve test questions, the small packet held the right line for 9 and the wide one for 11. [Method and results](benchmarks/README.md)
 
@@ -86,22 +86,22 @@ Prefetch never launches an agent. Read each packet before you share it: exclusio
 For repeat searches of one project, a lane keeps its index in RAM. Install the [optional local model and runtime](skills/datasets-frontier-prefetch/references/meaning-packets.md#add-meaning-ranking) first and put its folder in place of `MODEL`. Keep the lane folder outside the project it indexes.
 
 ```sh
-python -I -B skills/datasets-frontier-prefetch/scripts/lane.py open skills/datasets-frontier-prefetch/scripts demo-lane --model MODEL --gpu-idle 30
-python -I -B skills/datasets-frontier-prefetch/scripts/lane.py status demo-lane
+python -I -B skills/datasets-frontier-prefetch/scripts/lane.py open skills/datasets-frontier-prefetch/scripts ../../../demo-lane --model MODEL --gpu-idle 30
+python -I -B skills/datasets-frontier-prefetch/scripts/lane.py status ../../../demo-lane
 ```
 
-`open` can exit 0 without an index in RAM, so check the status. Search only when `held` and `live` are both true. If either is false, close the lane and use the keyword search above. `why_not_held` gives the reason.
+`open` can exit 0 with only a count. Search the index when both `held` and `live` are true. If neither is true, read `why_not_held`. If they disagree, inspect `notice` and confirm ownership before acting. The keyword search above works without a holder.
 
 ```sh
-python -I -B skills/datasets-frontier-prefetch/scripts/meaning_packet.py --root skills/datasets-frontier-prefetch/scripts --live-index demo-lane/index --report benchmarks/question.md --out-dir live-packets --code-first
-python -I -B skills/datasets-frontier-prefetch/scripts/bridge.py demo-lane/index confirm PATH LINE "the quoted words"
-python -I -B skills/datasets-frontier-prefetch/scripts/lane.py changed demo-lane
-python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close demo-lane
+python -I -B skills/datasets-frontier-prefetch/scripts/meaning_packet.py --root skills/datasets-frontier-prefetch/scripts --live-index ../../../demo-lane/index --report benchmarks/question.md --out-dir ../../../live-packets --code-first
+python -I -B skills/datasets-frontier-prefetch/scripts/bridge.py ../../../demo-lane/index confirm PATH LINE "the quoted words"
+python -I -B skills/datasets-frontier-prefetch/scripts/lane.py changed ../../../demo-lane
+python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close ../../../demo-lane
 ```
 
 - `confirm` checks a quote against the file on disk now. Search alone can miss an edit that keeps a file's size and time.
 - `changed` lists the files that changed since the lane opened.
-- `close` frees the RAM. Run it even if a search failed. The index on disk stays for reuse and holds source text, so keep it private.
+- `close` frees the RAM. Close your own lane when its last reader has finished unless its owner wants it kept warm. The index on disk stays for reuse and holds source text, so keep it private.
 
 [Refresh, compare, close and limits](skills/datasets-frontier-prefetch/references/live-directory.md)
 
@@ -116,4 +116,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the replay benchmark and the links in the guides. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.15.1** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**1.15.2** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4/docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

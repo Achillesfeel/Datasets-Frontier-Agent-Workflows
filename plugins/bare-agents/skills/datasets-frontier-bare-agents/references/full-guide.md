@@ -88,7 +88,7 @@ Read page images with many short readers holding a few images each. A reader tha
 
 While agents run, keep working: re-test the results that have landed, check the agents' claims by hand, prepare the next stage and give short status lines. An idle gap costs a re-read.
 
-A doer with `--tools Bash,Read,Write --skill "PREFETCH_SKILL"` can coordinate readers. Give the full skill path, the permitted `run_oneshot.py` command, the maximum batches and a time limit. It builds packets and collects a table of results. For a `needs_context` reply under `--contract`, Prefetch's `packet.py --for slice --missing-from NAME.answer.md` builds a wider packet for one approved retry. Child launches spend outside the doer's budget. Include the doer, discovery, every probe and all reader batches in the approved total and state those limits in its brief.
+A doer with `--tools Bash,Read,Write --skill "PREFETCH_SKILL"` can coordinate readers. Give the full skill path, the permitted `run_oneshot.py` command, the maximum batches and a time limit. It builds packets and collects a table of results. For a `needs_context` reply under `--contract`, follow the [receipt check](commands.md#use-the-contract) before using `packet.py --for slice --missing-from NAME.answer.md`. Plain feedback can guide a manually prepared packet. Allow at most one approved retry. Child launches spend outside the doer's budget. Include the doer, discovery, every probe and all reader batches in the approved total and state those limits in its brief.
 
 ## Which model for which job
 

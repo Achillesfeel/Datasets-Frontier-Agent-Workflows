@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.2
+
+Carry the standalone clarification into the paired guide. A runner-produced answer needs a successful matching receipt and accepted contract before it can widen a packet. Use a separate output folder when trying the examples.
+
 ## 1.15.1
 
 - Resolve script and guide paths from the Claude Code skill directory. Document the installed command and the file a checked workflow needs.

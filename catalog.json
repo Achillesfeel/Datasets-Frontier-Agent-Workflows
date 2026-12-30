@@ -75,7 +75,7 @@
   "skills": [
     {
       "name": "datasets-frontier-prefetch",
-      "version": "1.15.1",
+      "version": "1.15.2",
       "path": "plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md",
       "use": "Gather and verify project evidence before a change, review or handoff.",
       "manifest": "plugins/prefetch/.claude-plugin/plugin.json",
@@ -83,7 +83,9 @@
       "changelog": "plugins/prefetch/CHANGELOG.md",
       "source": {
         "repository": "Achillesfeel/Datasets-Frontier-Prefetch",
-        "revision": "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1"
+        "revision": "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1",
+        "aligned_revision": "2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4",
+        "history": "https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4/docs/HISTORY.md"
       },
       "requirements": [
         "Python 3.10 or later"
@@ -497,7 +499,7 @@
     },
     {
       "name": "datasets-frontier-bare-agents",
-      "version": "2.8.10",
+      "version": "2.8.11",
       "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md",
       "use": "Plan costs, launch approved workers and check their evidence or proposed changes.",
       "manifest": "plugins/bare-agents/.claude-plugin/plugin.json",
@@ -505,7 +507,9 @@
       "changelog": "plugins/bare-agents/CHANGELOG.md",
       "source": {
         "repository": "Achillesfeel/Datasets-Frontier-Bare-Agents",
-        "revision": "27a8b3900b2a523d4d8d3e0b6a172a63e245263b"
+        "revision": "27a8b3900b2a523d4d8d3e0b6a172a63e245263b",
+        "aligned_revision": "cd73d5c03cacf68b3c049a84835bd91e17a846e5",
+        "history": "https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/cd73d5c03cacf68b3c049a84835bd91e17a846e5/docs/HISTORY.md"
       },
       "requirements": [
         "Python 3.10 or later"

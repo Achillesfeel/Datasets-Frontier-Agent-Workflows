@@ -111,3 +111,14 @@ git log 27a8b39 -- skills/datasets-frontier-bare-agents/scripts/workflow.py
 ```
 
 Both original changelogs remain with their plugins. Earlier standalone experiments, unavailable inputs and local-only review material are distinguished from reproducible fixtures in the [evidence guide](evidence.md).
+
+### Standalone changes after the import
+
+The first paired version kept both source histories. Three changes reached the standalone branches separately. These versions preserve the receipt rules from Prefetch #25 and Bare Agents #22 and the interrupted-copy protection from Bare Agents #23. They also include the recovery releases Prefetch #26 and Bare Agents #24. The updated calibration test isolates its missing-memory fixture from real host readings.
+
+| Shared code | Standalone revision | What to inspect |
+|---|---|---|
+| Prefetch 1.15.2 | [2e015d7](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/tree/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4) | [History and benchmark inputs](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/2e015d70ad8e2384433d5a909c0f5ea2a3b67ce4/docs/HISTORY.md) |
+| Bare Agents 2.8.11 | [cd73d5c](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/tree/cd73d5c03cacf68b3c049a84835bd91e17a846e5) | [History and interrupted work](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/cd73d5c03cacf68b3c049a84835bd91e17a846e5/docs/HISTORY.md) |
+
+The script and test files match those revisions. Installation instructions, repository paths, contributor memory and marketplace metadata belong to the distribution that ships them. In the catalogue, `source.revision` identifies the original import and `source.aligned_revision` identifies the later comparison. The release histories record what survives from each earlier project without inventing missing Git ancestry.

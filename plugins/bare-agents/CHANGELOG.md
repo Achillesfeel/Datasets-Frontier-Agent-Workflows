@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.11
+
+Preserve the standalone fix for interrupted reuse. The copying run now marks a batch pending, then accepted only after the copy completes. A later run rejects an unfinished copy. Pair the examples with Prefetch 1.15.2 and require a successful matching receipt for a runner-produced context request.
+
 ## 2.8.10
 
 - Example preparation recognises Prefetch 1.15.1 alongside Bare Agents 2.8.10. In a combined checkout it prefers the bundled Prefetch. Explicit paths and earlier pairs still work.
