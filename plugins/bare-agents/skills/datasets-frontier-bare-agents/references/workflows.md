@@ -113,9 +113,9 @@ to publish, apply or deploy in a job.
 
 ## Run the commands
 
-Run every `workflow.py` command in this guide from the Bare Agents scripts directory,
-`plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts` in the checkout. Replace `JOB.json` with the path to
-your job file. Write `python3` if `python` is not on PATH.
+Run these examples from the `scripts` directory inside [the Bare Agents skill](../SKILL.md#find-the-scripts).
+In a checkout, use `plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts`.
+Replace `JOB.json` with the path to your job file. Use `python3` if `python` is unavailable.
 
 ## Start from a brief
 
@@ -131,19 +131,17 @@ The best measured route got 47 of 48 runs right with a simulated user, at about
 US$0.12 a job. It used a corrected brief and these job keys:
 
 - `recipe` set to `gated`, and `ladder` set to `["haiku", "sonnet", "opus"]`.
-- `check_model` set to `opus`. Sonnet costs about half as much a check, but use
-  Opus when a wrong patch is costly. Do not use Haiku to draft the check: it could
-  not draft a usable one for about half the jobs.
+- `check_model` set to `opus`. Sonnet cost about half as much per check in the study scripts.
+  With precise requests and Haiku drafting the check, the ladder got 27 of 48 runs right and stopped 20 times.
 - `stop_if_baseline_passes` and `share_check_output` set to `true`. Both default to
   `false`. The second sends check log text to a model, so first read
   [Set up the job](#set-up-the-job).
 
-The full results are in `benchmarks/README.md` in the Bare Agents repository, under
-"Brief, check and ladder study".
+See the [brief, check and ladder study](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study) for the separate results from study scripts and shipped commands.
 
-1. `python -I -B workflow.py brief JOB.json` plans one call for free
-   ([where to run it](#run-the-commands)). After approval, add
-   `--execute --cap-usd APPROVED_USD`. Optional `brief_model` replaces `model`.
+1. `python -I -B workflow.py brief JOB.json` plans a draft and its probe for free
+   ([where to run it](#run-the-commands)). To pay for that draft within the approved allowance,
+   add `--execute --cap-usd APPROVED_USD`. Optional `brief_model` replaces `model`.
    The job needs no `check` yet.
 2. Read and correct `BRIEF.draft.md` in `output` with the user. Get the corrections in
    the user's own words. Ticks, lettered answers or one example showed no clear gain
@@ -193,12 +191,11 @@ Either way `CHECK.draft.py` is one complete script. Run it from the folder that 
 the job's files. In the function form it exits 0 only when `check(m)` returns. A failed
 assert, any other error or a module that cannot load prints one line and exits 1.
 
-1. With `brief_file` set, `python -I -B workflow.py check JOB.json` plans one call
-   for free ([where to run it](#run-the-commands)).
-   After the user explicitly approves the data, model and spend the plan shows, add
-   `--execute --cap-usd APPROVED_USD`. Set `check_model` to `opus` or `sonnet`: left
-   unset it falls back to `model`, and Haiku could not draft a usable check for about
-   half the jobs. The job needs no `check` yet. `plan` and `run` require one.
+1. With `brief_file` set, `python -I -B workflow.py check JOB.json` plans the draft
+   and its probe for free ([where to run it](#run-the-commands)).
+   To execute this paid step within the approved data, model and spend, add
+   `--execute --cap-usd APPROVED_USD`. Set `check_model` to `opus` or `sonnet`
+   to override `model`. The job needs no `check` yet. `plan` and `run` require one.
 2. Read `CHECK.draft.py` in `output` and compare each assert with the brief. If an
    assert disagrees with the brief, or `"compiles"` is `false`, do not use it.
    Settle the difference from what the user typed, or ask if it is not there. Add

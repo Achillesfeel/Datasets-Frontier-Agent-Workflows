@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "dataset": "Agent Workflows",
-  "as_of": "2026-12-30",
+  "as_of": "2026-12-31",
   "catalog": "catalog.json",
   "guide": "docs/evidence.md",
   "unit_notes": {
@@ -19,7 +19,11 @@
     "One dataset with overlapping views. Do not add rows from different tables to claim unique runs.",
     "reviews = graded blind-review. graded methods, groups, goals, sensitivity and repeatability are views of the same attempts. The lesson subset overlaps repair.",
     "receipts returns = operations returns_by_day = operations wave_counts. Daily receipts overlap receipt groups. Historical receipt populations can overlap each other.",
-    "The reader pilot is not part of either comparison. The partial checkpoint did not feed the 100 MB trial."
+    "The reader pilot is not part of either comparison. The partial checkpoint did not feed the 100 MB trial.",
+    "recipe-tradeoffs, repair-robustness and graded reuse attempts. A leave-one-out row removes a task. It is not a new experiment.",
+    "outcome-cost, archive-coverage and skill-sample are alternative views of existing cohorts. Never add per-stage costs to the workflow total.",
+    "Line references in supplemental public studies use line_reference_revision unless the origin names an earlier commit. Release inventories and measured comparisons have different units.",
+    "The earlier reader-trial and paging samples are independent external comparisons, not tests of Claude plugin installation or support for any other host."
   ],
   "studies": [
     {
@@ -28,7 +32,7 @@
       "title": "100 MB • reader discovery and review",
       "evidence": "recount",
       "origin": "Anonymous measurements and two independent grades. Private source and logs excluded.",
-      "scope": "Fresh application indexes versus a shared warm semantic index. Seven independent Codex Luna runs including one excluded pilot. One observation per task and method. No worker cost data. See docs/evidence.md for the protocol and differences.",
+      "scope": "External Python retrieval experiment with seven Codex Luna sessions including one excluded pilot. One run per task and method. The reader chose each query. No Claude plugin launch, deployment test or native cost comparison. See docs/evidence.md.",
       "tables": {
         "setup": [
           {
@@ -310,7 +314,8 @@
             "disk_idle_median_pct": 78.47
           }
         ]
-      }
+      },
+      "applicability": "external-comparison"
     },
     {
       "format_version": 1,
@@ -332,7 +337,8 @@
             "complete": false
           }
         ]
-      }
+      },
+      "applicability": "external-comparison"
     },
     {
       "format_version": 1,
@@ -340,7 +346,7 @@
       "title": "Same prompt, different startup options",
       "evidence": "recount",
       "origin": "Anonymous per-run totals, public paging fixture.",
-      "scope": "Codex CLI, one run per configuration. Normal used the standard user configuration. Lean disabled web search, subagents and memory reads. Minimal also ignored user configuration. No explicit model receipt. The normal and lean logs had warning or error items. Same two edits passed the checker and 4,186 additional assertions each. Different cache hits confound runtime and cost comparisons.",
+      "scope": "Codex CLI, one run per configuration. Normal used the standard user configuration. Lean disabled web search, subagents and memory reads. Minimal also ignored user configuration. No explicit model receipt. The normal and lean logs had warning or error items. Same two edits passed the checker and 4,186 additional assertions each. Different cache hits confound runtime and cost comparisons. This was an external prompt experiment. It provides no evidence of plugin compatibility.",
       "tables": {
         "observations": [
           {
@@ -383,7 +389,8 @@
             "patch_matches": true
           }
         ]
-      }
+      },
+      "applicability": "external-comparison"
     },
     {
       "format_version": 1,
@@ -4594,7 +4601,10 @@
       "id": "retrieval",
       "title": "When keeping an index open pays off",
       "evidence": "recount",
-      "origin": "plugins/prefetch/benchmarks/observations.json",
+      "origin": [
+        "plugins/prefetch/benchmarks/observations.json",
+        "759cb3079c9d4ded275829e9aa9355999ff26b25:benchmarks/README.md"
+      ],
       "scope": "Prefetch 1.9.0 over 58 files from 1.7.0. Three repeats of the same twelve questions. A hit requires the expected line. Opening applies only to held. The old input revision is not in the combined history.",
       "tables": {
         "repeats": [
@@ -4604,7 +4614,8 @@
             "questions": 12,
             "seconds": 0.151,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "cpu"
           },
           {
             "mode": "keyword",
@@ -4612,7 +4623,8 @@
             "questions": 12,
             "seconds": 0.147,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "cpu"
           },
           {
             "mode": "keyword",
@@ -4620,7 +4632,8 @@
             "questions": 12,
             "seconds": 0.183,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "cpu"
           },
           {
             "mode": "cold",
@@ -4628,7 +4641,8 @@
             "questions": 12,
             "seconds": 4.8,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           },
           {
             "mode": "cold",
@@ -4636,7 +4650,8 @@
             "questions": 12,
             "seconds": 4.978,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           },
           {
             "mode": "cold",
@@ -4644,7 +4659,8 @@
             "questions": 12,
             "seconds": 4.716,
             "hits_8000": 9,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           },
           {
             "mode": "held",
@@ -4652,7 +4668,8 @@
             "questions": 12,
             "seconds": 1.185,
             "hits_8000": 10,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           },
           {
             "mode": "held",
@@ -4660,7 +4677,8 @@
             "questions": 12,
             "seconds": 1.215,
             "hits_8000": 10,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           },
           {
             "mode": "held",
@@ -4668,13 +4686,17 @@
             "questions": 12,
             "seconds": 1.305,
             "hits_8000": 10,
-            "hits_24000": 11
+            "hits_24000": 11,
+            "device": "dml:1"
           }
         ],
         "setup": [
           {
             "open_once_s": 5.525,
-            "reader_packets": 3
+            "reader_packets": 3,
+            "stopped": true,
+            "index_chunks": 241,
+            "files": 58
           }
         ]
       }
@@ -8285,7 +8307,8 @@
             "code_first": null,
             "hits": 33,
             "reports": 54,
-            "reader_correct": 31
+            "reader_correct": 31,
+            "rebuilt_test_date": null
           },
           {
             "snapshot": "1.3",
@@ -8294,7 +8317,8 @@
             "code_first": null,
             "hits": 47,
             "reports": 54,
-            "reader_correct": 45
+            "reader_correct": 45,
+            "rebuilt_test_date": null
           },
           {
             "snapshot": "1.3",
@@ -8303,7 +8327,8 @@
             "code_first": null,
             "hits": 51,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": null
           },
           {
             "snapshot": "1.3",
@@ -8312,7 +8337,8 @@
             "code_first": null,
             "hits": 41,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": null
           },
           {
             "snapshot": "1.3",
@@ -8321,7 +8347,8 @@
             "code_first": null,
             "hits": 38,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": null
           },
           {
             "snapshot": "rebuilt",
@@ -8330,7 +8357,8 @@
             "code_first": false,
             "hits": 37,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": "2026-12-24"
           },
           {
             "snapshot": "rebuilt",
@@ -8339,7 +8367,8 @@
             "code_first": true,
             "hits": 48,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": "2026-12-24"
           },
           {
             "snapshot": "rebuilt",
@@ -8348,7 +8377,8 @@
             "code_first": false,
             "hits": 44,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": "2026-12-24"
           },
           {
             "snapshot": "rebuilt",
@@ -8357,7 +8387,8 @@
             "code_first": true,
             "hits": 49,
             "reports": 54,
-            "reader_correct": null
+            "reader_correct": null,
+            "rebuilt_test_date": "2026-12-24"
           }
         ],
         "answers": [
@@ -8486,7 +8517,9 @@
             "line_confirmed": 78,
             "kept": 60,
             "fitted": 52,
-            "missing_unique_before": 8
+            "missing_unique_before": 8,
+            "budgets_usd": 52.5,
+            "approx_minutes": 6
           }
         ]
       }
@@ -8501,9 +8534,10 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
-        "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md"
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
+        "1b533f36953c6361fe8f38a38d81f4298098a524:CHANGELOG.md"
       ],
-      "scope": "Historical launch observations and samples. Starter inputs are approximate. Mean run costs are from 9,474 mixed jobs. Cell counts were not reported. The wave study used 198 small workers. No estimate is a pricing guarantee.",
+      "scope": "Historical launch observations and samples. Starter inputs are approximate. Mean run costs are from 9,474 mixed jobs. Cell counts were not reported. The wave study used 198 small workers. No estimate is a pricing guarantee. The legacy low_faster_pct field and low_time_reduction_pct both refer to the same reduction in duration on eight packets. They are not throughput measures.",
       "tables": {
         "startup": [
           {
@@ -8635,7 +8669,10 @@
             "low_line_match_pct": 97,
             "medium_line_match_pct": 98,
             "low_faster_pct": 30,
-            "low_cheaper_pct": 60
+            "low_cheaper_pct": 60,
+            "matched_packets": 8,
+            "low_time_reduction_pct": 30,
+            "quote_count": null
           }
         ]
       }
@@ -8825,7 +8862,8 @@
       "evidence": "reported",
       "origin": [
         "plugins/bare-agents/benchmarks/README.md",
-        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md"
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md",
+        "03f11e5c5352d191ab0a2ba88aec047fed43f425:plugins/bare-agents/CHANGELOG.md"
       ],
       "scope": "24 held-out jobs with simulated clarification, each run twice in the main study. The single CLI pass used 24 jobs, once each. Brief and checker studies have different denominators. Null means not reported. The one-shot model comparison used 12 repair jobs, 36 attempts per cell and rounded percentages. The one-shot comparison may overlap the one-base repair attempts. Do not add them.",
       "tables": {
@@ -8890,7 +8928,7 @@
             "model_or_check_drafter": "Sonnet",
             "attempts": 48,
             "correct": 45,
-            "wrong": null,
+            "wrong": 0,
             "stopped": null
           },
           {
@@ -8899,7 +8937,7 @@
             "model_or_check_drafter": "Sonnet",
             "attempts": 48,
             "correct": 46,
-            "wrong": null,
+            "wrong": 0,
             "stopped": null
           },
           {
@@ -8908,7 +8946,7 @@
             "model_or_check_drafter": "Opus",
             "attempts": 48,
             "correct": 45,
-            "wrong": null,
+            "wrong": 0,
             "stopped": null
           },
           {
@@ -8972,7 +9010,7 @@
             "attempts": 48,
             "correct": 14,
             "wrong": 30,
-            "stopped": null
+            "stopped": 4
           },
           {
             "brief": "20 words",
@@ -9074,21 +9112,36 @@
             "fix_correct": 36,
             "fix_total": 36,
             "unchanged_correct": 2,
-            "unchanged_total": 6
+            "unchanged_total": 6,
+            "fix_jobs": 18,
+            "unchanged_jobs": 3,
+            "impossible_jobs": 3,
+            "repeats_per_job": 2,
+            "fix_stopped": 0
           },
           {
             "route": "Opus",
             "fix_correct": 36,
             "fix_total": 36,
             "unchanged_correct": 4,
-            "unchanged_total": 6
+            "unchanged_total": 6,
+            "fix_jobs": 18,
+            "unchanged_jobs": 3,
+            "impossible_jobs": 3,
+            "repeats_per_job": 2,
+            "fix_stopped": 0
           },
           {
             "route": "ladder",
             "fix_correct": 34,
             "fix_total": 36,
             "unchanged_correct": 6,
-            "unchanged_total": 6
+            "unchanged_total": 6,
+            "fix_jobs": 18,
+            "unchanged_jobs": 3,
+            "impossible_jobs": 3,
+            "repeats_per_job": 2,
+            "fix_stopped": 2
           }
         ],
         "corrected_opus_check": [
@@ -9280,6 +9333,4357 @@
           }
         ]
       }
+    },
+    {
+      "id": "packet-fill",
+      "title": "Which packet sizes benefited from filling spare space?",
+      "origin": "plugins/prefetch/CHANGELOG.md",
+      "scope": "Prefetch 1.10.0, line 117. Later ranked chunks were allowed to fill spare space. Each width reuses the same 24 questions. A hit means the target line appeared. No gain at 24,000 bytes. The inputs, repetitions and per-question changes are unavailable. The 12-question benchmark uses different inputs.",
+      "evidence": "reported",
+      "tables": {
+        "coverage": [
+          {
+            "packet_bytes": 4000,
+            "questions": 24,
+            "before_hits": 12,
+            "after_hits": 13,
+            "repeats": null
+          },
+          {
+            "packet_bytes": 8000,
+            "questions": 24,
+            "before_hits": 18,
+            "after_hits": 19,
+            "repeats": null
+          },
+          {
+            "packet_bytes": 24000,
+            "questions": 24,
+            "before_hits": 22,
+            "after_hits": 22,
+            "repeats": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "packet-checks",
+      "title": "What a quoted line proves and what title searches cost",
+      "origin": [
+        "plugins/prefetch/benchmarks/README.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md"
+      ],
+      "scope": "Two historical follow-ups. The citation check reused the twelve questions in retrieval. A citation can differ from the expected line. There was no complete assessment of the conclusions. The replay timings refer to the title-only methods in localisation.replay. Compare those two rows on the same commits. The original source set includes non-public repositories. Raw timings and reader answers are unavailable.",
+      "evidence": "reported",
+      "tables": {
+        "citations": [
+          {
+            "benchmark_readme_line": 54,
+            "method": "held",
+            "packet_bytes": 8000,
+            "readers": 3,
+            "model": "Sonnet 5.5",
+            "effort": "low",
+            "questions": 12,
+            "cited_lines": 12,
+            "matched_packet_and_source": 12,
+            "conclusions_correct": null,
+            "checks_reported": 1
+          }
+        ],
+        "title_replay": [
+          {
+            "packets_guide_lines": "74, 81",
+            "method": "job keywords",
+            "commits": 48,
+            "repositories": 4,
+            "approx_median_s": 2,
+            "repeats": null
+          },
+          {
+            "packets_guide_lines": "74, 81",
+            "method": "job meaning",
+            "commits": 48,
+            "repositories": 4,
+            "approx_median_s": 24,
+            "repeats": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "prefetch-costs",
+      "title": "Counting copies, repeating a search and refreshing the index",
+      "origin": [
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
+        "plugins/prefetch/CHANGELOG.md"
+      ],
+      "scope": "Observations on different workloads. The first pass excluded copies from further reading. It measured neither disk space recovered nor savings against a control. The cache comparison counts embedded texts. The refresh is part of the total time. No timed run with refresh skipped is reported. Repetition counts were unspecified except for the single second-run comparison.",
+      "evidence": "reported",
+      "tables": {
+        "screening": [
+          {
+            "full_guide_line": 17,
+            "files": 135609,
+            "tree_GB": 33.9,
+            "excluded_from_reading_GB": 28.7,
+            "folders_left_for_models": 21,
+            "trees": 1
+          }
+        ],
+        "repeated_hash": [
+          {
+            "full_guide_line": 21,
+            "repeated_GB": 18,
+            "hash_threads": 1,
+            "elapsed_s": null
+          }
+        ],
+        "skill_search": [
+          {
+            "full_guide_line": 22,
+            "drives": 1,
+            "approx_skill_files": 13225,
+            "approx_archived": 10000
+          }
+        ],
+        "vector_cache": [
+          {
+            "changelog_line": 126,
+            "version": "1.10.0",
+            "comparison": "second run with vector reuse",
+            "texts_without_reuse": 372,
+            "texts_with_reuse": 2,
+            "identical_packets": true,
+            "elapsed_s": null
+          }
+        ],
+        "refresh": [
+          {
+            "changelog_line": 107,
+            "version": "1.11.0",
+            "edited_files": 200,
+            "total_s": 1.97,
+            "refresh_s": 1.9
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "prefetch-timings",
+      "title": "Prefetch 1.10.0 timings from the full release notes",
+      "origin": [
+        "plugins/prefetch/CHANGELOG.md",
+        "759cb3079c9d4ded275829e9aa9355999ff26b25:CHANGELOG.md"
+      ],
+      "scope": "Historical measurements in the original CHANGELOG.md under 1.10.0, linked from the combined changelog at line 132. Line numbers refer to 759cb307. Before and after refer to the named change. The benchmark fixtures, repetition counts, exact baselines and timing protocol were not published. Each timing describes one operation. Speed ratios are approximate factors of improvement as reported. Vector equality was reported only for the two CPU embedding comparisons.",
+      "evidence": "reported",
+      "tables": {
+        "seconds": [
+          {
+            "line": 393,
+            "operation": "count.py build, reuse tuning hashes",
+            "workload": "2,362 small files",
+            "before_s": 1.6,
+            "after_s": 1,
+            "approximate": true
+          },
+          {
+            "line": 397,
+            "operation": "count.py report, avoid rescanning each copy group",
+            "workload": "5,000 copies in one folder",
+            "before_s": 7.1,
+            "after_s": 0.14,
+            "approximate": false
+          },
+          {
+            "line": 436,
+            "operation": "Reject a report leaving no room for code",
+            "workload": "20,000 chunks",
+            "before_s": 17,
+            "after_s": 0.07,
+            "approximate": false
+          },
+          {
+            "line": 448,
+            "operation": "Trim packet with matching tests",
+            "workload": "1,000 tests",
+            "before_s": 3.6,
+            "after_s": 0.02,
+            "approximate": false
+          },
+          {
+            "line": 449,
+            "operation": "Reuse test file locations between briefs",
+            "workload": "6 briefs over 300 test files",
+            "before_s": 1.03,
+            "after_s": 0.27,
+            "approximate": false
+          }
+        ],
+        "embedding": [
+          {
+            "line": 440,
+            "route": "one-off",
+            "device": "CPU",
+            "model": "bge-small",
+            "questions": 1,
+            "before": 1.03,
+            "after": 0.011,
+            "unit": "s",
+            "identical_vectors": true
+          },
+          {
+            "line": 460,
+            "route": "live index",
+            "device": "CPU",
+            "model": null,
+            "questions": 1,
+            "before": 429,
+            "after": 20,
+            "unit": "ms",
+            "identical_vectors": true
+          }
+        ],
+        "bridge_startup": [
+          {
+            "line": 457,
+            "before_ms_per_call": 151,
+            "after_ms_per_call": 75,
+            "calls": null
+          }
+        ],
+        "speed_ratio": [
+          {
+            "line": 433,
+            "operation": "lane.py check through holder",
+            "findings": 500,
+            "approx_low": 3,
+            "approx_high": 4
+          },
+          {
+            "line": 433,
+            "operation": "lane.py check from disk",
+            "findings": 500,
+            "approx_low": 5,
+            "approx_high": 10
+          },
+          {
+            "line": 438,
+            "operation": "Split words for keyword ranking",
+            "findings": null,
+            "approx_low": 1.7,
+            "approx_high": 1.7
+          }
+        ],
+        "normal_close": [
+          {
+            "line": 424,
+            "approx_s_saved": 0.3,
+            "before_s": null,
+            "after_s": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "prefetch-hardware",
+      "title": "Where a larger GPU batch stalled",
+      "origin": [
+        "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/meaning_packet.py",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
+        "759cb3079c9d4ded275829e9aa9355999ff26b25:CHANGELOG.md"
+      ],
+      "scope": "The embedded probe example at lines 1061–1063 describes one laptop with 16 logical processors. The GPU batch counts are rows of 512 tokens. Guide lines 108–119 give the settings. Reload, memory and restart observations have separate contexts and unspecified repeat counts. The older restart estimate lacks a tree size. See scale.large_tree for recovery after a hard kill on a known tree. No universal RAM rate follows from these examples.",
+      "evidence": "reported",
+      "tables": {
+        "gpu_capacity": [
+          {
+            "models": 3,
+            "batch": 32,
+            "card_GB": 8,
+            "used_GB": 6.3,
+            "stalled": false
+          },
+          {
+            "models": 3,
+            "batch": 64,
+            "card_GB": 8,
+            "used_GB": 8,
+            "stalled": true
+          }
+        ],
+        "model_reload": [
+          {
+            "live_guide_line": 122,
+            "pc_load": "quiet",
+            "approx_s": 0.35
+          },
+          {
+            "live_guide_line": 122,
+            "pc_load": "agents and tests running",
+            "approx_s": 1.7
+          }
+        ],
+        "resident_model": [
+          {
+            "live_guide_line": 122,
+            "approx_gpu_MB": 260
+          }
+        ],
+        "held_index": [
+          {
+            "live_guide_line": 231,
+            "files": 150000,
+            "approx_ram_MB": 520
+          }
+        ],
+        "restart": [
+          {
+            "historical_changelog_line": 526,
+            "version": "1.5.0",
+            "cause": "stalled GPU, restart from SSD",
+            "approx_s": 1,
+            "files": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "brief-signals",
+      "title": "When a question mark failed to flag an incomplete brief",
+      "origin": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md",
+        "plugins/bare-agents/benchmarks/README.md",
+        "plugins/bare-agents/CHANGELOG.md"
+      ],
+      "scope": "The brief study simulated a user. A mark means a line ended with a question mark. The 144 rewrites used ticks, lettered answers, a line or a paragraph. Their outcomes overlap the brief study. Do not add the groups to study.briefs. The four lighter interventions are reported only as a range, with no clear improvement over an unread draft. The format check used saved drafts and says nothing about the quality of the check itself.",
+      "evidence": "reported",
+      "tables": {
+        "guess_marks": [
+          {
+            "workflows_lines": "162–163",
+            "brief": "unread Sonnet draft",
+            "briefs": 48,
+            "with_mark": 48,
+            "wrong_answers": null
+          },
+          {
+            "workflows_lines": "162–163",
+            "brief": "unread Opus draft",
+            "briefs": 24,
+            "with_mark": 24,
+            "wrong_answers": null
+          },
+          {
+            "workflows_lines": "162–163",
+            "brief": "corrected by simulated user",
+            "briefs": 48,
+            "with_mark": 1,
+            "wrong_answers": null
+          },
+          {
+            "workflows_lines": "165–167",
+            "brief": "rewritten from partial reply",
+            "briefs": 144,
+            "with_mark": 0,
+            "wrong_answers": 61
+          }
+        ],
+        "limited_changes": [
+          {
+            "benchmark_line": 62,
+            "interventions": "Tick lines, answer lettered questions, give one example, use a stronger drafter",
+            "runs_per_intervention": 24,
+            "blocks_per_intervention": 1,
+            "min_correct": 6,
+            "max_correct": 9,
+            "approx_words_in_full_correction": 114
+          }
+        ],
+        "failed_checks": [
+          {
+            "benchmark_line": 59,
+            "route": "shipped commands",
+            "check_drafter": "Sonnet",
+            "wrong_runs_examined": 3,
+            "reference_failed_draft": 3,
+            "refusals_for_guess_mark": 1
+          }
+        ],
+        "draft_format": [
+          {
+            "changelog_line": 96,
+            "release": "2.7.0",
+            "saved_function_drafts": 100,
+            "single_bare_function": 100,
+            "behavioural_passes": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "worker-choices",
+      "title": "Where extra skills, tools or another reviewer helped",
+      "origin": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md"
+      ],
+      "scope": "The guide attributes part of the Haiku loss to reply format and gives no per-model counts for Sonnet or Opus with a skill. Skill and tool rows may overlap graded. The Opus comparison uses a precise request and excludes a memory file carried by the tool workers. Review prices are rounded figures from the eight-case study in reviews. The guide pools review and challenge outcomes and supplies no separate price by role. Objections to passing patches are workflow results without an independent fault count.",
+      "evidence": "reported",
+      "tables": {
+        "skill_use": [
+          {
+            "skilled_guide_line": 15,
+            "model": "Haiku",
+            "with_skill": false,
+            "attempts": 48,
+            "passed": 24,
+            "format_failures": null
+          },
+          {
+            "skilled_guide_line": 15,
+            "model": "Haiku",
+            "with_skill": true,
+            "attempts": 48,
+            "passed": 15,
+            "format_failures": null
+          }
+        ],
+        "file_tools": [
+          {
+            "full_guide_line": 107,
+            "model": "Opus",
+            "jobs": 12,
+            "attempts": null,
+            "pass_pct": 92,
+            "cost_relative_to_one_shot_low": 1.6,
+            "cost_relative_to_one_shot_high": 1.9
+          }
+        ],
+        "price_per_review": [
+          {
+            "full_guide_line": 108,
+            "model": "Haiku",
+            "approx_usd": 0.0015
+          },
+          {
+            "full_guide_line": 108,
+            "model": "Opus",
+            "approx_usd": 0.027
+          }
+        ],
+        "review_after_pass": [
+          {
+            "full_guide_line": 109,
+            "writer": "Opus",
+            "reviewer": "Fable",
+            "passing_patches": 677,
+            "objections": 17,
+            "passed_after_one_repair": 17,
+            "approx_usd_per_objection": 13
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "worker-costs",
+      "title": "Prompt caching, budget losses and oversized notes",
+      "origin": [
+        "plugins/bare-agents/CHANGELOG.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_tool_worker.py"
+      ],
+      "scope": "Bare Agents 2.8.0 disabled prompt caching for one-shots. List price on one Sonnet packet per setting does not establish how a subscription measures usage or what multi-turn workers cost. The project loss may be part of receipts.failures. The Opus price observation predates the cache change. Token estimates for refused notes and their halves supplement load.read_capacity. The skill list estimate is one component of startup context.",
+      "evidence": "reported",
+      "tables": {
+        "cache_price": [
+          {
+            "changelog_line": 61,
+            "model": "Sonnet",
+            "packet_tokens": 15300,
+            "prompt_cache": true,
+            "runs": 1,
+            "list_usd": 0.062
+          },
+          {
+            "changelog_line": 61,
+            "model": "Sonnet",
+            "packet_tokens": 15300,
+            "prompt_cache": false,
+            "runs": 1,
+            "list_usd": 0.031
+          }
+        ],
+        "budget_loss": [
+          {
+            "commands_line": 80,
+            "projects": 1,
+            "packets": 50,
+            "lost_to_budget": 47,
+            "approx_MB_each": 1,
+            "approx_budget_usd_each": 0.25
+          }
+        ],
+        "price_band": [
+          {
+            "commands_line": 94,
+            "model": "Opus",
+            "packet_kB_low": 20,
+            "packet_kB_high": 50,
+            "share_pct": 50,
+            "cost_under_usd": 0.15,
+            "answers": null
+          }
+        ],
+        "note_tokens": [
+          {
+            "commands_line": 139,
+            "group": "refused whole packets",
+            "approx_tokens_low": 1100000,
+            "approx_tokens_high": 1270000
+          },
+          {
+            "commands_line": 139,
+            "group": "split halves",
+            "approx_tokens_low": 500000,
+            "approx_tokens_high": 640000
+          }
+        ],
+        "skill_list": [
+          {
+            "tool_worker_line": 54,
+            "component": "Claude Code skill list with skills enabled",
+            "approx_tokens": 6000,
+            "runs": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "worker-width",
+      "title": "How parallel work changed shell latency and missing answers",
+      "origin": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/calibrate.py",
+        "1b533f36953c6361fe8f38a38d81f4298098a524:CHANGELOG.md"
+      ],
+      "scope": "On one 16-logical-processor laptop with 32 GB RAM, reading and writing files showed no reported slowdown. The timing statistic and counts per group are unavailable. One in forty is a reported rate. The source totals disagree for the same latency pattern. The calibration script cites 8,960 runs and the older 1.5.3 notes cite 9,010. Their exact relationship to each other and runtime is unknown. Neither number is a denominator for an individual row.",
+      "evidence": "reported",
+      "tables": {
+        "shell_latency": [
+          {
+            "calibrate_lines": "11–14",
+            "min_workers": 1,
+            "max_workers": 2,
+            "approx_s_low": 10,
+            "approx_s_high": 10,
+            "calls": null
+          },
+          {
+            "calibrate_lines": "11–14",
+            "min_workers": 3,
+            "max_workers": 10,
+            "approx_s_low": 14,
+            "approx_s_high": 15,
+            "calls": null
+          },
+          {
+            "calibrate_lines": "11–14",
+            "min_workers": 11,
+            "max_workers": 20,
+            "approx_s_low": 22,
+            "approx_s_high": 22,
+            "calls": null
+          },
+          {
+            "calibrate_lines": "11–14",
+            "min_workers": 21,
+            "max_workers": null,
+            "approx_s_low": 48,
+            "approx_s_high": 48,
+            "calls": null
+          }
+        ],
+        "missing_replies": [
+          {
+            "calibrate_lines": "13–14",
+            "concurrent_workers": "20 or fewer",
+            "reported_rate": "none observed",
+            "starts": null
+          },
+          {
+            "calibrate_lines": "13–14",
+            "concurrent_workers": "over 20",
+            "reported_rate": "1 in 40",
+            "starts": null
+          }
+        ],
+        "resources": [
+          {
+            "calibrate_line": 41,
+            "approx_MB_per_agent": 300,
+            "approx_cores_per_agent": "one third"
+          }
+        ],
+        "source_counts": [
+          {
+            "source": "calibrate.py line 11",
+            "recorded_runs": 8960
+          },
+          {
+            "source": "1b533f36 CHANGELOG.md line 425",
+            "recorded_runs": 9010
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "wave-losses",
+      "title": "Where worker time and completed fixes went",
+      "origin": [
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md"
+      ],
+      "scope": "The priority observations supplement the same 198-worker Windows laptop example in load.wave. The guide does not give block counts, matched repetitions or proof the separate interventions used identical jobs. The whole-suite timing includes repeated tests. The two patch incidents may overlap. The same five fixes were set aside twice. The clone incident reports disk space used with no measured worktree control.",
+      "evidence": "reported",
+      "tables": {
+        "load_checks": [
+          {
+            "wide_waves_line": 53,
+            "configuration": "one launch per worker",
+            "checks": 198,
+            "median_delay_before_work_s": 36
+          }
+        ],
+        "block_times": [
+          {
+            "wide_waves_line": 91,
+            "change": "targeted worker tests, full suite after each merged batch",
+            "before_min_low": 13,
+            "before_min_high": 37,
+            "after_min_low": 3,
+            "after_min_high": 5
+          },
+          {
+            "wide_waves_line": 69,
+            "change": "normal instead of below-normal process priority",
+            "before_min_low": 3,
+            "before_min_high": 5,
+            "after_min_low": 1,
+            "after_min_high": 2.5
+          }
+        ],
+        "repeated_tests": [
+          {
+            "wide_waves_line": 91,
+            "suite_runs_per_agent_low": 3,
+            "suite_runs_per_agent_high": 4,
+            "peak_agent_time_pct": 66
+          }
+        ],
+        "hooks": [
+          {
+            "wide_waves_line": 70,
+            "powershell_starts_per_tool_call": 2
+          }
+        ],
+        "collision": [
+          {
+            "wide_waves_line": 18,
+            "projects": 1,
+            "workers": 2,
+            "shared_resource": "temporary files"
+          }
+        ],
+        "patch_setbacks": [
+          {
+            "wide_waves_line": 93,
+            "cause": "all-or-nothing patch failed on a README line",
+            "fixes": 36,
+            "affected_fixes": 18,
+            "incidents": 1
+          },
+          {
+            "wide_waves_line": 93,
+            "cause": "Git Bash patch refused Windows line endings",
+            "fixes": null,
+            "affected_fixes": 5,
+            "incidents": 2
+          }
+        ],
+        "history_copies": [
+          {
+            "commands_line": 146,
+            "copies": 390,
+            "disk_GB": 20,
+            "disk_filled": true
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "launcher-history",
+      "title": "Incorrect completion reports and superseded time estimates",
+      "origin": [
+        "plugins/bare-agents/CHANGELOG.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
+        "1b533f36953c6361fe8f38a38d81f4298098a524:CHANGELOG.md",
+        "aed5f4fc8e72afd235f92eba487d0026bf635b6e:skills/datasets-frontier-bare-agents/references/commands.md"
+      ],
+      "scope": "The model-swap discovery only counts affected logs. It gives no prevalence among all requests. The older one-shot table and CLI help gave different sample descriptions. Their overlap is unknown. The 2.7.3 changelog at line 71 corrects the broad 65-second claim. Use runtime.times for the later model-specific ranges from commands.md lines 63–74. The Windows timeout example lacks a post-fix duration. The older scheduler rate has no measured replacement.",
+      "evidence": "reported",
+      "tables": {
+        "model_swap": [
+          {
+            "changelog_lines": "16–18",
+            "found": "2026-12-26",
+            "fix_release": "2.8.7",
+            "logs_with_swap": 43,
+            "previously_marked_done": 43,
+            "total_logs": null
+          }
+        ],
+        "older_timeout_table": [
+          {
+            "source": "aed5f4f commands.md lines 61–65",
+            "status": "superseded",
+            "table_population_all_kinds": 8960,
+            "one_shot_count": null,
+            "p50_low_s": 4,
+            "p50_high_s": 20,
+            "p95_low_s": 18,
+            "p95_high_s": 45,
+            "p99_low_s": 46,
+            "p99_high_s": 65
+          }
+        ],
+        "timeout_help": [
+          {
+            "oneshot_lines": "534–535",
+            "sample": "no tools",
+            "runs": 2400,
+            "reported_pct": 99,
+            "within_s": 65,
+            "slowest_good_s": 662
+          }
+        ],
+        "windows_wait": [
+          {
+            "changelog_lines": "121–122",
+            "fix_release": "2.6.0",
+            "configured_s": 5,
+            "observed_before_s": 40,
+            "observed_after_s": null,
+            "repeats": null
+          }
+        ],
+        "scheduler": [
+          {
+            "historical_changelog_line": 360,
+            "fix_release": "2.6.0",
+            "when": "workers running, no stagger pending",
+            "approx_wakeups_per_s_before": 200,
+            "wakeups_per_s_after": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "earlier-jobs",
+      "title": "Work reported before the two public imports",
+      "origin": [
+        "1b533f36953c6361fe8f38a38d81f4298098a524:CHANGELOG.md"
+      ],
+      "scope": "Historical Bare Agents changelog at 1b533f36. The release comparison reports a match without individual scores, absolute costs, test criteria or the original jobs. The two early jobs are separate case reports. The second job counted skills. It gave no fault count. No matched shell control or number of questions was given for the request-file observation.",
+      "evidence": "reported",
+      "tables": {
+        "version_comparison": [
+          {
+            "line": 421,
+            "baseline": "1.5.3",
+            "candidate": "2.0.0",
+            "jobs": 5,
+            "trials_each": 3,
+            "matched": 15,
+            "comparisons": 15,
+            "reported_cost_reduction_pct": 7,
+            "python_lines_before": 5149,
+            "python_lines_after": 2590
+          }
+        ],
+        "early_work": [
+          {
+            "line": 483,
+            "version": "1.0.1",
+            "job": "Prefetch repairs",
+            "workers": 30,
+            "model": null,
+            "skills_tested": null,
+            "known_faults_fixed": 22
+          },
+          {
+            "line": 483,
+            "version": "1.0.1",
+            "job": "Repair script faults found in live testing",
+            "workers": 2,
+            "model": "Opus",
+            "skills_tested": 10,
+            "known_faults_fixed": null
+          }
+        ],
+        "request_files": [
+          {
+            "line": 439,
+            "version": "1.5.0",
+            "tool_calls_per_question": 2,
+            "questions": null
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "release-checks",
+      "title": "What earlier releases counted as tests and fixes",
+      "origin": [
+        "plugins/prefetch/CHANGELOG.md",
+        "plugins/bare-agents/CHANGELOG.md",
+        "759cb3079c9d4ded275829e9aa9355999ff26b25:CHANGELOG.md",
+        "1b533f36953c6361fe8f38a38d81f4298098a524:CHANGELOG.md",
+        "Author Windows checkout test summaries for 03f11e5"
+      ],
+      "scope": "Counts from release notes. Historical line numbers use 759cb307 for Prefetch and 1b533f36 for Bare Agents. The historical test counts describe suites, with overlapping tests across releases. They do not establish a passing run on this checkout. The smaller-fix lists can be subsets of a release total. Where a release claims a failing regression test for every code fix, the total can also include documentation. The 1.11.0 and 2.7.0 reports simulated Linux and macOS on Windows. Do not add counts across plugins or infer distinct defects, model trials or current platform coverage. Also includes a separate clean Windows run on 03f11e5. Nested subtests are part of the tests. Skips include link privileges, platform and optional model cases.",
+      "evidence": "reported",
+      "tables": {
+        "historical_suite": [
+          {
+            "plugin": "Prefetch",
+            "version": "1.2.0",
+            "offline_tests": 82,
+            "historical_line": 564,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.3.0",
+            "offline_tests": 96,
+            "historical_line": 555,
+            "coverage_note": "Stand-in model for meaning ranking"
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.4.0",
+            "offline_tests": 101,
+            "historical_line": 546,
+            "coverage_note": "Index, holder and bridge outside this suite"
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.5.0",
+            "offline_tests": 114,
+            "historical_line": 528,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.7.0",
+            "offline_tests": 183,
+            "historical_line": 513,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "1.3.0",
+            "offline_tests": 149,
+            "historical_line": 456,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "1.4.0",
+            "offline_tests": 158,
+            "historical_line": 447,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "1.5.3",
+            "offline_tests": 162,
+            "historical_line": 429,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.0.0",
+            "offline_tests": 122,
+            "historical_line": 421,
+            "coverage_note": null
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.2.0",
+            "offline_tests": 150,
+            "historical_line": 405,
+            "coverage_note": null
+          }
+        ],
+        "fixes": [
+          {
+            "plugin": "Prefetch",
+            "version": "1.10.0",
+            "changelog_line": "131",
+            "reported_faults": 86,
+            "smaller_fixes_listed": null,
+            "qualification": "Each code fix had a failing test"
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.11.0",
+            "changelog_line": "110–111",
+            "reported_faults": 169,
+            "smaller_fixes_listed": 140,
+            "qualification": "Each code fix had a failing test"
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.11.1",
+            "changelog_line": "99",
+            "reported_faults": null,
+            "smaller_fixes_listed": 64,
+            "qualification": null
+          },
+          {
+            "plugin": "Prefetch",
+            "version": "1.11.3",
+            "changelog_line": "81",
+            "reported_faults": null,
+            "smaller_fixes_listed": 87,
+            "qualification": "Windows only"
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.6.0",
+            "changelog_line": "128",
+            "reported_faults": 60,
+            "smaller_fixes_listed": null,
+            "qualification": "All 60 were code fixes with failing tests"
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.7.0",
+            "changelog_line": "99–100",
+            "reported_faults": 136,
+            "smaller_fixes_listed": 85,
+            "qualification": "Each code fix had a failing test"
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.7.1",
+            "changelog_line": "88",
+            "reported_faults": null,
+            "smaller_fixes_listed": 40,
+            "qualification": "Each code fix had a failing test"
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.7.2",
+            "changelog_line": "82",
+            "reported_faults": null,
+            "smaller_fixes_listed": 82,
+            "qualification": "Windows only"
+          }
+        ],
+        "suite_consolidation": [
+          {
+            "plugin": "Prefetch",
+            "version": "1.13.0",
+            "changelog_line": 48,
+            "test_files_before": 251,
+            "test_files_after": 16,
+            "tests_of_tests_removed": 17
+          },
+          {
+            "plugin": "Bare Agents",
+            "version": "2.8.4",
+            "changelog_line": 38,
+            "test_files_before": 183,
+            "test_files_after": 12,
+            "tests_of_tests_removed": 19
+          }
+        ],
+        "pinned_windows": [
+          {
+            "plugin": "prefetch",
+            "revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425",
+            "tree": "bb0e7b07113af6c7d4a7bb296123112075735d11",
+            "platform": "Windows",
+            "passed": 1203,
+            "skipped": 6,
+            "nested_passed": 595,
+            "wall_s": 135.16
+          },
+          {
+            "plugin": "bare-agents",
+            "revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425",
+            "tree": "129e665cd2d7bcf1be99532c1f69bbf18e121afa",
+            "platform": "Windows",
+            "passed": 1084,
+            "skipped": 10,
+            "nested_passed": 165,
+            "wall_s": 237.7
+          }
+        ]
+      },
+      "format_version": 1,
+      "line_reference_revision": "03f11e5c5352d191ab0a2ba88aec047fed43f425"
+    },
+    {
+      "id": "recipe-tradeoffs",
+      "title": "When does the preferred recipe change?",
+      "origin": "Archived review_cost, trade_outcomes, trade_boundaries, trade_stability, grade_sensitivity and grade_omissions.",
+      "scope": "Same 144 graded recipe attempts on six jobs. Combined includes both wordings. Filter to sample all for the complete set. Each omit letter leaves one anonymous job out across methods. Letters apply only here. Costs cover all attempts including stops. Seconds are summed, not elapsed team time. Original grading minimises stopped + wrong_weight times wrong. A stop costs one point. Intervals show exact ratios on this scale. Null upper means no upper limit. Removing the line cap corrects one quick and one contest result. Their precise locations are unknown. The 42 feasible placements pair seven quick and six contest job and wording cells containing errors. Each placement is checked before filtering or omitting jobs. These are possibilities, not probabilities. Commas join tied methods. A vertical bar separates alternative sets of winners.",
+      "evidence": "aggregate",
+      "tables": {
+        "review_cost": [
+          {
+            "wording": "combined",
+            "sample": "all",
+            "method": "adversarial",
+            "jobs": 6,
+            "attempts": 36,
+            "passed": 18,
+            "wrong": 2,
+            "stopped": 16,
+            "reported_usd": 5.5680078,
+            "summed_s": 4004.168,
+            "reported_usd_per_correct": 0.3093,
+            "wrong_plus_stopped": 18,
+            "twice_wrong_plus_stopped": 20
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "method": "contest",
+            "jobs": 6,
+            "attempts": 36,
+            "passed": 20,
+            "wrong": 11,
+            "stopped": 5,
+            "reported_usd": 5.0425665,
+            "summed_s": 2161.314,
+            "reported_usd_per_correct": 0.2521,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 27
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "method": "quick",
+            "jobs": 6,
+            "attempts": 36,
+            "passed": 20,
+            "wrong": 14,
+            "stopped": 2,
+            "reported_usd": 0.571208,
+            "summed_s": 658.098,
+            "reported_usd_per_correct": 0.0286,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 30
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "method": "review",
+            "jobs": 6,
+            "attempts": 36,
+            "passed": 22,
+            "wrong": 11,
+            "stopped": 3,
+            "reported_usd": 3.1272743,
+            "summed_s": 2263.437,
+            "reported_usd_per_correct": 0.1421,
+            "wrong_plus_stopped": 14,
+            "twice_wrong_plus_stopped": 25
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 18,
+            "wrong": 2,
+            "stopped": 10,
+            "reported_usd": 4.233535,
+            "summed_s": 3011.334,
+            "reported_usd_per_correct": 0.2352,
+            "wrong_plus_stopped": 12,
+            "twice_wrong_plus_stopped": 14
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 20,
+            "wrong": 8,
+            "stopped": 2,
+            "reported_usd": 4.3159258,
+            "summed_s": 1849.506,
+            "reported_usd_per_correct": 0.2158,
+            "wrong_plus_stopped": 10,
+            "twice_wrong_plus_stopped": 18
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 19,
+            "wrong": 11,
+            "stopped": 0,
+            "reported_usd": 0.4447511,
+            "summed_s": 516.45,
+            "reported_usd_per_correct": 0.0234,
+            "wrong_plus_stopped": 11,
+            "twice_wrong_plus_stopped": 22
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 21,
+            "wrong": 6,
+            "stopped": 3,
+            "reported_usd": 2.5620818,
+            "summed_s": 1811.458,
+            "reported_usd_per_correct": 0.122,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 18,
+            "wrong": 1,
+            "stopped": 11,
+            "reported_usd": 5.0891203,
+            "summed_s": 3671.726,
+            "reported_usd_per_correct": 0.2827,
+            "wrong_plus_stopped": 12,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 20,
+            "wrong": 6,
+            "stopped": 4,
+            "reported_usd": 4.292561,
+            "summed_s": 1767.919,
+            "reported_usd_per_correct": 0.2146,
+            "wrong_plus_stopped": 10,
+            "twice_wrong_plus_stopped": 16
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 18,
+            "wrong": 10,
+            "stopped": 2,
+            "reported_usd": 0.4702363,
+            "summed_s": 555.839,
+            "reported_usd_per_correct": 0.0261,
+            "wrong_plus_stopped": 12,
+            "twice_wrong_plus_stopped": 22
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 22,
+            "wrong": 6,
+            "stopped": 2,
+            "reported_usd": 2.614809,
+            "summed_s": 1917.813,
+            "reported_usd_per_correct": 0.1189,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 14
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 13,
+            "wrong": 2,
+            "stopped": 15,
+            "reported_usd": 4.6636172,
+            "summed_s": 3242.527,
+            "reported_usd_per_correct": 0.3587,
+            "wrong_plus_stopped": 17,
+            "twice_wrong_plus_stopped": 19
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 11,
+            "stopped": 5,
+            "reported_usd": 4.2148566,
+            "summed_s": 1680.007,
+            "reported_usd_per_correct": 0.3011,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 27
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 14,
+            "stopped": 2,
+            "reported_usd": 0.4796182,
+            "summed_s": 547.488,
+            "reported_usd_per_correct": 0.0343,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 30
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 16,
+            "wrong": 11,
+            "stopped": 3,
+            "reported_usd": 2.7264019,
+            "summed_s": 1980.408,
+            "reported_usd_per_correct": 0.1704,
+            "wrong_plus_stopped": 14,
+            "twice_wrong_plus_stopped": 25
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 15,
+            "wrong": 1,
+            "stopped": 14,
+            "reported_usd": 4.029213,
+            "summed_s": 3159.113,
+            "reported_usd_per_correct": 0.2686,
+            "wrong_plus_stopped": 15,
+            "twice_wrong_plus_stopped": 16
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 18,
+            "wrong": 8,
+            "stopped": 4,
+            "reported_usd": 3.6889937,
+            "summed_s": 1741.129,
+            "reported_usd_per_correct": 0.2049,
+            "wrong_plus_stopped": 12,
+            "twice_wrong_plus_stopped": 20
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 18,
+            "wrong": 10,
+            "stopped": 2,
+            "reported_usd": 0.4583206,
+            "summed_s": 531.939,
+            "reported_usd_per_correct": 0.0255,
+            "wrong_plus_stopped": 12,
+            "twice_wrong_plus_stopped": 22
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 19,
+            "wrong": 10,
+            "stopped": 1,
+            "reported_usd": 2.2132773,
+            "summed_s": 1847.327,
+            "reported_usd_per_correct": 0.1165,
+            "wrong_plus_stopped": 11,
+            "twice_wrong_plus_stopped": 21
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 2,
+            "stopped": 14,
+            "reported_usd": 4.6455171,
+            "summed_s": 3436.907,
+            "reported_usd_per_correct": 0.3318,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 18
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 11,
+            "stopped": 5,
+            "reported_usd": 4.0752649,
+            "summed_s": 1870.131,
+            "reported_usd_per_correct": 0.2911,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 27
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 17,
+            "wrong": 11,
+            "stopped": 2,
+            "reported_usd": 0.4911918,
+            "summed_s": 569.583,
+            "reported_usd_per_correct": 0.0289,
+            "wrong_plus_stopped": 13,
+            "twice_wrong_plus_stopped": 24
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 16,
+            "wrong": 11,
+            "stopped": 3,
+            "reported_usd": 2.6552995,
+            "summed_s": 1953.886,
+            "reported_usd_per_correct": 0.166,
+            "wrong_plus_stopped": 14,
+            "twice_wrong_plus_stopped": 25
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 12,
+            "wrong": 2,
+            "stopped": 16,
+            "reported_usd": 5.1790364,
+            "summed_s": 3499.233,
+            "reported_usd_per_correct": 0.4316,
+            "wrong_plus_stopped": 18,
+            "twice_wrong_plus_stopped": 20
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 11,
+            "stopped": 5,
+            "reported_usd": 4.6252305,
+            "summed_s": 1897.878,
+            "reported_usd_per_correct": 0.3304,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 27
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 14,
+            "wrong": 14,
+            "stopped": 2,
+            "reported_usd": 0.511922,
+            "summed_s": 569.191,
+            "reported_usd_per_correct": 0.0366,
+            "wrong_plus_stopped": 16,
+            "twice_wrong_plus_stopped": 30
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 30,
+            "passed": 16,
+            "wrong": 11,
+            "stopped": 3,
+            "reported_usd": 2.864502,
+            "summed_s": 1806.293,
+            "reported_usd_per_correct": 0.179,
+            "wrong_plus_stopped": 14,
+            "twice_wrong_plus_stopped": 25
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "method": "adversarial",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 11,
+            "wrong": 1,
+            "stopped": 6,
+            "reported_usd": 2.7733602,
+            "summed_s": 1937.409,
+            "reported_usd_per_correct": 0.2521,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "method": "contest",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 11,
+            "wrong": 5,
+            "stopped": 2,
+            "reported_usd": 2.5192779,
+            "summed_s": 1093.959,
+            "reported_usd_per_correct": 0.229,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "method": "quick",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 11,
+            "wrong": 6,
+            "stopped": 1,
+            "reported_usd": 0.2707944,
+            "summed_s": 307.697,
+            "reported_usd_per_correct": 0.0246,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "method": "review",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 12,
+            "wrong": 6,
+            "stopped": 0,
+            "reported_usd": 1.3291967,
+            "summed_s": 1014.301,
+            "reported_usd_per_correct": 0.1108,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 1,
+            "stopped": 3,
+            "reported_usd": 1.9712168,
+            "summed_s": 1422.5,
+            "reported_usd_per_correct": 0.1792,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 5
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 4,
+            "stopped": 0,
+            "reported_usd": 2.2399988,
+            "summed_s": 981.331,
+            "reported_usd_per_correct": 0.2036,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 4,
+            "stopped": 0,
+            "reported_usd": 0.2111271,
+            "summed_s": 248.439,
+            "reported_usd_per_correct": 0.0192,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 12,
+            "wrong": 3,
+            "stopped": 0,
+            "reported_usd": 1.0923976,
+            "summed_s": 844.363,
+            "reported_usd_per_correct": 0.091,
+            "wrong_plus_stopped": 3,
+            "twice_wrong_plus_stopped": 6
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 0,
+            "stopped": 4,
+            "reported_usd": 2.549986,
+            "summed_s": 1774.65,
+            "reported_usd_per_correct": 0.2318,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 4
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 2,
+            "stopped": 2,
+            "reported_usd": 2.0915297,
+            "summed_s": 917.807,
+            "reported_usd_per_correct": 0.1901,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 6
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 11,
+            "wrong": 3,
+            "stopped": 1,
+            "reported_usd": 0.2162602,
+            "summed_s": 251.75,
+            "reported_usd_per_correct": 0.0197,
+            "wrong_plus_stopped": 4,
+            "twice_wrong_plus_stopped": 7
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 12,
+            "wrong": 3,
+            "stopped": 0,
+            "reported_usd": 1.1088787,
+            "summed_s": 867.267,
+            "reported_usd_per_correct": 0.0924,
+            "wrong_plus_stopped": 3,
+            "twice_wrong_plus_stopped": 6
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 1,
+            "stopped": 5,
+            "reported_usd": 2.2181921,
+            "summed_s": 1457.008,
+            "reported_usd_per_correct": 0.2465,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 7
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 5,
+            "stopped": 2,
+            "reported_usd": 2.0252132,
+            "summed_s": 777.87,
+            "reported_usd_per_correct": 0.2532,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 6,
+            "stopped": 1,
+            "reported_usd": 0.2254316,
+            "summed_s": 259.197,
+            "reported_usd_per_correct": 0.0282,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 6,
+            "stopped": 0,
+            "reported_usd": 1.1135801,
+            "summed_s": 883.347,
+            "reported_usd_per_correct": 0.1237,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 1,
+            "stopped": 6,
+            "reported_usd": 2.2644566,
+            "summed_s": 1664.131,
+            "reported_usd_per_correct": 0.2831,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 4,
+            "stopped": 2,
+            "reported_usd": 1.9206363,
+            "summed_s": 905.976,
+            "reported_usd_per_correct": 0.2134,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 10
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 5,
+            "stopped": 1,
+            "reported_usd": 0.2256384,
+            "summed_s": 245.423,
+            "reported_usd_per_correct": 0.0251,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 11
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 6,
+            "stopped": 0,
+            "reported_usd": 1.0240989,
+            "summed_s": 877.733,
+            "reported_usd_per_correct": 0.1138,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 1,
+            "stopped": 6,
+            "reported_usd": 2.2655716,
+            "summed_s": 1717.065,
+            "reported_usd_per_correct": 0.2832,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 5,
+            "stopped": 2,
+            "reported_usd": 1.9849072,
+            "summed_s": 926.935,
+            "reported_usd_per_correct": 0.2481,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 6,
+            "stopped": 1,
+            "reported_usd": 0.2293005,
+            "summed_s": 264.134,
+            "reported_usd_per_correct": 0.0287,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 6,
+            "stopped": 0,
+            "reported_usd": 1.0970086,
+            "summed_s": 895.004,
+            "reported_usd_per_correct": 0.1219,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 1,
+            "stopped": 6,
+            "reported_usd": 2.5973779,
+            "summed_s": 1651.691,
+            "reported_usd_per_correct": 0.3247,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 5,
+            "stopped": 2,
+            "reported_usd": 2.3341043,
+            "summed_s": 959.876,
+            "reported_usd_per_correct": 0.2918,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 6,
+            "stopped": 1,
+            "reported_usd": 0.2462142,
+            "summed_s": 269.542,
+            "reported_usd_per_correct": 0.0308,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 6,
+            "stopped": 0,
+            "reported_usd": 1.2100196,
+            "summed_s": 703.791,
+            "reported_usd_per_correct": 0.1344,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "method": "adversarial",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 7,
+            "wrong": 1,
+            "stopped": 10,
+            "reported_usd": 2.7946476,
+            "summed_s": 2066.759,
+            "reported_usd_per_correct": 0.3992,
+            "wrong_plus_stopped": 11,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "method": "contest",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 9,
+            "wrong": 6,
+            "stopped": 3,
+            "reported_usd": 2.5232886,
+            "summed_s": 1067.355,
+            "reported_usd_per_correct": 0.2804,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "method": "quick",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 9,
+            "wrong": 8,
+            "stopped": 1,
+            "reported_usd": 0.3004136,
+            "summed_s": 350.401,
+            "reported_usd_per_correct": 0.0334,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 17
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "method": "review",
+            "jobs": 6,
+            "attempts": 18,
+            "passed": 10,
+            "wrong": 5,
+            "stopped": 3,
+            "reported_usd": 1.7980776,
+            "summed_s": 1249.136,
+            "reported_usd_per_correct": 0.1798,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 1,
+            "stopped": 7,
+            "reported_usd": 2.2623182,
+            "summed_s": 1588.834,
+            "reported_usd_per_correct": 0.3232,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 9
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 4,
+            "stopped": 2,
+            "reported_usd": 2.075927,
+            "summed_s": 868.175,
+            "reported_usd_per_correct": 0.2307,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 10
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 8,
+            "wrong": 7,
+            "stopped": 0,
+            "reported_usd": 0.233624,
+            "summed_s": 268.011,
+            "reported_usd_per_correct": 0.0292,
+            "wrong_plus_stopped": 7,
+            "twice_wrong_plus_stopped": 14
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 3,
+            "stopped": 3,
+            "reported_usd": 1.4696841999999999,
+            "summed_s": 967.095,
+            "reported_usd_per_correct": 0.1633,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 9
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 1,
+            "stopped": 7,
+            "reported_usd": 2.5391342999999997,
+            "summed_s": 1897.076,
+            "reported_usd_per_correct": 0.3627,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 9
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 4,
+            "stopped": 2,
+            "reported_usd": 2.2010313,
+            "summed_s": 850.112,
+            "reported_usd_per_correct": 0.2446,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 10
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 7,
+            "stopped": 1,
+            "reported_usd": 0.2539761,
+            "summed_s": 304.089,
+            "reported_usd_per_correct": 0.0363,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 10,
+            "wrong": 3,
+            "stopped": 2,
+            "reported_usd": 1.5059303,
+            "summed_s": 1050.546,
+            "reported_usd_per_correct": 0.1506,
+            "wrong_plus_stopped": 5,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 4,
+            "wrong": 1,
+            "stopped": 10,
+            "reported_usd": 2.4454251,
+            "summed_s": 1785.519,
+            "reported_usd_per_correct": 0.6114,
+            "wrong_plus_stopped": 11,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 6,
+            "stopped": 3,
+            "reported_usd": 2.1896434,
+            "summed_s": 902.137,
+            "reported_usd_per_correct": 0.3649,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 8,
+            "stopped": 1,
+            "reported_usd": 0.2541866,
+            "summed_s": 288.291,
+            "reported_usd_per_correct": 0.0424,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 17
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 5,
+            "stopped": 3,
+            "reported_usd": 1.6128217999999999,
+            "summed_s": 1097.061,
+            "reported_usd_per_correct": 0.2304,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 0,
+            "stopped": 8,
+            "reported_usd": 1.7647564,
+            "summed_s": 1494.982,
+            "reported_usd_per_correct": 0.2521,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 8
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 4,
+            "stopped": 2,
+            "reported_usd": 1.7683574,
+            "summed_s": 835.153,
+            "reported_usd_per_correct": 0.1965,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 10
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 5,
+            "stopped": 1,
+            "reported_usd": 0.2326822,
+            "summed_s": 286.516,
+            "reported_usd_per_correct": 0.0259,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 11
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 10,
+            "wrong": 4,
+            "stopped": 1,
+            "reported_usd": 1.1891784,
+            "summed_s": 969.594,
+            "reported_usd_per_correct": 0.1189,
+            "wrong_plus_stopped": 5,
+            "twice_wrong_plus_stopped": 9
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 1,
+            "stopped": 8,
+            "reported_usd": 2.3799455,
+            "summed_s": 1719.842,
+            "reported_usd_per_correct": 0.3967,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 10
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 6,
+            "stopped": 3,
+            "reported_usd": 2.0903577,
+            "summed_s": 943.196,
+            "reported_usd_per_correct": 0.3484,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 9,
+            "wrong": 5,
+            "stopped": 1,
+            "reported_usd": 0.2618913,
+            "summed_s": 305.449,
+            "reported_usd_per_correct": 0.0291,
+            "wrong_plus_stopped": 6,
+            "twice_wrong_plus_stopped": 11
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 5,
+            "stopped": 3,
+            "reported_usd": 1.5582909,
+            "summed_s": 1058.882,
+            "reported_usd_per_correct": 0.2226,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 13
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "method": "adversarial",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 4,
+            "wrong": 1,
+            "stopped": 10,
+            "reported_usd": 2.5816585,
+            "summed_s": 1847.542,
+            "reported_usd_per_correct": 0.6454,
+            "wrong_plus_stopped": 11,
+            "twice_wrong_plus_stopped": 12
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "method": "contest",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 6,
+            "stopped": 3,
+            "reported_usd": 2.2911262,
+            "summed_s": 938.002,
+            "reported_usd_per_correct": 0.3819,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 15
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "method": "quick",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 6,
+            "wrong": 8,
+            "stopped": 1,
+            "reported_usd": 0.2657078,
+            "summed_s": 299.649,
+            "reported_usd_per_correct": 0.0443,
+            "wrong_plus_stopped": 9,
+            "twice_wrong_plus_stopped": 17
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "method": "review",
+            "jobs": 5,
+            "attempts": 15,
+            "passed": 7,
+            "wrong": 5,
+            "stopped": 3,
+            "reported_usd": 1.6544824,
+            "summed_s": 1102.502,
+            "reported_usd_per_correct": 0.2364,
+            "wrong_plus_stopped": 8,
+            "twice_wrong_plus_stopped": 13
+          }
+        ],
+        "trade_boundaries": [
+          {
+            "wording": "combined",
+            "sample": "all",
+            "lower": "0",
+            "upper": "1/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "lower": "1/3",
+            "upper": "13/9",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "lower": "13/9",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "lower": "0",
+            "upper": "3/5",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "lower": "3/5",
+            "upper": "7/4",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "lower": "0",
+            "upper": "9/5",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "lower": "9/5",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "lower": "0",
+            "upper": "1/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "lower": "1/3",
+            "upper": "4/3",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "lower": "4/3",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "lower": "0",
+            "upper": "13/9",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "lower": "13/9",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "lower": "0",
+            "upper": "4/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "lower": "4/3",
+            "upper": null,
+            "best_at_lower": "adversarial, quick",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "lower": "0",
+            "upper": "1/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "lower": "1/3",
+            "upper": "13/9",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "lower": "13/9",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "lower": "0",
+            "upper": "6/5",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "lower": "6/5",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "lower": "0",
+            "upper": "3/2",
+            "best_at_lower": "contest, quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "lower": "3/2",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "lower": "0",
+            "upper": "4/3",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "lower": "4/3",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "lower": "0",
+            "upper": "1",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "lower": "1",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "lower": "0",
+            "upper": "1",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "lower": "1",
+            "upper": "4/3",
+            "best_at_lower": "contest, quick, review",
+            "best_between": "contest"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "lower": "4/3",
+            "upper": null,
+            "best_at_lower": "adversarial, contest",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "lower": "0",
+            "upper": "6/5",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "lower": "6/5",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "lower": "0",
+            "upper": "6/5",
+            "best_at_lower": "review",
+            "best_between": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "lower": "6/5",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "lower": "0",
+            "upper": "2/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "lower": "2/3",
+            "upper": "7/4",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "lower": "0",
+            "upper": "2/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "lower": "2/3",
+            "upper": "1",
+            "best_at_lower": "contest, quick",
+            "best_between": "contest"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "lower": "1",
+            "upper": "2",
+            "best_at_lower": "contest, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "lower": "2",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "lower": "0",
+            "upper": "1/4",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "lower": "1/4",
+            "upper": "5/2",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "lower": "5/2",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "lower": "0",
+            "upper": "2/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "lower": "2/3",
+            "upper": "7/4",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "lower": "0",
+            "upper": "7/4",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "lower": "0",
+            "upper": "7/4",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, quick",
+            "best_between": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "lower": "0",
+            "upper": "2/3",
+            "best_at_lower": "quick",
+            "best_between": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "lower": "2/3",
+            "upper": "7/4",
+            "best_at_lower": "quick, review",
+            "best_between": "review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "lower": "7/4",
+            "upper": null,
+            "best_at_lower": "adversarial, review",
+            "best_between": "adversarial"
+          }
+        ],
+        "grade_omissions": [
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick, review"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "all",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, quick | quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-A",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-B",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick, review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-C",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "adversarial | adversarial, quick | contest"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-D",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "1",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial | adversarial, quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-E",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick, review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "combined",
+            "sample": "omit-F",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "all",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial, review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "adversarial, contest, quick, review | adversarial, contest, review | adversarial, quick, review | adversarial, review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-A",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "adversarial | adversarial, quick | contest"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial | adversarial, contest"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-B",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "1",
+            "recorded_best": "adversarial, review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "adversarial, contest, quick, review | adversarial, contest, review | adversarial, quick, review | adversarial, review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-C",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "1",
+            "recorded_best": "contest, quick, review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest | contest, quick | contest, quick, review | quick"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "adversarial | contest | quick"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial | adversarial, contest"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-D",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-E",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "3/2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "precise",
+            "sample": "omit-F",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "all",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, quick | quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "1",
+            "recorded_best": "contest, review",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "contest | contest, quick, review | contest, review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial, review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial, review | contest"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-A",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick, review",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "contest, quick, review | quick | quick, review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-B",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-C",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "1/4",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "1/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 3,
+            "possible_minima": "contest | quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial | adversarial, contest"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-D",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "1",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "3/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "adversarial | quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-E",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "1/4",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "1/2",
+            "recorded_best": "quick",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "quick"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "1",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 4,
+            "possible_minima": "contest, quick, review | contest, review | quick, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "3/2",
+            "recorded_best": "review",
+            "feasible_placements": 42,
+            "distinct_choices": 2,
+            "possible_minima": "contest, review | review"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "2",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          },
+          {
+            "wording": "vague",
+            "sample": "omit-F",
+            "wrong_weight": "5",
+            "recorded_best": "adversarial",
+            "feasible_placements": 42,
+            "distinct_choices": 1,
+            "possible_minima": "adversarial"
+          }
+        ]
+      },
+      "format_version": 1
+    },
+    {
+      "id": "repair-robustness",
+      "title": "Does one repair job account for the gain?",
+      "origin": "Archived rx_run_experiment, run_repair_job_pairs, rx_run_memory, repair_totals and trial_consistency.",
+      "scope": "Same 1,440 repair attempts as graded. Each job has 60 attempts per wording, matched on counts by method, model and effort. All includes unchanged and insufficient-information controls. Fix keeps only ten repair jobs. Differences are precise minus vague counts. Remaining ranges omit one job at a time and are not confidence intervals. Lesson deltas compare a prior lesson minus a blank brief supplement on 432 of those attempts. Any, all, mixed and zero to three count triplets. Mixed means one or two passes. Other means neither passed nor classified wrong.",
+      "evidence": "aggregate",
+      "tables": {
+        "leave_one_job_out": [
+          {
+            "jobs_included": "all",
+            "jobs": 12,
+            "attempts_per_arm": 720,
+            "precise_pass": 595,
+            "vague_pass": 312,
+            "precise_wrong": 69,
+            "vague_wrong": 318,
+            "precise_reported_usd": 39.32448601,
+            "vague_reported_usd": 38.90157163,
+            "jobs_precise_ahead": 11,
+            "jobs_vague_ahead": 1,
+            "jobs_tied": 0,
+            "pass_difference": 283,
+            "wrong_difference": -249,
+            "remaining_attempts_per_arm": 660,
+            "min_remaining_pass_difference": 226,
+            "max_remaining_pass_difference": 294,
+            "min_remaining_wrong_difference": -264,
+            "max_remaining_wrong_difference": -198
+          },
+          {
+            "jobs_included": "fix",
+            "jobs": 10,
+            "attempts_per_arm": 600,
+            "precise_pass": 476,
+            "vague_pass": 205,
+            "precise_wrong": 69,
+            "vague_wrong": 318,
+            "precise_reported_usd": 34.90685693,
+            "vague_reported_usd": 34.20350328,
+            "jobs_precise_ahead": 9,
+            "jobs_vague_ahead": 1,
+            "jobs_tied": 0,
+            "pass_difference": 271,
+            "wrong_difference": -249,
+            "remaining_attempts_per_arm": 540,
+            "min_remaining_pass_difference": 214,
+            "max_remaining_pass_difference": 282,
+            "min_remaining_wrong_difference": -264,
+            "max_remaining_wrong_difference": -198
+          }
+        ],
+        "lesson_deltas": [
+          {
+            "wording": "precise",
+            "attempts_per_arm": 108,
+            "cells_per_arm": 36,
+            "pass_delta": -1,
+            "wrong_delta": 2,
+            "other_delta": -1,
+            "any_pass_delta": -1,
+            "all_pass_delta": 1,
+            "any_wrong_delta": 0,
+            "all_wrong_delta": 2,
+            "mixed_delta": -2,
+            "zero_pass_delta": 1,
+            "one_pass_delta": 0,
+            "two_pass_delta": -2,
+            "three_pass_delta": 1
+          },
+          {
+            "wording": "vague",
+            "attempts_per_arm": 108,
+            "cells_per_arm": 36,
+            "pass_delta": 3,
+            "wrong_delta": -4,
+            "other_delta": 1,
+            "any_pass_delta": 0,
+            "all_pass_delta": 3,
+            "any_wrong_delta": -3,
+            "all_wrong_delta": -2,
+            "mixed_delta": -3,
+            "zero_pass_delta": 0,
+            "one_pass_delta": 0,
+            "two_pass_delta": -3,
+            "three_pass_delta": 3
+          }
+        ]
+      },
+      "format_version": 1
+    },
+    {
+      "id": "outcome-cost",
+      "title": "What was recorded when workers returned no answer?",
+      "origin": "Archived agent_outcome_cost, salvage_pickup_agent_outcomes and dec_waves.",
+      "scope": "The same 20,019 historical starts as receipts.returns and operations.wave_counts. Grouping by outcome and by wave gives two views. Each start contributes to both. Costs are archive estimates including records without a model label. A response does not establish quality. Tool flags count calls. A limit_observed value of 1 marks a wave with at least one usage limit. Started after a limit describes timing only. Wave sums exceed the outcome total by USD 0.0459. The archive uses different precision. The exact reason is uncertain.",
+      "evidence": "aggregate",
+      "tables": {
+        "agent_outcome_cost": [
+          {
+            "outcome": "answered",
+            "runs": 19456,
+            "tool_calls": 68079,
+            "missing_model": 0,
+            "estimates": 19456,
+            "estimated_usd": 3586.8341,
+            "tool_error_flags": 2404
+          },
+          {
+            "outcome": "api_error",
+            "runs": 60,
+            "tool_calls": 1107,
+            "missing_model": 32,
+            "estimates": 60,
+            "estimated_usd": 52.3964,
+            "tool_error_flags": 38
+          },
+          {
+            "outcome": "empty_answer",
+            "runs": 42,
+            "tool_calls": 104,
+            "missing_model": 0,
+            "estimates": 42,
+            "estimated_usd": 34.4375,
+            "tool_error_flags": 4
+          },
+          {
+            "outcome": "max_turns",
+            "runs": 286,
+            "tool_calls": 626,
+            "missing_model": 0,
+            "estimates": 286,
+            "estimated_usd": 87.5906,
+            "tool_error_flags": 78
+          },
+          {
+            "outcome": "no_answer",
+            "runs": 11,
+            "tool_calls": 0,
+            "missing_model": 11,
+            "estimates": 11,
+            "estimated_usd": 0.0,
+            "tool_error_flags": 0
+          },
+          {
+            "outcome": "usage_limit",
+            "runs": 164,
+            "tool_calls": 1243,
+            "missing_model": 118,
+            "estimates": 164,
+            "estimated_usd": 115.2155,
+            "tool_error_flags": 49
+          }
+        ],
+        "wave_cost": [
+          {
+            "limit_observed": 0,
+            "waves": 486,
+            "starts": 11367,
+            "failed": 287,
+            "limited": 0,
+            "started_after_first_limit": 0,
+            "cost_groups": 486,
+            "estimated_usd": 2659.84
+          },
+          {
+            "limit_observed": 1,
+            "waves": 19,
+            "starts": 8652,
+            "failed": 276,
+            "limited": 164,
+            "started_after_first_limit": 6175,
+            "cost_groups": 19,
+            "estimated_usd": 1216.68
+          }
+        ]
+      },
+      "format_version": 1
+    },
+    {
+      "id": "archive-coverage",
+      "title": "Which costs and outcomes overlap?",
+      "origin": "Archived run_receipt_groups, run_receipt_days, run_receipt_failures, run_historical_runs, run_workflow_groups, run_repair_breakdown, run_overlap and run_metrics.",
+      "scope": "Same receipts and workflow groups as receipts and workflows. Historical readers and doers overlap older one-shot and tool-worker records. Both probe counts refer to their own collections. Possible matches are unconfirmed. Import repeats refer to keys, not proven duplicate work. The tool worker writer treated missing is_error as false. A status does not establish correctness. File dates may reflect copies. The old skill result count concerns any skill, with availability unknown. Reported workflow costs include linked stages. Repair and recheck coverage is partial and those costs are already in one-shot receipts. Failed runs are subsets. Never add amounts across these views.",
+      "evidence": "aggregate",
+      "tables": {
+        "receipt_coverage": [
+          {
+            "population": "older",
+            "kind": "doer",
+            "rows": 2439,
+            "known_status": 0,
+            "failures": null,
+            "cost_rows": 2326,
+            "reported_usd": 2353.881785,
+            "timed_rows": 2439,
+            "denied_runs": null,
+            "denial_records": null,
+            "active_file_dates": null
+          },
+          {
+            "population": "older",
+            "kind": "oneshot",
+            "rows": 4605,
+            "known_status": 0,
+            "failures": null,
+            "cost_rows": 4604,
+            "reported_usd": 244.272829,
+            "timed_rows": 4605,
+            "denied_runs": null,
+            "denial_records": null,
+            "active_file_dates": null
+          },
+          {
+            "population": "receipt",
+            "kind": "doer",
+            "rows": 8472,
+            "known_status": 8472,
+            "failures": 12,
+            "cost_rows": 8472,
+            "reported_usd": 2263.45142508,
+            "timed_rows": 7992,
+            "denied_runs": 273,
+            "denial_records": 584,
+            "active_file_dates": 12
+          },
+          {
+            "population": "receipt",
+            "kind": "oneshot",
+            "rows": 39082,
+            "known_status": 39082,
+            "failures": 170,
+            "cost_rows": 39081,
+            "reported_usd": 7175.23498854,
+            "timed_rows": 39082,
+            "denied_runs": 0,
+            "denial_records": 0,
+            "active_file_dates": 14
+          },
+          {
+            "population": "receipt",
+            "kind": "probe",
+            "rows": 6253,
+            "known_status": 6253,
+            "failures": 12,
+            "cost_rows": 6253,
+            "reported_usd": 30.1944903,
+            "timed_rows": 0,
+            "denied_runs": 0,
+            "denial_records": 0,
+            "active_file_dates": 2
+          }
+        ],
+        "failed_receipt_cost": [
+          {
+            "kind": "doer",
+            "flagged": 12,
+            "cost_rows": 12,
+            "reported_usd": 6.5211016
+          },
+          {
+            "kind": "oneshot",
+            "flagged": 170,
+            "cost_rows": 170,
+            "reported_usd": 84.91886687
+          },
+          {
+            "kind": "probe",
+            "flagged": 12,
+            "cost_rows": 12,
+            "reported_usd": 0.3780196
+          }
+        ],
+        "earlier_history": [
+          {
+            "kind": "doer",
+            "rows": 2444,
+            "with_any_tools": 2376,
+            "matched_calls": 51348,
+            "errors": 2024,
+            "runs_with_errors": 842,
+            "end_turn": 2282,
+            "median_run_seconds": 62.45,
+            "p95_run_seconds": 1673.3,
+            "reported_cost_rows": 2331,
+            "reported_usd": 2394.346021,
+            "active_turns": 38251
+          },
+          {
+            "kind": "probe",
+            "rows": 2330,
+            "with_any_tools": 1,
+            "matched_calls": 1,
+            "errors": 0,
+            "runs_with_errors": 0,
+            "end_turn": 2220,
+            "median_run_seconds": 6.8,
+            "p95_run_seconds": 19.9,
+            "reported_cost_rows": 2239,
+            "reported_usd": 18.795867,
+            "active_turns": 2221
+          },
+          {
+            "kind": "reader",
+            "rows": 4605,
+            "with_any_tools": 0,
+            "matched_calls": 0,
+            "errors": 0,
+            "runs_with_errors": 0,
+            "end_turn": 4603,
+            "median_run_seconds": 8.9,
+            "p95_run_seconds": 59.1,
+            "reported_cost_rows": 4604,
+            "reported_usd": 244.272829,
+            "active_turns": 4605
+          }
+        ],
+        "workflow_cost": [
+          {
+            "recipe": "brief",
+            "repair_stage": 0,
+            "flows": 101,
+            "first_check_recorded": 0,
+            "first_check_failed": 0,
+            "first_review_objected": 0,
+            "fix_verdict": 0,
+            "stopped": 0,
+            "already_passes": 0,
+            "other_verdict": 101,
+            "reported_flow_usd": 1.8001776
+          },
+          {
+            "recipe": "check",
+            "repair_stage": 0,
+            "flows": 257,
+            "first_check_recorded": 0,
+            "first_check_failed": 0,
+            "first_review_objected": 0,
+            "fix_verdict": 0,
+            "stopped": 0,
+            "already_passes": 0,
+            "other_verdict": 257,
+            "reported_flow_usd": 24.02922
+          },
+          {
+            "recipe": "gated",
+            "repair_stage": 0,
+            "flows": 619,
+            "first_check_recorded": 562,
+            "first_check_failed": 124,
+            "first_review_objected": 0,
+            "fix_verdict": 508,
+            "stopped": 54,
+            "already_passes": 53,
+            "other_verdict": 4,
+            "reported_flow_usd": 10.82333908
+          },
+          {
+            "recipe": "quick",
+            "repair_stage": 0,
+            "flows": 2113,
+            "first_check_recorded": 2054,
+            "first_check_failed": 115,
+            "first_review_objected": 0,
+            "fix_verdict": 1935,
+            "stopped": 176,
+            "already_passes": 0,
+            "other_verdict": 2,
+            "reported_flow_usd": 503.9276262
+          },
+          {
+            "recipe": "review",
+            "repair_stage": 0,
+            "flows": 778,
+            "first_check_recorded": 726,
+            "first_check_failed": 0,
+            "first_review_objected": 0,
+            "fix_verdict": 723,
+            "stopped": 55,
+            "already_passes": 0,
+            "other_verdict": 0,
+            "reported_flow_usd": 394.3404895
+          },
+          {
+            "recipe": "review",
+            "repair_stage": 1,
+            "flows": 49,
+            "first_check_recorded": 49,
+            "first_check_failed": 29,
+            "first_review_objected": 21,
+            "fix_verdict": 42,
+            "stopped": 7,
+            "already_passes": 0,
+            "other_verdict": 0,
+            "reported_flow_usd": 47.1235648
+          }
+        ],
+        "stage_links": [
+          {
+            "flows": 3917,
+            "flows_with_stage_receipts": 3864,
+            "already_passing_without_stage": 53,
+            "linked_stage_receipts": 10923,
+            "unmatched_stage_receipts": 9,
+            "unmatched_parents": 3,
+            "review_flows": 827,
+            "with_repair_stage": 49,
+            "repair_receipts_covered": 48,
+            "recheck_receipts_covered": 43,
+            "repair_and_recheck_reported_usd": 27.34988
+          }
+        ],
+        "overlap": [
+          {
+            "earlier_rows_also_in_history": 7044,
+            "excluded_possible_receipt_matches": 5,
+            "import_repeated_keys": 10372,
+            "graded_attempts_without_common_receipt_key": 2376,
+            "memory_comparison_in_repair": 432,
+            "shared_guidance_repair_jobs": 12,
+            "recipe_jobs_also_in_repair": 6,
+            "selection_attempts_already_counted": 200
+          }
+        ],
+        "concentration": [
+          {
+            "oneshot_failed": 170,
+            "budget_flags": 117,
+            "flags_in_one_project_and_file_date": 64,
+            "earlier_doer_rows": 2444,
+            "doers_with_skill_result": 320,
+            "skill_calls_in_these_runs": 444,
+            "earlier_doer_tool_errors": 2024,
+            "errors_in_top_25_runs": 387
+          }
+        ]
+      },
+      "format_version": 1
+    },
+    {
+      "id": "skill-sample",
+      "title": "How often could reviewers confirm the expected skill use?",
+      "origin": "Archived run_judgement_frame, run_judged_skills and grouped dec_learn_bare_run.",
+      "scope": "Earlier plugin names only. These small historical samples overlap operations.skill_usage. Traceable means a review record could be checked. The archive classified ten loads per plugin as matched, mismatched or unclear. Rechecks are included in those ten. No task grade or representative rate. The separate worker totals extend receipts.cache for eight of nine workers with matched usage. API duration is within total duration. Both are summed across workers. No cache savings control.",
+      "evidence": "aggregate",
+      "tables": {
+        "judged_loads": [
+          {
+            "plugin": "bare-agents",
+            "all_loads": 78,
+            "no_transcript": 8,
+            "traceable": 70,
+            "sampled": 10,
+            "matched": 10,
+            "mismatch": 0,
+            "unclear": 0,
+            "rechecked": 0
+          },
+          {
+            "plugin": "prefetch",
+            "all_loads": 49,
+            "no_transcript": 9,
+            "traceable": 40,
+            "sampled": 10,
+            "matched": 4,
+            "mismatch": 2,
+            "unclear": 4,
+            "rechecked": 3
+          }
+        ],
+        "matched_worker_cost": [
+          {
+            "matched_workers": 8,
+            "successful_status": 8,
+            "turns": 797,
+            "calls": 626,
+            "reported_usd": 56.6230876,
+            "cost_rows": 8,
+            "duration_ms": 9020686,
+            "timed_rows": 8,
+            "api_duration_ms": 7952613,
+            "api_timed_rows": 8
+          }
+        ]
+      },
+      "format_version": 1
     }
-  ]
+  ],
+  "study_count": 35,
+  "table_count": 139,
+  "row_count": 1158
 }

@@ -6,7 +6,7 @@ I use these two Claude Code plugins to give several workers the same code to rev
 
 [Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
 
-| [Prefetch](plugins/prefetch/README.md) · 1.15.0 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.9 |
+| [Prefetch](plugins/prefetch/README.md) · 1.15.1 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.10 |
 |---|---|
 | Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
 | [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |
@@ -42,13 +42,13 @@ The US$3.70 estimate includes every planned worker and probe. [Check the limits 
 
 Eight faulty patches passed a basic test. Three models reviewed each patch three times. Of the 72 replies, 68 rejected the faulty patch and four were invalid. The same reviewers accepted the eight correct patches in all 72 assessments. [Run the paired examples locally](plugins/bare-agents/benchmarks/README.md#check-it-yourself).
 
-In another test, Codex Luna readers had to trace a sound through a game engine. One reader explained why the mixer might receive silence and cited a real callback. That callback belonged to a different playback path.
+In a separate Python retrieval experiment, readers traced a sound through a game engine. One reader explained why the mixer might receive silence and cited a real callback. That callback belonged to a different playback path.
 
 ![Warm readers saved time on three tasks, with lower total scores from both reviewers. The separate index build cost 382 seconds.](docs/assets/reader-results.svg)
 
 Six readers tackled three tasks on 100 MB of code. For each task, one reader used a shared Prefetch index and one built a fresh index. The times added up to 126.6 seconds with the shared index and 179.3 seconds with fresh indexes. The playback task accounted for 35.6 of the 52.7 seconds saved.
 
-The shared index took 382.4 seconds to build and 2.8 seconds to open. With setup included, the fresh readers finished first. Both blind reviewers also scored their answers higher overall. Each pair ran once, outside the Bare Agents launcher. [Full timings and grades](docs/evidence.md)
+The shared index took 382.4 seconds to build and 2.8 seconds to open. With setup included, the fresh readers finished first. Both blind reviewers also scored their answers higher overall. Each pair ran once. This was a Python retrieval study outside Claude Code. The Bare Agents launcher and plugin installation were outside its scope. [Full timings and grades](docs/evidence.md)
 
 | Study | Result |
 |---|---|
@@ -66,6 +66,8 @@ Add the marketplace once. Use the install line for either plugin or both.
 /plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
+Check the two [Claude Code commands](docs/architecture.md#how-claude-code-finds-the-skills) after installation. Each command starts with the plugin name, followed by the skill name.
+
 If you [installed an earlier version](docs/architecture.md#using-an-existing-installation), check which copy is active. Keep your indexes and job folders private. A packet can contain source code. Check what each worker will receive and which commands it can run.
 
 ## Contributing
@@ -75,7 +77,7 @@ I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-ev
 | Guides | Project files |
 |---|---|
 | [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 18 tools. |
-| [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 69 tables across 17 study groups. Several tables describe the same runs. |
+| [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 139 tables across 35 study groups. Several tables describe the same runs. |
 | [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
 
 [Datasets Frontier](https://github.com/Achillesfeel) · [Source history](docs/architecture.md#source-history) · [Research plan](docs/roadmap.md) · [MIT licence](LICENSE)

@@ -1,22 +1,18 @@
 # Agent Workflows
 
-This repository maintains two independently usable Claude Code skills. Prefetch gathers evidence and keeps a searchable working set available. Bare Agents distributes bounded jobs. The coordinator scopes the search, reads actual returns and integrates accepted work.
+This checkout maintains two Claude Code plugins. A project using an installed plugin gets that plugin's files. Keep instructions needed at runtime in its own SKILL.md and references.
 
-## Find the relevant material
+## Choose the file that owns the behaviour
 
-- Start with [catalog.json](catalog.json) for paths, commands, effects and dependencies. Read the affected `SKILL.md` and the relevant guide. Load further references as needed.
-- [Prefetch](plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md) owns retrieval, packets, indexes and the live bridge.
-- [Bare Agents](plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md) owns workers, chains, plans, checks and returned proposals.
-- [Architecture](docs/architecture.md) explains the handoff. [Results](docs/evidence.md) distinguish measured findings from [open experiments](docs/roadmap.md).
+- [Marketplace](.claude-plugin/marketplace.json) points to the two plugin roots. Each has its own `.claude-plugin/plugin.json`, `skills/` directory, tests and changelog.
+- [Prefetch](plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md) owns search, packets, live indexes and citation checks. Use a direct read for a known line. Recheck changed evidence on disk.
+- [Bare Agents](plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md) owns worker budgets, review chains, proposal checks and returned patches. For a checked job supply the full path to Prefetch's `job_packet.py`. The optional `context` file and the editable files do different jobs.
+- [The catalogue](catalog.json) maps tools to guides, inputs, effects and tests. Consult the relevant entry when needed. [The evidence guide](docs/evidence.md) explains what was measured. [Open experiments](docs/roadmap.md) are proposals.
 
-## Work on a change
+## Check a change
 
-Keep the requested outcome, baseline, editable scope and success check together. For a short question, a direct read may suffice. If a packet misses a relevant dependency, inspect the source. Check file freshness before trusting an earlier result. Preserve working cases and other contributors' changes.
+Record the user’s goal, baseline, files within scope and what must keep working. Check both ends of a shared change. Resolve skill resources from the actual skill directory, including when testing a plugin in isolation. Keep the plugin manifests, root marketplace and catalogue versions in step.
 
-For shared changes, check the producer and its consumer. Distinguish an implemented command, a passing fixture, an installed plugin and a benefit measured in use. Keep contradictory observations visible. A research idea does not start a run.
+Run the [offline checks](CONTRIBUTING.md#offline-checks) first. Review the data, tools, models, checks and total budget before a live job. A paid run, applying a patch, installing a plugin, publishing changes and removing files each need the relevant authority.
 
-Use the [offline checks](CONTRIBUTING.md#offline-checks) first. A plan estimates exposure. Get explicit agreement on data, model calls, tools and spend before executing a paid job. Review the check before it runs. Applying edits, installing, publishing and removing material are separate decisions.
-
-## Hand back the outcome
-
-Return the actual changes, tested revision, checks, skips, limitations and next decision. Keep detailed evidence available without copying it into every worker context. When behaviour changes, update the guide, catalogue and checks together. Keep private job folders, caches and transcripts outside this repository.
+Keep raw output, indexes and private records outside the checkout. Return the revision, diff, tests, skips and unresolved decisions. Keep a lane available for the agreed working period. Update the affected guide and test when an interface changes.

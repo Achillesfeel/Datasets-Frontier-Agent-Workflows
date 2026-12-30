@@ -4,6 +4,25 @@ Prefetch prepares and locates evidence. Bare Agents distributes bounded assignme
 
 This work grew out of staging shell commands before an agent needed their results. The early Claude Boost and Codex Boost experiments explored the cost of starting tools and repeating reads. The two current plugins separate the speed problem from the parallel work problem. They work independently and share a file-based handoff. The early chronology comes from the maintainer's recollection. The Git history below starts at the recoverable public sources.
 
+## How Claude Code finds the skills
+
+The [marketplace](../.claude-plugin/marketplace.json) selects a plugin directory. Claude reads its `.claude-plugin/plugin.json` and discovers the skill in `skills/<name>/SKILL.md`. The plugin name and skill name happen to be the same here. Use the whole command, including the colon.
+
+| Installed Claude Code command | Skill entry in this checkout |
+|---|---|
+| `/datasets-frontier-prefetch:datasets-frontier-prefetch` | [Prefetch SKILL.md](../plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md) |
+| `/datasets-frontier-bare-agents:datasets-frontier-bare-agents` | [Bare Agents SKILL.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md) |
+
+**Working in the repo.** The root [CLAUDE.md](../CLAUDE.md) guides contributors. The [catalogue](../catalog.json) supplies lookup metadata. Claude Code discovers these plugins through the marketplace or a local `--plugin-dir`, independent of the catalogue.
+
+**Using an installed skill.** Claude Code expands `${CLAUDE_SKILL_DIR}` in the active skill. It refers to that skill's folder, including bundled scripts and guides. It is not a terminal variable you can assume is set. In a shell, substitute the actual directory. Plugin installations are copied separately. The repository root, other plugins and the root project memory are outside that copy.
+
+**Using both.** Resolve Prefetch's `scripts/job_packet.py` before handing the job to Bare Agents. Put its absolute path in `prefetch`. A context packet supplies additional evidence. Set the job's `editable` list to limit proposed changes. If omitted, every path in `files` is editable. Extra context alone adds no editable files. The [example builder](../plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md) has limited automatic discovery. Use an explicit `--prefetch` for separate locations. The workflow itself requires the path.
+
+**Using a worker.** A copied skill and an installed plugin have different scopes. A one-shot reader uses the supplied packet without skills. For a tool worker, inspect the [skill selection side effects](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md), use an authorised working folder and allow for discovery costs.
+
+See Anthropic's [skill path rules](https://code.claude.com/docs/en/skills), [plugin reference](https://code.claude.com/docs/en/plugins-reference) and [marketplace update rules](https://code.claude.com/docs/en/plugins/host-marketplace#keep-users-up-to-date). After an upgrade, check the active version before relying on a fix.
+
 ## What you can run today
 
 | Need | Where to start | What comes back |

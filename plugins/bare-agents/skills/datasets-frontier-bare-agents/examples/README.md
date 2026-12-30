@@ -1,14 +1,19 @@
 # Two small jobs to try
 
-Start at the root of the [Agent Workflows checkout](../../../README.md#try-the-free-plan).
-It contains both `plugins/bare-agents` and [Prefetch](../../../../prefetch/README.md).
-The examples create job folders beside the checkout. Use a directory where
-you can create these folders.
+Run the checkout commands below from the root of [Agent Workflows](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents#try-the-free-plan).
+It contains both `plugins/bare-agents` and [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch).
+The examples create job folders beside the checkout.
 Use Python 3.10 or newer. If the `python` command is not found, type
 `python3` in its place in every command on this page. Both examples use
 fictional inputs and the Python standard library.
 
 ## Prepare and plan for free
+
+For an installed plugin or a copied skill, start in [the skill folder](../SKILL.md#find-the-scripts).
+Drop the `plugins/bare-agents/skills/datasets-frontier-bare-agents/` prefix from
+the script paths below and use a fresh, absolute job path outside the installation
+in both commands. If needed, pass `--prefetch "FULL_PATH_TO/job_packet.py"` to
+`prepare.py`. Use the file in a trusted Prefetch skill's `scripts` folder.
 
 ### Choose a public notice
 
@@ -45,12 +50,12 @@ local paths.
 `prepare.py` looks for Prefetch's `job_packet.py` in this order.
 
 1. An explicit `--prefetch PATH/TO/job_packet.py` overrides discovery. If that file is missing, preparation stops.
-2. In a versioned installation, `datasets-frontier-bare-agents/2.8.9` looks for
-   `datasets-frontier-prefetch/1.15.0` under the same marketplace folder.
-   The earlier pair of Bare Agents `2.8.7` and Prefetch `1.13.2` is also recognised.
-3. For a source checkout, it looks beside the Bare Agents folder for
-   `Datasets-Frontier-Prefetch`, `datasets-frontier-prefetch` or `prefetch`, in that order.
-   The combined checkout uses `plugins/prefetch`.
+2. An installed `datasets-frontier-bare-agents/2.8.10` looks for
+   `datasets-frontier-prefetch/1.15.1` under the same marketplace folder.
+   Earlier pairs still work (2.8.9 with 1.15.0 and 2.8.7 with 1.13.2).
+3. In a combined checkout, `plugins/bare-agents` prefers `plugins/prefetch`.
+   Other layouts keep the original sibling search order of `Datasets-Frontier-Prefetch`,
+   `datasets-frontier-prefetch`, then `prefetch`.
 
 If none holds the script, the command exits 2 and asks for `--prefetch`.
 Use the explicit path for any other layout or version pair.
@@ -155,7 +160,6 @@ To keep the finished stages of a stopped run, change `output` in `JOB.json`
 to a new folder instead, then add `--reuse` with the earlier `result/` path to
 both `plan` and `run`. Stages whose inputs are unchanged are not paid again. See
 [Resume after a stop](../references/workflows.md#resume-after-a-stop).
-Apply a change without asking when the user asked for it to be made, the check
-passes and it can be undone. Otherwise ask first, and always ask when it deletes a
-file or touches client or private data. Get separate permission before sending a notice or posting
-anything.
+Review the selected patch and verify the check and recovery path before applying
+an authorised change. Confirm specific permission for deletion or changes to
+client or private data. Sending a notice or posting it needs separate approval.

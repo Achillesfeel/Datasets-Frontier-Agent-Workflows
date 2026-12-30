@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.1
+
+- Resolve script and guide paths from the Claude Code skill directory. Document the installed command and the file a checked workflow needs.
+- Separate single-answer checks from grouped retries. Clarify lane ownership and duplicate file selection. The retrieval algorithms are unchanged.
+
 ## 1.15.0
 
 The checks found after 1.14.0 (merged 28 Dec 2026, reviewed for dangerous absolutes on 29 Dec: none found; each change narrows what the scripts may do).

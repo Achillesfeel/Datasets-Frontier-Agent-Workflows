@@ -11,10 +11,15 @@ Yes. This benchmark tests whether a reviewer catches a faulty proposal that pass
 
 ## Check it yourself
 
-Change into `benchmarks/` first. Both commands run offline with Python 3.10 or later.
+From the Agent Workflows repository root, run both commands offline with Python 3.10 or later.
 
-- `python -I -B score.py` recounts the totals from the [recorded outcomes](review-counts.json). Expect two rows, `review` and `challenge`.
-- `python -I -B verify.py` runs all 24 small programs. Expect `8 pairs checked`. Each task's three programs must agree on the smoke input, the simple case reviewers saw. On the witness, a hidden input, only the faulty one may differ.
+```sh
+python -I -B plugins/bare-agents/benchmarks/score.py
+python -I -B plugins/bare-agents/benchmarks/verify.py
+```
+
+- `score.py` recounts the totals from the [recorded outcomes](review-counts.json). Expect two rows, `review` and `challenge`.
+- `verify.py` runs all 24 small programs. Expect `8 pairs checked`. Each task's three programs must agree on the smoke input, the simple case reviewers saw. On the witness, a hidden input, only the faulty one may differ.
 
 Neither command calls a model.
 

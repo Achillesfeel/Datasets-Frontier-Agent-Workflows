@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.10
+
+- Example preparation recognises Prefetch 1.15.1 alongside Bare Agents 2.8.10. In a combined checkout it prefers the bundled Prefetch. Explicit paths and earlier pairs still work.
+- The guides cover Claude Code invocation, copied skills, paid drafting and the extra allowance for skill discovery. They explain which worker files the launcher can replace.
+- The patch summary now repeats the skill's instruction to ask before deleting a file.
+- Chain help shows live confirmation at the reader stage. The benchmark guide gives commands from the repository root.
+
 ## 2.8.9
 
 - A workflow check that can't be resumed frees its build name, so the next run can use it.

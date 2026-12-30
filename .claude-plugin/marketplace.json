@@ -11,13 +11,13 @@
       "name": "datasets-frontier-prefetch",
       "source": "./plugins/prefetch",
       "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
-      "version": "1.15.0"
+      "version": "1.15.1"
     },
     {
       "name": "datasets-frontier-bare-agents",
       "source": "./plugins/bare-agents",
       "description": "Give independent Claude Code workers a task and a packet of evidence. Plan costs, compare proposals, run local checks and review the selected patch.",
-      "version": "2.8.9"
+      "version": "2.8.10"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # One dataset for both skills
 
-[results.json](results.json) holds **17 study groups, 69 tables and 761 rows**. A row can describe a single verdict, a group of runs or a whole experiment. The row count is a catalogue size. The underlying populations overlap.
+[results.json](results.json) holds **35 study groups, 139 tables and 1,158 rows**. A row can describe a single verdict, a group of runs or a whole experiment. The row count is a catalogue size. The underlying populations overlap. There are 309 recount rows, 630 aggregate rows and 219 historical or reported rows. For the original code or guide at a cited line, use that study’s `line_reference_revision` when present. A full `commit:path` in the origin takes precedence.
 
 [Interpret the findings](../docs/evidence.md) · [Discover the tools](../catalog.json) · [Contribute](../CONTRIBUTING.md)
 
@@ -19,7 +19,25 @@ for method in ("fresh", "warm"):
     print(method, round(sum(r["wall_s"] for r in rows), 3))
 ```
 
-A client can start at `catalog.json`, choose a skill by `name` and follow `navigation.benchmarks`. Look up a research question by its `id`. Its `studies` array contains IDs in this dataset. All file paths are relative to the repository root.
+Open [catalog.json](../catalog.json) at the repository root. Its top-level `navigation.benchmarks` points to the combined data. Each `skills[i].benchmarks` points to that plugin's guide. For a research question, match its `research[i].studies` IDs to `studies[].id` in this dataset. Resolve catalogue paths from the repository root.
+
+### Find a table from the command line
+
+Run these from the combined root. The first command lists the tables and sizes. The second returns one table as JSON with its scope and source.
+
+```sh
+python -I -B benchmarks/check.py --list
+python -I -B benchmarks/check.py --table graded.paired_jobs
+```
+
+To check the evidence locally, run the following. The last two commands recount saved verdicts and check the synthetic fixture programs. They do not recreate the historical model responses.
+
+```sh
+python -I -B benchmarks/check.py
+python -I -B benchmarks/chart.py
+python -I -B plugins/bare-agents/benchmarks/score.py
+python -I -B plugins/bare-agents/benchmarks/verify.py
+```
 
 ## Format version 1
 
@@ -33,7 +51,7 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 |---|---|
 | `reader-trial` | Setup, seven timed answers, commands, source reads, four live searches and two blind reviews. Filter out `pilot` for the three pairs. |
 | `partial-index` | An interrupted build on a larger sample. It produced no paired reader trial. |
-| `paging` | Three Codex CLI configurations on an identical prompt, with token receipts and a common checker. |
+| `paging` | External prompt comparison only. Three CLI configurations, token receipts and a common checker. No Claude plugin was installed or launched for this comparison. |
 | `graded` | Behavioural checks by method, wording and goal. Also includes paired tasks, lesson subsets, repeatability and two scoring rules. |
 | `workflows` | Recipe verdicts, repairs, selection and selection subsets. The last two are separate controls for skill use. |
 | `receipts` | Completion statuses, failure reasons, historical answers and the eight-worker cache sample. |
@@ -48,6 +66,50 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 | `study` | Brief correction, check drafting, one-shot model comparisons and the shipped-command follow-up. |
 | `casework` | Individual observations including the 20,000-input repair check. |
 | `planning` | Two prototype microbenchmarks for planning and output names. |
+
+### Additional historical measurements and analyses
+
+| Study ID | What to look for |
+|---|---|
+| `packet-fill` | Whether the remaining space in a packet could fit another useful line. A different 24-question set. |
+| `packet-checks` | Three readers’ citation matches and medians for the 48-commit replay. |
+| `prefetch-costs` | Deduplication before a read, embedding reuse, repeated hashing and refresh cost. |
+| `prefetch-timings` | Historical before-and-after timings for individual operations. |
+| `prefetch-hardware` | GPU memory, model reload cost, larger batches and a stall. |
+| `brief-signals` | Missing guess marks, partial corrections and checker failures. |
+| `worker-choices` | A comparison with and without a skill, extra file tools and review after a pass. |
+| `worker-costs` | Prompt cache list prices, budget failures and packet sizing. |
+| `worker-width` | Concurrency and shell delays on one laptop. |
+| `wave-losses` | Delay before start, repeated tests, merge collisions and copied histories. |
+| `launcher-history` | Model substitutions counted as successful and conflicting older timing samples. |
+| `earlier-jobs` | Early versions compared on the same jobs. |
+| `release-checks` | Historical fixes and test inventories. The Windows run is pinned to a commit and plugin trees. |
+| `recipe-tradeoffs` | Costs and changes in preference as a wrong patch becomes more expensive than a stop. |
+| `repair-robustness` | How the advantage of a precise brief changes when one job is omitted. |
+| `outcome-cost` | Estimates for the same starts grouped two ways. The totals differ by US$0.0459. |
+| `archive-coverage` | Which receipts can be matched and which records overlap. |
+| `skill-sample` | Small historical checks of skill use and matched token coverage. |
+
+**Picking the right comparison.** In `recipe-tradeoffs.review_cost` use `sample=all` and `wording=combined` to recover the four main rows. Each omission label leaves one anonymous job out. `trade_boundaries` records a change of winner as an exact ratio of wrong-answer cost to stop cost. A missing upper limit means the interval is unbounded. `grade_omissions` enumerates 42 possible placements of two changed verdicts per scenario. Those possibilities have no assigned probabilities.
+
+### Which rows can I add?
+
+| Question | Use this selection | Unit |
+|---|---|---|
+| Did the request matter? | `graded.paired_jobs`, one row per job | 12 jobs, each with 60 matched attempts per wording |
+| How many repairs passed? | `graded.repeatability`, `study=repair`, `method=all`, `wording=both` | 1,440 attempts, 480 sets of three |
+| How many recipe attempts passed? | Same filter with `study=recipe` | 144 attempts, 48 sets of three |
+| What did a different scoring rule change? | `graded.scoring_sensitivity`, compare `recorded` and `behaviour` for the same method | Two judgements of the same 36 attempts per method |
+| Did every worker answer? | `receipts.returns` grouped by outcome | 20,019 starts, including 563 non-answers |
+| What did a reader have to load? | `reader-trial.readers` grouped by `method`, exclude `pilot` | Three paired tasks. Sum readers within a method. |
+
+Adding all repeatability rows counts each attempt four times. The totals appear again by wording and by method. The 60 attempts per wording on each repair job include multiple configurations and three repeats. Ten tasks required a repair, one needed no change and one had insufficient information. Some archive labels such as `editor-edit0`, `find24-base`, `read-open-method` and `memory-r2-0` identify experimental conditions. Their exact launch instructions were not recoverable from the aggregate table. They are not plugin commands.
+
+### Two easy mistakes
+
+The `outcome-cost` estimate count covers 20,019 starts. Only 107 records carry the separate `cost_estimate_flags` indicator in `operations.returns_by_day`. The flag is an archive classification. It does not count how many starts have cost estimates. The 78 Bare Agents loads and 49 Prefetch loads in `skill-sample` are the review sampling frame. The broader operational counts for those names are 94 and 55. Both samples can contain the same events.
+
+The task counts, usage figures and receipt costs answer different questions. The 2,376 graded attempts have no common key to join them reliably to the execution receipts. A lower cost per correct answer in a six-job comparison does not give a price for the next job.
 
 ### Counting rules
 

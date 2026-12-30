@@ -7,32 +7,38 @@
 
 **Give Claude a bounded job. Get a proposal you can test and undo.**
 
-For people who use Claude Code to change code. You write a job file. Claude proposes a fix on a copy of your files, and your own check decides what passes. When a fix is selected you get a patch file. Your own files are not changed.
+Write a job file and a check for the behaviour you want. In a checked workflow, Claude proposes a fix on a copy. The workflow tests it and saves the selected patch for review. It leaves applying the patch to you.
 
-The `plan` command prints a cost ceiling and makes no paid calls. The ceiling is a planning limit: the actual bill can differ.
+The `plan` command prints the maximum planned spend without calling a model. Actual charges can differ.
 
-[Install](#install-in-claude-code) · [Try the free plan](#try-the-free-plan) · [Choose a workflow](#choose-a-workflow) · [Did a second opinion help?](#did-a-second-opinion-help) · [Get Prefetch](../prefetch/README.md)
+[Install](#install-in-claude-code) · [Try the free plan](#try-the-free-plan) · [Choose a workflow](#choose-a-workflow) · [Did a second opinion help?](#did-a-second-opinion-help) · [Get Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch)
 
 ## Install in Claude Code
 
-Add the shared marketplace once, then install Bare Agents. A one-shot reader can use a packet you provide.
+Add the shared marketplace once, then install Bare Agents. If you already use either plugin, check its source before switching. Keep one enabled copy of each. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin.
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
 /plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
-Checked patch workflows also need Prefetch’s `job_packet.py`. If you need Prefetch, install it from the same marketplace.
+A one-shot reader can use a packet you provide. Checked patch workflows also need Prefetch’s `job_packet.py`. You can install Prefetch from the same marketplace.
 
 ```text
 /plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
 ```
 
-If you already use either plugin, check its source before switching. Keep one enabled copy of each plugin. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin. The commands and job format are unchanged.
+To try the installed skill in Claude Code, enter this request.
+
+```text
+/datasets-frontier-bare-agents:datasets-frontier-bare-agents Plan a review of one packet. Show the inputs and cost. Do not launch workers.
+```
+
+The [skill guide](skills/datasets-frontier-bare-agents/SKILL.md#find-the-scripts) explains how to locate the scripts in an installation or a copied skill. Invoking the skill alone gives no permission to spend, send data or change files.
 
 ## Try the free plan
 
-The example runs from a clone and needs no plugin. It has two real faults: a list skips its first rows and drops its final partial page. Two writers repair it independently, and each passing proposal is challenged with a boundary case.
+This example needs only the checkout. A list skips its first rows and drops its final partial page. The plan allows for two independent writers and a challenge to each passing proposal. These commands stop at the plan.
 
 With Python 3.10 or later and Git, start in an empty directory. Type `python3` if `python` is not found.
 
@@ -62,7 +68,7 @@ Pick the smallest shape that fits the job.
 | `quick` | One clear change | A single writer and a local check |
 | `build-review` | A small change that should not rest on one opinion | One builder, a local check and one independent reviewer |
 | `read-write` | A small change that needs reading up first | One reader briefs one writer, then a local check |
-| `gated` | A job with a strong check | The cheapest model first, and a stronger one only when the check fails |
+| `gated` | A job with a strong check | Try models in the order you specify and stop at the first passing proposal |
 | `review` | Changes across several files | A reader, writer, build and independent review |
 | `adversarial` | Fixes where you want a failing input you can replay | Ask for a counterexample and replay it when a trusted checker is supplied |
 | `contest` | More than one fix could be right | Compare two to ten writers and judge distinct passing proposals blind |
@@ -85,7 +91,7 @@ Yes. Eight faulty fixes all passed a quick check. In 72 Claude reviews of those 
 - [Chains](skills/datasets-frontier-bare-agents/references/chains.md) pass checked findings between models.
 - [Synthesis checks](skills/datasets-frontier-bare-agents/references/synthesis.md) compare claims with evidence rows.
 
-Running a job needs Claude Code, an authorised account and a spending limit. Use only checkers you trust: a working copy does not keep generated code away from your secrets, files or network. Review a patch before it is applied.
+Before running a job, confirm approval covers the account, data, tools and spend. Use trusted checkers and fresh, isolated worker folders. Tools can reach beyond a working copy. With `--skill`, the launcher replaces same-name skill copies and can change local project settings. [Allow for discovery](skills/datasets-frontier-bare-agents/references/skilled-agents.md#get-approval) in addition to the printed estimate. Review a patch before applying it within the agreed scope.
 
 ## Run the tests
 
@@ -99,4 +105,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**2.8.9** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**2.8.10** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

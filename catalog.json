@@ -13,7 +13,11 @@
     "demo": "demo.py",
     "marketplace": ".claude-plugin/marketplace.json",
     "license": "LICENSE",
-    "check": "benchmarks/check.py"
+    "check": "benchmarks/check.py",
+    "dataset_guide": "benchmarks/README.md",
+    "chart": "docs/assets/reader-results.svg",
+    "score": "plugins/bare-agents/benchmarks/score.py",
+    "fixtures": "plugins/bare-agents/benchmarks/verify.py"
   },
   "demo": {
     "path": "demo.py",
@@ -48,7 +52,20 @@
       "paid_on_execution": "Has a free planning mode. Execution can call paid models.",
       "paid": "No free planning mode. Launching workers can incur charges."
     },
-    "authority": "Listing a tool grants no permission to send data, launch workers, spend or edit. Check model, scope, permitted tools and the total budget before a paid run. Review output before sharing or applying it."
+    "authority": "Listing a tool grants no permission to send data, launch workers, spend or edit. Check model, scope, permitted tools and the total budget before a paid run. Review output before sharing or applying it.",
+    "entry": "Claude Code discovers plugins through .claude-plugin/marketplace.json. The root CLAUDE.md is for contributors working in this checkout. This catalogue is a directory for readers and tooling, not an installer.",
+    "data": "navigation.benchmarks is the one results dataset. Each skill.benchmarks points to its local guide. The reader and paging comparisons outside Claude Code establish no plugin support on other platforms.",
+    "offline_checks": [
+      "python -I -B benchmarks/check.py",
+      "python -I -B plugins/bare-agents/benchmarks/score.py",
+      "python -I -B plugins/bare-agents/benchmarks/verify.py",
+      "python -I -B benchmarks/chart.py"
+    ],
+    "table_lookup": {
+      "list": "python -I -B benchmarks/check.py --list",
+      "example": "python -I -B benchmarks/check.py --table graded.paired_jobs",
+      "default_scope": "historical evidence counts are not software capabilities"
+    }
   },
   "contribution": [
     "Read the contribution guide and the affected skill before editing.",
@@ -58,7 +75,7 @@
   "skills": [
     {
       "name": "datasets-frontier-prefetch",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "path": "plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md",
       "use": "Gather and verify project evidence before a change, review or handoff.",
       "manifest": "plugins/prefetch/.claude-plugin/plugin.json",
@@ -242,7 +259,7 @@
             "check": "Check receipts, packet text and current source. Assess the conclusion separately."
           },
           "side_effects": [
-            "Packing creates a fresh job directory. Checking relies on original paths. Verify before moving the job."
+            "Packing creates a new job. The check requires grouped packets, the job manifest, current source and results.jsonl. A single-answer packet uses a different contract."
           ],
           "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
           "test": "plugins/prefetch/tests/test_questions.py"
@@ -413,7 +430,8 @@
             "Contacts the local holder. Requests can write a packet, refresh an index or stop the holder. For a managed lane use lane.py close."
           ],
           "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_bridge.py"
+          "test": "plugins/prefetch/tests/test_bridge.py",
+          "usage_note": "A bare --help prints the usage text and exits 2. Supply the live index and a verb when checking a real request."
         },
         {
           "name": "prefetch.py",
@@ -468,11 +486,18 @@
           "use": "Persist index chunks, file records and progress for later reuse.",
           "test": "plugins/prefetch/tests/test_save.py"
         }
-      ]
+      ],
+      "claude_code": {
+        "marketplace": "datasets-frontier-agent-workflows",
+        "install": "/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows",
+        "command": "/datasets-frontier-prefetch:datasets-frontier-prefetch",
+        "base": "${CLAUDE_SKILL_DIR}",
+        "relative_to": "directory containing the active SKILL.md"
+      }
     },
     {
       "name": "datasets-frontier-bare-agents",
-      "version": "2.8.9",
+      "version": "2.8.10",
       "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md",
       "use": "Plan costs, launch approved workers and check their evidence or proposed changes.",
       "manifest": "plugins/bare-agents/.claude-plugin/plugin.json",
@@ -602,12 +627,12 @@
           ],
           "requires": [
             "Claude Code",
-            "Approval covering all workers, load probes, tools and folders"
+            "Approval covering folders, worker tools, the load probe, workers and any skill discovery calls"
           ],
           "model_calls": "paid",
           "launches_agents": true,
           "side_effects": [
-            "Launches paid workers directly. Tools can edit files or run commands. Selecting skills can modify folder-level Claude settings. There is no free planning mode or total cap flag."
+            "Starts paid workers without a free planning mode or total cap. Tools can edit files and run commands. Explicit skill selection can replace a same-name skill in the worker folder and alter its Claude settings before discovery finishes. A discovery request may incur a cost missing from receipts. Use a fresh authorised folder."
           ],
           "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
           "test": "plugins/bare-agents/tests/test_run_tool_worker.py"
@@ -737,7 +762,14 @@
           "use": "Read job inputs, process line edits and run local checks for workflows.",
           "test": "plugins/bare-agents/tests/test_flow_io.py"
         }
-      ]
+      ],
+      "claude_code": {
+        "marketplace": "datasets-frontier-agent-workflows",
+        "install": "/plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows",
+        "command": "/datasets-frontier-bare-agents:datasets-frontier-bare-agents",
+        "base": "${CLAUDE_SKILL_DIR}",
+        "relative_to": "directory containing the active SKILL.md"
+      }
     }
   ],
   "research": [
@@ -747,7 +779,10 @@
       "studies": [
         "reader-trial",
         "localisation",
-        "reviews"
+        "reviews",
+        "packet-fill",
+        "packet-checks",
+        "brief-signals"
       ],
       "check": "Score source coverage, line support and answer quality separately. Include hard negatives and missing information."
     },
@@ -757,7 +792,10 @@
       "studies": [
         "scale",
         "chain",
-        "partial-index"
+        "partial-index",
+        "prefetch-costs",
+        "wave-losses",
+        "release-checks"
       ],
       "check": "Measure retained bytes, stale evidence and recovery after a rename, concurrent edits and interruption."
     },
@@ -768,7 +806,9 @@
         "retrieval",
         "scale",
         "reader-trial",
-        "planning"
+        "planning",
+        "prefetch-timings",
+        "prefetch-hardware"
       ],
       "check": "Compare direct, keyword, progressive and held search over increasing reuse counts. Include setup."
     },
@@ -782,7 +822,14 @@
         "runtime",
         "workflows",
         "receipts",
-        "operations"
+        "operations",
+        "worker-choices",
+        "worker-costs",
+        "worker-width",
+        "launcher-history",
+        "repair-robustness",
+        "outcome-cost",
+        "skill-sample"
       ],
       "check": "Match model, tasks, cache state and tools. Report input, cached input, output and retries per verified repair."
     },
@@ -793,7 +840,10 @@
         "chain",
         "casework",
         "workflows",
-        "study"
+        "study",
+        "earlier-jobs",
+        "recipe-tradeoffs",
+        "archive-coverage"
       ],
       "check": "Compare a flat team and a tiered team on one bounded cycle. Independently verify the diff, rejected findings and stop condition."
     }
