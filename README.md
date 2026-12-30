@@ -1,25 +1,23 @@
 ![Datasets Frontier Agent Workflows. Prefetch gathers source evidence, Bare Agents distributes it to workers and a check brings the results together.](docs/assets/agent-workflows.png)
 
-# Give AI workers a shared starting point
+# Prefetch and Bare Agents
 
-**Find the code once. Let independent workers try different fixes. Test what comes back.**
+I use these two Claude Code plugins to give several workers the same code to review, then test the fixes they come up with.
 
-I built Agent Workflows on a laptop because I kept watching agents spend their first few turns finding the same files. I wanted to see how much of that work I could share, and whether a second reader could catch a convincing mistake.
-
-[Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Explore the results](docs/evidence.md)  ·  [Help develop it](CONTRIBUTING.md)
+[Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
 
 | [Prefetch](plugins/prefetch/README.md) · 1.15.0 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.9 |
 |---|---|
-| Find relevant code, callers, tests and history. Give a reader a compact packet with paths and line numbers. Keep a local index in RAM across questions. | Give Claude Code workers focused assignments. Compare independent proposals, replay a counterexample and inspect a patch before applying it. |
+| Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
 | [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |
 
-Both plugins are independently installable. The local Python tools also work directly from a checkout. The checked patch workflows use Prefetch's `job_packet.py`. Live workers need Claude Code and may incur charges.
+Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges.
 
 ## Try it without a model
 
-An archive browser skips the first ten rows and loses its last page. With 21 records, three pages should start at rows **0, 10 and 20**. Can a reader find both faults?
+An archive browser has 21 records and shows ten per page. The first page skips ten records. The last page is missing.
 
-Use Git and Python 3.10 or later. Choose a location where both folders will be new.
+Run this with Git and Python 3.10 or later from a directory where both folders will be new.
 
 ```sh
 git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
@@ -27,7 +25,7 @@ cd Datasets-Frontier-Agent-Workflows
 python -I -B demo.py ../frontier-demo
 ```
 
-The demo writes a packet and a plan. It keeps the bugs visible so you can check the evidence yourself. No install, API key or model call is needed for the demo.
+The demo uses the Python standard library and stops at the plan.
 
 ```text
 Prefetch     evidence.md includes page_count and first_row
@@ -36,27 +34,31 @@ Plan         US$3.70 planning ceiling | no model calls made
 Inspect      JOB.json and plan.json in the new folder
 ```
 
-Open `../frontier-demo/evidence.md`. Compare the two functions with [the local checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py). The figure above estimates the most expensive planned route. [Review the limits before starting a live job](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
+Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts at 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
 
-## What survives a second look?
+The US$3.70 estimate includes every planned worker and probe. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
 
-**Eight faulty patches passed their smoke tests.** In 72 independent reviews of those patches, reviewers rejected 68, accepted none and returned four invalid replies. The eight correct patches were accepted in all 72 reviews. [Run the eight paired fixtures yourself](plugins/bare-agents/benchmarks/README.md#check-it-yourself).
+## Test results
 
-**The faster reader also missed evidence.** On a 100 MB code sample, three readers sharing a warm index finished in 126.6 seconds against 179.3 for readers building their own fresh indexes. Both blind reviewers scored the warm answers lower overall. One answer cited a genuine callback on the wrong playback path.
+Eight faulty patches passed a basic test. Three models reviewed each patch three times. Of the 72 replies, 68 rejected the faulty patch and four were invalid. The same reviewers accepted the eight correct patches in all 72 assessments. [Run the paired examples locally](plugins/bare-agents/benchmarks/README.md#check-it-yourself).
+
+In another test, Codex Luna readers had to trace a sound through a game engine. One reader explained why the mixer might receive silence and cited a real callback. That callback belonged to a different playback path.
 
 ![Warm readers saved time on three tasks, with lower total scores from both reviewers. The separate index build cost 382 seconds.](docs/assets/reader-results.svg)
 
-This small Codex Luna study measured Prefetch. It used one trial per task and method. The **29.4% saving in reader time** excludes the one-off build. Including setup, fresh readers won this three-task comparison. [See the timings, blind scores and limits](docs/evidence.md).
+Six readers tackled three tasks on 100 MB of code. For each task, one reader used a shared Prefetch index and one built a fresh index. The times added up to 126.6 seconds with the shared index and 179.3 seconds with fresh indexes. The playback task accounted for 35.6 of the 52.7 seconds saved.
 
-| More experiments | Recorded finding |
+The shared index took 382.4 seconds to build and 2.8 seconds to open. With setup included, the fresh readers finished first. Both blind reviewers also scored their answers higher overall. Each pair ran once, outside the Bare Agents launcher. [Full timings and grades](docs/evidence.md)
+
+| Study | Result |
 |---|---|
-| [12 GB on one laptop](docs/evidence.md#what-fit-on-one-laptop) | 162,591 text files indexed. The persisted index opened in eight seconds. |
-| [A 54-worker chain](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | All 54 returned. Of 60 edits selected, 52 still fit the source. |
-| [1,440 repair attempts](docs/evidence.md#what-helped-the-workers) | Precise requests passed 595/720 attempts. Vague requests passed 312/720 on the same twelve jobs. |
+| [12 GB on one laptop](docs/evidence.md#what-fit-on-one-laptop) | Prefetch indexed 162,591 text files in 32 minutes. The saved index opened in eight seconds. |
+| [54 workers](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | All 54 replied. Of 60 edits selected, 52 still matched the source. |
+| [1,440 repair attempts](docs/evidence.md#what-helped-the-workers) | Workers passed 595 of 720 attempts with precise requests and 312 of 720 with vague ones. Precise requests did better on 11 of 12 jobs. |
 
 ## Install in Claude Code
 
-Add the marketplace once, then run the install line for either plugin or both.
+Add the marketplace once. Use the install line for either plugin or both.
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
@@ -64,16 +66,16 @@ Add the marketplace once, then run the install line for either plugin or both.
 /plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
-[Switching from an earlier installation?](docs/architecture.md#using-an-existing-installation) Keep one enabled source per plugin. Keep job output and indexes private. Packets can contain source code. Review what a worker receives and which checks it can execute.
+If you [installed an earlier version](docs/architecture.md#using-an-existing-installation), check which copy is active. Keep your indexes and job folders private. A packet can contain source code. Check what each worker will receive and which commands it can run.
 
-## Build the next experiment
+## Contributing
 
-Can a reader distinguish two almost identical code paths when only one is active? Start with [a small offline fixture](docs/roadmap.md#r1--where-does-evidence-get-lost). A useful counterexample is as welcome as a speed improvement.
+I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-evidence-get-lost) in a small public example. Two similar functions and a test that proves which one runs would help.
 
-| For people | For software and AI assistants |
+| Guides | Project files |
 |---|---|
-| [Architecture and return paths](docs/architecture.md) | [catalog.json](catalog.json) · 2 skills, 18 tools, inputs, side effects and tests |
-| [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) · one dataset, 69 tables, 17 study groups |
-| [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) · project memory and working guidance |
+| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 18 tools. |
+| [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 69 tables across 17 study groups. Several tables describe the same runs. |
+| [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
 
 [Datasets Frontier](https://github.com/Achillesfeel) · [Source history](docs/architecture.md#source-history) · [Research plan](docs/roadmap.md) · [MIT licence](LICENSE)
