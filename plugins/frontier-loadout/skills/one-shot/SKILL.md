@@ -6,6 +6,8 @@ allowed-tools: Bash(python *send.py*) Bash(python3 *send.py*)
 
 # One shot
 
+**If this chat has the loadout's `write` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+
 ```sh
 python "${CLAUDE_SKILL_DIR}/../../scripts/send.py" "Write the tests this is missing, in the style of the ones there. Only the code, with its imports." --about PROJECT late_fee split_bill --model sonnet
 ```

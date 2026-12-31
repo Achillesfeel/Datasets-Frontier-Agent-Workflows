@@ -5,6 +5,8 @@ description: "Load this as soon as a request needs two or more commands, reads, 
 
 # Burst
 
+**If this chat has the loadout's `burst` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+
 List every command you already know the job needs, and send them in one go.
 
 | You have | Run |
