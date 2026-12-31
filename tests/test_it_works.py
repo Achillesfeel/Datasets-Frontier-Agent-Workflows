@@ -155,9 +155,9 @@ def test_a_second_fix_never_wipes_the_first(shop):
     assert "LEFT" in shop("loop", "--apply", run, code=1) and (shop.root / "tax.py").read_text() == before
 
 
-def test_one_bare_worker_for_a_small_job(shop):
+def test_one_bare_agent_for_a_small_job(shop):
     out = shop("send", "say what it does", "--about", shop.root, "tax.py:1", "shop.py:1")
-    assert "2 of 2 answered by 2 workers" in out and out.count("## ") == 2
+    assert "2 of 2 answered by 2 bare agents" in out and out.count("## ") == 2
 
 
 def test_send_and_doers(shop):

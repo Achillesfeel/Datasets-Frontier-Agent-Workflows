@@ -13,7 +13,7 @@
   6 patch       what broke goes back round its own crew
   7 verify      someone new again checks what was patched
   8 wire in     the pieces become one thing, and your command has to pass
-  9 hand over   it says how to put it in. It never pushes, merges or publishes
+  9 hand over   it says how to put it in. Pushing, merging and publishing are left to you
   10 sum up     JOB.md: what was made, what is still open, time and money
 
 JOB.md and state.json in the --out folder are the job's memory. Every step that is done stays done. PROJECT is not touched.

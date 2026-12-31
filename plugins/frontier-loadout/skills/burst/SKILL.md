@@ -1,6 +1,6 @@
 ---
 name: burst
-description: "Do it in one call. This holds in every job, loaded or not: when you already know two or more commands, reads, searches or look-ups, send them all together in one call, never one by one. Eight commands in one call took half a second, and one by one they took fourteen. Load it for the script behind it when you have jobs in waves, long lists of steps that stop at a failure and go on from there, slow jobs side by side, or GitHub reads across several repositories or pull requests."
+description: "Do it in one call. This works in every job, loaded or not: when you already know two or more commands, reads, searches or look-ups, send them all together in one call. Eight commands in one call took half a second, and one by one they took fourteen. Load it for the script behind it when you have jobs in waves, long lists of steps that stop at a failure and go on from there, slow jobs side by side, or GitHub reads across several repositories or pull requests."
 ---
 
 # Burst
@@ -19,8 +19,8 @@ Nearly all the time goes in the wait between calls, and each call reads the whol
 
 Use `python3` where there is no `python`.
 
-- **Do not look around first.** If you know the commands, run them. If you must look, look once: every read and search in the same message.
+- **Do not look around first.** If you know the commands, run them. If you do not know them, look once: every read and search in the same message.
 - **Wait only for what you have to judge.** A step that depends on reading a result comes after you have read it.
-- **Hard to undo goes alone.** `batch.py` refuses deletes, pushes, merges and publishing. Run those by themselves.
+- **Hard to undo goes alone,** so you read the result before the next thing depends on it. `batch.py` refuses deletes, pushes, merges and publishing. Run those by themselves.
 - **On Windows, forward slashes.** Git Bash eats half of every backslash. Put a command that needs one in a file: `--file commands.txt`.
 - **Any agent you brief gets this rule in its prompt.** It took a haiku reader from 9 round trips to 2.

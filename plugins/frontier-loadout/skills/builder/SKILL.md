@@ -1,6 +1,6 @@
 ---
 name: builder
-description: "Build a whole thing in ten steps from one ask: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up. Load it when someone wants an app, a tool, a site, a big feature or a rebuild that comes apart into several pieces, wants the full process, or says do it properly from start to finish. One crew makes each piece, all at the same time, someone new tries to break it, and the pieces come back as one thing. Not for one fix (escalate) or one question (tracers)."
+description: "Build a whole thing in ten steps from one ask: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up. Load it when someone wants an app, a tool, a site, a big feature or a rebuild that comes apart into several pieces, wants the full process, or says do it properly from start to finish. One crew makes each piece, all at the same time, someone new tries to break it, and the pieces come back as one thing. It stops before the merge. Not for one fix (escalate) or one question (tracers)."
 ---
 
 # Builder
@@ -18,4 +18,6 @@ Use `python3` where there is no `python`. Leave out `--root` for something new.
 5. **Stopped, or a usage limit?** `build.py --go-on FOLDER`. What is done stays done.
 6. **Read `JOB.md`, open the real thing yourself,** then show it to the person with the cost in a line and whatever is still open.
 
-It never touches the project. Step 9 prints the line that puts it in, and `--undo` with that line takes it out.
+It leaves the project as it is. Step 9 prints the line that puts the files in, and `--undo` with that line takes them out.
+
+**Where it stops.** Finished here means made, tested, and attacked by someone who did not build it. It is not merged, installed, loaded or working in real use yet. Say the furthest one you can prove, and carry the job on from there.

@@ -1,6 +1,6 @@
 ---
 name: tracers
-description: "Load it the moment there are two or more questions about a project, before you grep or open anything: who still uses this, where is this worked out, where is the default set, what breaks if it changes, is it used anywhere, find every place that does this. One call sends a cheap haiku for each question, all at once, and only short answers with real line numbers come back, for under a cent each. Everything you read yourself is paid at your price, stays in this chat and is paid for again on every turn after. In a big project, load it for even one question."
+description: "Load it the moment there are four or more questions about a small project, or even one about a big one, before you grep or open anything: who still uses this, where is this worked out, where is the default set, what breaks if it changes, is it used anywhere, find every place that does this. One call sends a cheap haiku for each question, all at once, and only short answers with real line numbers come back, for under a cent each. Everything you read yourself is paid at your price, stays in this chat and is paid for again on every turn after."
 allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 ---
 
@@ -21,6 +21,6 @@ Use `python3` where there is no `python`.
 - `--sure` when a wrong answer would be dear: two haikus, then sonnet settles it from the real lines. Ten to twenty seconds, one to four cents.
 - **With no question** it loads a crew that stands by for 15 minutes, so every later call skips the start. Do that as a long job begins. `--stop` sends them home.
 
-It spends a little money and sends parts of the project to the models. Once the person is fine with agents, do not ask again for each call.
+It spends a little money and sends parts of the project to the models. Once the person is fine with agents, do not ask again for each call in the same job.
 
 **Next:** found what to fix, **escalate**. Need it all read, **pipeline**.

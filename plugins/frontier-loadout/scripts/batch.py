@@ -5,7 +5,7 @@
   batch.py --steps "npm ci" "npm test" "npm run build"                       one after another, stops at the first failure
   batch.py --steps --from 3 "npm ci" "npm test" "npm run build"              go on from step 3
   batch.py "npm run build" "pip check" --then "npm test" "npm run lint" --then "npm run e2e"      waves: each starts when the last one is through
-  batch.py --read src/a.py src/b.py --file list.txt --out packet.md          files too, commands from a list, saved for a worker
+  batch.py --read src/a.py src/b.py --file list.txt --out packet.md          files too, commands from a list, saved for a bare agent
 
 Each result comes out the moment it is ready, marked with its number, exit code and time, so nothing is lost if the call is cut short. One
 clock covers the whole list: 110 seconds, just inside the two minutes a tool call gets. Give --deadline more when it runs in the background.
@@ -44,7 +44,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=1e9, help="most seconds for one command")
     ap.add_argument("--lines", type=int, default=200, help="most lines shown of each result, the end kept (default 200)")
     ap.add_argument("--shell", help="bash, pwsh, powershell or cmd")
-    ap.add_argument("--out", help="write it here instead, for a worker's packet")
+    ap.add_argument("--out", help="write it here instead, for a bare agent's packet")
     a = ap.parse_args()
     todo = a.commands + ([x.strip() for x in open(a.file, encoding="utf-8-sig") if x.strip() and not x.startswith("#")] if a.file else [])
     waves = [len(todo), *map(len, a.then)]

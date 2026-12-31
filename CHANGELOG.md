@@ -1,5 +1,9 @@
 # Changes
 
+## Frontier Loadout 1.0.3, 1 January 2027
+
+One word for each thing. What the loadout sends is a **bare agent** everywhere now, and a subagent is an ordinary chat. Flat "never" and "always" lines give their reason or are gone. The builder says where it stops. No script works differently.
+
 ## Frontier Loadout 1.0.2, 1 January 2027
 
 A project that is held no longer stops Windows from moving or deleting its folder.
@@ -10,6 +14,6 @@ From the first run on a real Windows laptop with a graphics card: preload no lon
 
 ## Frontier Loadout 1.0.0, 31 December 2026
 
-Prefetch and Bare Agents are one plugin now, called `frontier-loadout`. The skills are burst, preload, payload, one-shot, tracers, escalate, pipeline and builder. If you had either, take it out and install this one.
+Prefetch and Bare Agents are one plugin now, called `frontier-loadout`. The skills are burst, preload, payload, one-shot, tracers, escalate, pipeline and builder. If you had either, retire it and install this one.
 
 Started again from the picture. 45 scripts and 27,743 lines became 13 scripts and about 2,400, 61,000 words of guides became eight short skills, each named for its moment, and what was measured went into one small database. Everything from before is in the history: `git checkout 0fc4143`. [How it got here](docs/story.md).

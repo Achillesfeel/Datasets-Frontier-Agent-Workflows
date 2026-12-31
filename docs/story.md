@@ -4,7 +4,7 @@ Two months, 49 scripts and 400 or so versions, traced from the code itself.
 
 | When | What |
 |---|---|
-| **22 October 2026** | `swarm.py`, 317 lines. Many bare workers on small pieces of code: no tools, no settings, one paragraph of prompt. Everything in Bare Agents comes from this |
+| **22 October 2026** | `swarm.py`, 317 lines. Many bare agents on small pieces of code: no tools, no settings, one paragraph of prompt. Everything in Bare Agents comes from this |
 | **19 November** | `worker.py`, 234 lines. One shell call for a whole batch. Eight commands went from 14.3 s to 0.52 s |
 | **21 November** | `gh_batch.py`, 78 lines. 30 GitHub reads in 2.8 s. Everything in Prefetch comes from this |
 | **28 November** | Both go out as plugins |

@@ -1,6 +1,6 @@
 ---
 name: preload
-description: "First move on any job in a project, before you look at anything yourself. Load it when someone asks you to work on, fix, look into, review, continue or get across a project, says something in it is off or broken, or asks where things stand or what is in a folder. Loading it is the work: it reads the project off the drive into RAM and holds it, puts search on the graphics card, and hands you git status and the last commits, free and in about a second. Then it finds code by plain words. Skip it for a one-line edit to a file you were given."
+description: "First move on any job in a project, before you look at anything yourself. Load it when someone asks you to work on, fix, look into, review, continue or get across a project, says something in it is off or broken, or asks where things stand or what is in a folder. Loading it is the work: it reads the project off the drive into RAM and holds it, puts search on the graphics card once that is set up, and hands you git status and the last commits, free, and in about a second for a small project. Then it finds code by plain words. Skip it for a one-line edit to a file you were given."
 allowed-tools: Bash(python *prefetch.py*) Bash(python3 *prefetch.py*)
 ---
 
@@ -18,7 +18,7 @@ python "${CLAUDE_SKILL_DIR}/../../scripts/prefetch.py" PROJECT "what the job is,
 
 Use `python3` where there is no `python`. Leave the words out when you only want to know where things stand.
 
-It hands back what is in use (RAM, GPU), git status, the last commits, your commands, and the code nearest to your words with what it relies on, who uses it and its tests. A big project answers by words within seconds and works out the meaning behind that, so get on with the job. Never start a second one.
+It hands back what is in use (RAM, GPU), git status, the last commits, your commands, and the code nearest to your words with what it relies on, who uses it and its tests. A big project answers by words within seconds and works out the meaning behind that, so get on with the job. One start is enough: a second waits for the first.
 
 If it says **GPU NOT IN USE**, tell the person and offer the `setup` line it prints: one package and a 130 MB model, once for each computer.
 
@@ -38,7 +38,7 @@ It follows changes by itself, gives the graphics card back after 30 quiet second
 
 How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size. Skills by row: **burst**, **one-shot**, **escalate**, **tracers**, **pipeline**, **pipeline**, **builder**.
 
-| The job | Fire, in this order | Workers | What was measured |
+| The job | Fire, in this order | Bare agents | What was measured |
 |---|---|---|---|
 | One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
 | A small thing to write, or several | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | 14 s and US$0.055, against 37 s and US$0.16 for a chat |
@@ -48,4 +48,4 @@ How much there is to read decides it, not how small the job is. The `next` line 
 | Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 135 s, US$4.46 |
 | Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
 
-**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten workers with tools at a time, never more than 20.
+**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten bare agents with tools at a time. Above 20, one reply in 40 went missing.

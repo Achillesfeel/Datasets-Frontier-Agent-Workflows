@@ -1,7 +1,7 @@
-"""The workers, and their eyes on a project. trace, loop, send and doers all stand on this. It is not run by itself.
+"""The bare agents, and their eyes on a project. trace, loop, send and doers all stand on this. It is not run by itself.
 
-Crew   loaded workers with no tools. One answers, is wiped and takes the next job
-Lane   the project a worker may look at, held warm by lane.py
+Crew   loaded bare agents with no tools. One answers, is wiped and takes the next job
+Lane   the project a bare agent may look at, held warm by lane.py
 """
 import asyncio
 import fnmatch
@@ -45,7 +45,7 @@ def quiet(gently=False):
 
 
 class Crew:
-    """Loaded workers. One answers, is wiped and takes the next job, so nobody waits for a start twice."""
+    """Loaded bare agents. One answers, is wiped and takes the next job, so nobody waits for a start twice."""
 
     def __init__(self, a, out):
         self.a, self.idle, self.all, self.spent, self.stats = a, {t + k: [] for t in TIERS for k in ("", " once")}, [], 0.0, {}
@@ -77,10 +77,10 @@ class Crew:
         while line := await p.stdout.readline():
             if line.startswith(b"{") and (row := json.loads(line)).get("type") == "result":
                 return row
-        raise OSError("the worker ended")
+        raise OSError("the bare agent ended")
 
     async def ask(self, tier, text, look=None):
-        """The answer goes on at once. The worker is wiped behind it."""
+        """The answer goes on at once. The bare agent is wiped behind it."""
         got = asyncio.get_running_loop().create_future()
         t = asyncio.ensure_future(self.work(tier, text, look, got))
         self.jobs.add(t)
@@ -93,7 +93,7 @@ class Crew:
         return got.result() if got.done() else t.result()
 
     async def work(self, tier, text, look, got):
-        """A worker's final answer. look(reply, rounds left) gives what it asked to see, or None when the reply is final."""
+        """A bare agent's final answer. look(reply, rounds left) gives what it asked to see, or None when the reply is final."""
         async with self.room:
             if self.limit:
                 raise Stop(self.limit[0], 11)
@@ -142,7 +142,7 @@ class Crew:
 
 
 def remember(ask, script, seconds, usd, ended, stats):
-    """One row for the run and one for each kind of worker, in ~/.frontier/runs.db."""
+    """One row for the run and one for each kind of bare agent, in ~/.frontier/runs.db."""
     (Path.home() / ".frontier").mkdir(exist_ok=True)
     with sqlite3.connect(Path.home() / ".frontier" / "runs.db", timeout=30) as db:
         db.execute("create table if not exists runs(id integer primary key, at text, script text, ask text, seconds real, usd real, ended text)")
@@ -163,7 +163,7 @@ class Lane:
         r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **quiet())
         names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
         self.git, self.every = r.returncode == 0, [n for n in names if n]              # every file, for a copy where a check has to run
-        self.names = sorted(n for n in self.every if not SKIP.search(n))              # what a worker may see
+        self.names = sorted(n for n in self.every if not SKIP.search(n))              # what a bare agent may see
 
     async def open(self):
         """It is left open, so the next run starts warm."""
