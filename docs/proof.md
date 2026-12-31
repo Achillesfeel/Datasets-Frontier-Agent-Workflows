@@ -1,6 +1,43 @@
 # The proof
 
-What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/prefetch/scripts/db.py "words"`.
+What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/frontier/scripts/db.py "words"`.
+
+
+## How much there is to read decides what pays
+
+**Before:** One question in 295 files: 31 to 34 s looking itself, 39 to 64 s with help  
+**After:** Ten questions in 17,747 files: US$0.023 for ten tracers, US$0.23 to 0.36 for a chat looking itself
+
+The same questions put to new chats with and without the skills, 31 December 2026.
+
+*Limits: A few runs each. The tracers' answers were not marked, and two of ten said they had not seen everything.*
+
+## Several handovers at once
+
+**Before:** 80 to 88 s, US$0.36 to 0.39  
+**After:** 53 to 63 s, US$0.30 to 0.36
+
+Five packets, a new sonnet chat each time, two runs each way, all marks passed both ways.
+
+*Limits: One small library.*
+
+## A small fix, cheapest model first
+
+**Before:** 86 to 121 s, US$0.25 to 0.36  
+**After:** 39 to 75 s, US$0.25 to 0.45
+
+A real fault put back, a check that fails on it, two runs each way, all passed.
+
+*Limits: Quicker, not cheaper.*
+
+## Reading 366 reports from one plain request
+
+**Before:** 28 and 33 of 34 facts, 124 to 169 s, US$1.50 to 2.00  
+**After:** 34 and 34 of 34, 71 to 92 s, US$2.08 to 2.39
+
+A new sonnet chat, two runs each way.
+
+*Limits: It costs more. Plain sonnet packets found all 34 for US$1.20.*
 
 ## One call in place of many is about 30 times quicker
 
@@ -19,24 +56,6 @@ Eight dependent hash commands in Claude Code, two pairs, November 2026.
 Two rounds, same answers in the same order, November 2026.
 
 *Limits: One laptop and one connection.*
-
-## A tracer answers for a tenth of a cent
-
-**Before:** 42 s and US$0.26 for one chat looking for itself  
-**After:** 2.5 s and US$0.001
-
-One question about a library, answered from its code.
-
-*Limits: Single runs, and the question was worded a little differently.*
-
-## Haiku first is enough for many small fixes
-
-**Before:** 79 s and US$0.29 for one chat  
-**After:** 25 s and US$0.18, with a judge at the end
-
-A real fault put back into a small library, with a check that fails on it.
-
-*Limits: One fix, one run each.*
 
 ## No prompt cache for a worker that answers once
 

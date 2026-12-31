@@ -1,0 +1,13 @@
+{
+  "name": "frontier",
+  "displayName": "Frontier",
+  "version": "1.0.0",
+  "description": "One kit for any size of job: everything in one call, a project held warm, cheap workers that find, fix and build, and a ten-step builder for a whole thing.",
+  "author": {
+    "name": "Datasets Frontier"
+  },
+  "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "license": "MIT",
+  "icon": ".claude-plugin/icon.png"
+}

@@ -4,7 +4,7 @@
 
 Eight commands, one at a time: 14 seconds. The same eight in one call: **half a second**.
 
-## Six skills, each for its moment
+## One plugin, seven skills, each for its moment
 
 You do not have to call them. Each is named for a moment in a job, and Claude reaches for it when that moment comes.
 
@@ -16,10 +16,24 @@ You do not have to call them. Each is named for a moment in a job, and Claude re
 | How does this hang together? | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
 | A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 1 to 20 cents |
 | Too big for one chat | **swarm** | The whole crew, round after round | dollars, with a cap |
+| A whole thing, start to finish | **builder** | Ten steps: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up | dollars, with a cap |
 
 They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went warm-up, ladder, full-packet by itself.
 
-The first three are the **Prefetch** plugin and never start a model. The last three are **Bare Agents**.
+The first three are free and never start a model.
+
+## What to send, by size
+
+How much there is to read decides it, not how small the job is. **warm-up** measures the project and says which row you are on.
+
+| The job | A small project | Over about 1,000 files |
+|---|---|---|
+| One to three questions | look yourself, in one call | tracers |
+| Four or more questions | tracers | tracers |
+| A fix with a check | ladder: 39 to 75 s, against 86 to 121 s | ladder |
+| Several things to write | a full packet for each, all at once | the same |
+| Read it all, miss nothing | swarm | swarm |
+| Several pieces that make one thing | builder | builder |
 
 ## The swarm
 
@@ -65,14 +79,13 @@ The work spreads wide. The judgement comes back in. The lane never goes cold.
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
-/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
-/plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
+/plugin install frontier@datasets-frontier-agent-workflows
 ```
 
 Python 3.10 or later, and Git. Without the next line the lane searches by words. With it, by meaning too, on your graphics card. Once for each computer:
 
 ```sh
-python plugins/prefetch/scripts/lane.py setup .
+python plugins/frontier/scripts/lane.py setup .
 ```
 
 ## Run it by hand
@@ -92,9 +105,10 @@ Each script explains itself with `--help`.
 | `loop.py` | ladder and swarm: from the cheapest model up, or the whole crew round after round. |
 | `send.py` | swarm: one question to many files, for sorting and counting. |
 | `doers.py` | swarm: workers with tools, each in its own copy. |
+| `build.py` | builder: a whole job in ten steps, one crew for each piece. |
 
 ```sh
-python plugins/prefetch/scripts/db.py "warm lane"      # search all that was measured and learnt
+python plugins/frontier/scripts/db.py "warm lane"      # search all that was measured and learnt
 ```
 
 [MIT licence](LICENSE)

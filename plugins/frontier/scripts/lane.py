@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 LINES, BIGGEST = 40, 1_000_000
+FITS = 26_000                   # characters one tool call shows. More than that and the chat sees almost nothing of it
 BESIDE = re.compile(r"(^|/)(tests?|__tests__|spec|evals|docs?|examples?|benchmarks?)/|(^|/)test_|[._](test|spec)\.|\.(md|rst|txt|ya?ml|toml|ini|cfg|json|lock|svg|csv)$", re.I)
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$", re.I)
 
@@ -358,8 +359,11 @@ def main():
             if found is None:
                 sys.exit("lane: not open. Run: lane.py open PROJECT")
             print(f"# {w}\n" if len(a.words) > 1 else "", end="")
+            left = FITS // len(a.words)
             for path, first, text in found:
-                print(f"== {path}:{first}\n" + "\n".join(f"{first + i}  {t}" for i, t in enumerate(text.split("\n"))) + "\n")
+                piece = f"== {path}:{first}\n" + "\n".join(f"{first + i}  {t[:400]}" for i, t in enumerate(text.split("\n"))) + "\n"
+                print(piece if len(piece) <= left else f"== {path}:{first}  (more here: lane.py read)")
+                left -= len(piece) if len(piece) <= left else 0
     elif a.do in ("find", "read"):
         for w in a.words:
             found = post(a.project, **{a.do: w})
@@ -367,7 +371,9 @@ def main():
                 sys.exit(f"lane: still loading ({found.get('loading') or found.get('broken')}). Ask again in a moment")
             if found is None:
                 sys.exit("lane: not open. Run: lane.py open PROJECT")
-            print(f"== {w}\n" + ("\n".join(f"{p}:{n}  {t}" if a.do == "find" else f"{n}  {t}" for p, n, t in (found[:200] if a.do == "find" else found)) or "nowhere") + (f"\n{len(found)} in all" if a.do == "find" and len(found) > 200 else "") + "\n")
+            text = "\n".join(f"{p}:{n}  {t}" if a.do == "find" else f"{n}  {t[:1000]}" for p, n, t in found) or "nowhere"
+            room = FITS // len(a.words)
+            print(f"== {w}\n" + (text if len(text) <= room else text[:room].rpartition("\n")[0] + f"\n(cut here: {len(found)} lines in all. Ask for fewer at a time)") + "\n")
     else:
         if a.do == "open" and not post(a.project):
             d = home(a.project)

@@ -1,7 +1,7 @@
 """The workers, and their eyes on a project. trace, loop, send and doers all stand on this. It is not run by itself.
 
 Crew   loaded workers with no tools. One answers, is wiped and takes the next job
-Lane   the project a worker may look at, held warm by Prefetch when it is there
+Lane   the project a worker may look at, held warm by lane.py
 """
 import asyncio
 import fnmatch
@@ -152,14 +152,12 @@ def remember(ask, script, seconds, usd, ended, stats):
 
 
 class Lane:
-    """The project, held warm by Prefetch. Until its index is up, or without Prefetch, plain text search answers."""
+    """The project, held warm. Until its index is up, plain text search answers."""
 
     def __init__(self, root, model):
         self.root, self.model, self.state, self.files, self.looks = Path(root).resolve(), model, "text search", {}, 0
         self.refresh()
-        here = Path(__file__).resolve()
-        places = [here.parents[2] / "prefetch", *sorted(here.parents[3].glob("datasets-frontier-prefetch/*"), key=lambda p: p.stat().st_mtime, reverse=True)]
-        self.tool, self.post = next((t for p in places for t in p.glob("scripts/lane.py")), None), None
+        self.post = None
 
     def refresh(self):
         r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **quiet())
@@ -167,14 +165,12 @@ class Lane:
         self.git, self.names = r.returncode == 0, sorted(n for n in names if n and not SKIP.search(n))
 
     async def open(self):
-        """Prefetch holds the project. It is left open, so the next run starts warm."""
-        if self.tool:
-            p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(self.tool), "open", str(self.root), "--wait", "600", *(["--model", self.model] if self.model else []),
-                                                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, **quiet())
-            if await p.wait() == 0:
-                sys.path.append(str(self.tool.parent))
-                import lane
-                self.post, self.state = lane.post, "warm lane"
+        """It is left open, so the next run starts warm."""
+        import lane
+        p = await asyncio.create_subprocess_exec(sys.executable, "-B", lane.__file__, "open", str(self.root), "--wait", "600", *(["--model", self.model] if self.model else []),
+                                                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, **quiet())
+        if await p.wait() == 0:
+            self.post, self.state = lane.post, "warm lane"
 
     def text(self, path):
         p = self.root / path

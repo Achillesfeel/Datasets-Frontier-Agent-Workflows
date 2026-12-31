@@ -34,4 +34,15 @@ If it says **GPU NOT IN USE**, tell the person and offer the `setup` line it pri
 
 It follows changes by itself, gives the graphics card back after 30 quiet seconds, and leaves it alone while a game is using it. After 45 quiet minutes it closes by itself, and `lane.py close PROJECT` closes it now.
 
-**Next:** things to find, **tracers**. A fix with a check, **ladder**. Someone else doing it, **full-packet**. Too big for one chat, **swarm**.
+## What to send next
+
+How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size.
+
+| The job | A small project | Over about 1,000 files |
+|---|---|---|
+| One to three questions | look yourself, all in **one-call** | **tracers** |
+| Four or more questions | **tracers** | **tracers** |
+| A fix with a check | **ladder** | **ladder** |
+| Several things to write | **full-packet** for each, all at once | the same |
+| Read it all, miss nothing | **swarm** | **swarm** |
+| Several pieces that make one thing | **builder** | **builder** |

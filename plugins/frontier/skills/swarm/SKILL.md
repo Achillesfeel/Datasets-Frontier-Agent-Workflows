@@ -19,7 +19,7 @@ You hold what was asked and the picture of the finished thing. The digging stays
 | Make something from nothing | leave out `--root` |
 | Go wide | `--shape 100,50,10,3 --cap-usd 50`: haiku, sonnet, opus, fable. The default is `12,4,2,1` |
 | Not right yet | `python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" --again FOLDER "what is still not right"` |
-| Many separate things to make | plan them first, then one loop for each, all at once, with `--shape 3,1,2,1 --at-once 4`. Twenty phone tools took 3 minutes 14 |
+| Many separate things to make | one loop for each, all at once, with `--shape 3,1,2,1 --at-once 4`. Twenty phone tools took 3 minutes 14. Pieces of one thing: **builder** |
 | One question to many files, only to sort or count | `python "${CLAUDE_SKILL_DIR}/../../scripts/send.py" "QUESTION" --packets FOLDER --out ANSWERS` |
 | Work that needs hands: run, edit, try again | `python "${CLAUDE_SKILL_DIR}/../../scripts/doers.py" "TASK" --copies PROJECT 3 --packet job.md --out WORK` |
 

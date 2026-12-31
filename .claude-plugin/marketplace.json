@@ -8,16 +8,10 @@
   },
   "plugins": [
     {
-      "name": "datasets-frontier-prefetch",
-      "source": "./plugins/prefetch",
-      "description": "Free speed for any job: everything in one call, a project held warm in RAM and searched on the graphics card, and one full packet for whoever does the work.",
-      "version": "2.0.0"
-    },
-    {
-      "name": "datasets-frontier-bare-agents",
-      "source": "./plugins/bare-agents",
-      "description": "Cheap workers: tracers that find things for a cent, a ladder that fixes from the cheapest model up, and a swarm for what is too big for one chat.",
-      "version": "3.0.0"
+      "name": "frontier",
+      "source": "./plugins/frontier",
+      "description": "One kit for any size of job: everything in one call, a project held warm, cheap workers that find, fix and build, and a ten-step builder for a whole thing.",
+      "version": "1.0.0"
     }
   ]
 }

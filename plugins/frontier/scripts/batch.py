@@ -78,6 +78,9 @@ def main():
         return 0 if want and code == int(want[1]) else code or (1 if want else 0), text.decode("utf-8", "replace"), time.time() - t
 
     def put(i, text):
+        if not a.out and sum(map(len, blocks.values())) + len(text) > 26_000:            # more than one tool call shows, and it shows almost nothing
+            head, *rows = text.split("\n")
+            text = "\n".join([head, "(cut to fit one call: its last lines. --out FILE keeps it all)", *rows[-6:]])[:2_000]
         blocks[i] = text
         if a.out:
             with open(a.out, "w", encoding="utf-8", newline="\n") as f:

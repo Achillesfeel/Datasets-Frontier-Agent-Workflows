@@ -56,9 +56,22 @@ async def answer(a, crew, lane, tell):
     t0, rules, kept = time.time(), LANE.format(turns=a.turns), {}
     a.tracers = a.tracers or (2 if a.sure else 1)
 
+    lazy = re.compile(r"(?i)not confirmed|(did|could|can)( ?no|n')t (open|see|confirm|find|run|check)|not (in|found in) the (excerpt|looked)|unconfirmed")
+
+    def eyes():
+        sent = []
+
+        async def look(said, left):
+            more = await lane.look(said, left)
+            if more is None and left > 1 and not sent and lazy.search(said):
+                sent.append(1)
+                return f"You still have {left} rounds of looking, so do not guess and do not leave it open. Answer now with only LOOK, FIND or OPEN lines for what you have not seen."
+            return more
+        return look
+
     async def one(q):
         near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(lane.LOOK, q)
-        said = await asyncio.gather(*(crew.ask("haiku", ASK.format(q=q, rules=rules, angle=ANGLES[i % 3], map=lane.map()) + near, lane.look) for i in range(a.tracers)), return_exceptions=True)
+        said = await asyncio.gather(*(crew.ask("haiku", ASK.format(q=q, rules=rules, angle=ANGLES[i % 3], map=lane.map()) + near, eyes()) for i in range(a.tracers)), return_exceptions=True)
         if limit := next((s for s in said if isinstance(s, Stop)), None):
             raise limit
         said = [s for s in said if isinstance(s, str) and s.strip()]

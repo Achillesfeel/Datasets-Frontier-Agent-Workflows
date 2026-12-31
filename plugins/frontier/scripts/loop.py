@@ -163,6 +163,8 @@ class Loop:
     async def crowd(self, jobs):
         """All the answers that come. Once four in five are in, the last few get half as long again."""
         tasks, t = [asyncio.ensure_future(j) for j in jobs], time.time()
+        if not tasks:
+            return []
         done, late = await asyncio.wait(tasks) if len(tasks) < 5 else (set(), set(tasks))
         while late:
             some, late = await asyncio.wait(late, timeout=None if len(late) > len(tasks) // 5 else max(3, 0.5 * (time.time() - t)), return_when=asyncio.FIRST_COMPLETED)

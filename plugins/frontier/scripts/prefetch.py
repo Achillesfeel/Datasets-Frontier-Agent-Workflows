@@ -23,6 +23,13 @@ import lane
 HERE = Path(__file__).resolve().parent
 
 
+def size(at):
+    """What to send, by how much there is to read. The two sizes come from docs/proof.md: what paid and what did not."""
+    if at.get("loading") or at.get("files", 0) > 1000 or at.get("chunks", 0) > 3000:
+        return "BIG. Do not read around in it yourself. Any question: tracers. A fix with a check: ladder. Read it all: swarm. Several pieces: builder"
+    return "small. One to three questions: look yourself, all in one call. Four or more: tracers. A fix with a check: ladder. Several things to write: full-packet for each. Several pieces: builder"
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -60,7 +67,7 @@ def main():
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
     slow = at.get("loading")
     head = "\n".join(["# Prefetch", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
-                      f"GPU    {gpu}", f"search {on or 'none'}", *(["next   too big for one chat to read, so do not try: send tracers to find things, or a swarm to read it all"] if at.get("chunks", 0) > 3000 else []), f"ready in {time.time() - t0:.1f} s"])
+                      f"GPU    {gpu}", f"search {on or 'none'}", *([f"next   {size(at)}"] if at else []), f"ready in {time.time() - t0:.1f} s"])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)
     if not a.out:                   # one tool call shows about 30,000 characters, so it has to fit

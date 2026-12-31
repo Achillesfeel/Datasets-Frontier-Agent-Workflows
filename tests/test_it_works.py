@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/*/scripts/*.py") if p.stem != "crew"}
+SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/frontier/scripts/*.py") if p.stem != "crew"}
 CLAUDE = r'''
 import json, sys
 held = 0
@@ -23,6 +23,9 @@ for line in sys.stdin:
     fixed = "x // 5" in ask
     if ask == "/clear": text, held = "", 0
     elif "Others read the other files" in ask: text = "=== tax.py:2\nthe rate is set here" if "2      return x // 10" in ask else "a line is missing"
+    elif "Plan this job so that" in ask and "Bring the whole" in ask: text = "=== FILE plan.json\n" + json.dumps({"together": "one rate", "pieces": [{"id": p, "what": "part " + p, "files": [p + ".txt"], "brief": "Write the word " + p + " in the file. " * 9} for p in ("one", "two")]}) + "\n=== NOTE\nTwo pieces."
+    elif "Make one piece of a bigger job" in ask and "Bring the whole" in ask: n = "one" if "YOUR PIECE: part one" in ask else "two"; text = f"=== FILE {n}.txt\n{'mended' if 'this is what broke' in ask else n}\n=== NOTE\ndone"
+    elif "Try to break it" in ask: text = "BROKEN\nit says one" if "=== one.txt\none" in ask else "HOLDS"
     elif "You run this job" in ask: text = "FINISHED: the right rate\nTHREADS:\n- find where the rate is set\n- find who uses the rate"
     elif "# Your thread" in ask: text = "FIND def tax"
     elif "tax.py:1" in ask and held == 2: text = "=== tax.py:2\nthe rate is set here\n=== nowhere.py:9\nmade up"
@@ -111,6 +114,14 @@ def test_a_small_fix_climbs_the_ladder(shop):
     assert "put back" in shop("loop", "--apply", shop.tmp / "out", "--undo") and "x // 10" in (shop.root / "tax.py").read_text()
 
 
+def test_the_builder_goes_all_ten_steps(shop):
+    out = shop("build", "two small files", "--check", f'"{sys.executable}" -c "assert open(\'one.txt\').read() == \'mended\' + chr(10) and open(\'two.txt\').read()"', "--out", shop.tmp / "big")
+    for step in ("read", "plan", "doubt", "build", "attack", "patch", "verify", "wire in", "hand over", "sum up"):
+        assert f" {step} " in out, out
+    assert "1 of 2 broke: one" in out and "your command passes" in out and "Nothing that anyone found" in (shop.tmp / "big/JOB.md").read_text(encoding="utf-8")
+    assert "sum up" in shop("build", "--go-on", shop.tmp / "big")           # what is done stays done
+
+
 def test_send_and_doers(shop):
     shop("pack", shop.root, "*.py", "--cut", "2", "--out", shop.tmp / "cut")
     shop("send", "what is this?", "--packets", shop.tmp / "cut", "--out", shop.tmp / "said")
@@ -124,6 +135,15 @@ def test_batch_keeps_what_is_done_when_time_runs_out(shop):
     assert "quick" in out and "2/3 FAILED, exit 124" in out and "3/3 ok" in out
     assert "beside" in shop("batch", "sleep 20 &" if os.name != "nt" else "echo x", "echo beside", "--read", "gone.py") and "tax" in shop("batch", "--read", "gone.py", "tax.py")
     assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
+
+
+def test_what_comes_back_fits_one_call(shop):
+    (shop.root / "long.py").write_text("\n".join(f"tax_{i} = '{'x' * 90}'" for i in range(900)))
+    shop("lane", "open", shop.root)
+    for out in (shop("lane", "ask", shop.root, "tax", "the tax rate", "long"), shop("lane", "read", shop.root, "long.py", "tax.py"), shop("lane", "find", shop.root, "tax_", "x // 10"),
+                shop("batch", "echo first", "--read", "long.py", "long.py", "tax.py")):
+        assert len(out) < 30_000
+    assert "x // 10" in out
 
 
 def test_batch_in_waves(shop):
