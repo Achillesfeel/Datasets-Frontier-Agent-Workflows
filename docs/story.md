@@ -11,7 +11,7 @@ Two months, 49 scripts and 400 or so versions, traced from the code itself.
 | **4 and 5 December** | The peak for size: a project held in memory, a chain of models, one small note that told a chat to batch |
 | **22 to 24 December** | The peak for speed, inside scripts already three times the size |
 | **23 to 31 December** | Guards, receipts, locks. 45 scripts, 27,743 lines, hardly any of it speed |
-| **31 December** | Started again: 13 scripts, about 2,400 lines, seven skills in one plugin |
+| **31 December** | Started again: 13 scripts, about 2,400 lines, eight skills in one plugin |
 
 ## The same thing, over and over
 

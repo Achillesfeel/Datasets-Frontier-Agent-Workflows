@@ -1,6 +1,6 @@
 ---
 name: tracers
-description: "Let cheap haikus do the looking, because every file you open yourself is paid at your price and stays in this chat for good, and is paid for again on every later turn. Load it after a warm-up, when there are questions to answer about a project: where is this worked out, who calls it, is it still used, what breaks if it changes, find every place that does this, and any list of four or more questions. In a project of over about 1,000 files, load it for even one question. One call sends a haiku for each question, and only the short answers with real line numbers come back, in seconds, for under a cent each. Not for one to three questions in a small project, where looking yourself is just as quick."
+description: "Load it the moment there are two or more questions about a project, before you grep or open anything: who still uses this, where is this worked out, where is the default set, what breaks if it changes, is it used anywhere, find every place that does this. One call sends a cheap haiku for each question, all at once, and only short answers with real line numbers come back, for under a cent each. Everything you read yourself is paid at your price, stays in this chat and is paid for again on every turn after. In a big project, load it for even one question."
 allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 ---
 

@@ -27,7 +27,7 @@ def size(at):
     """What to send, by how much there is to read. 295 files and 17,747 were measured (docs/proof.md). 1,000 is a line drawn between them."""
     if at.get("loading") or at.get("files", 0) > 1000 or at.get("chunks", 0) > 3000:
         return "BIG. Do not read around in it yourself. Any question: tracers. A fix with a check: ladder. Read it all: swarm. Several pieces: builder"
-    return "small. One to three questions: look yourself, all in one call. More: tracers. Something to write: full-packet, to one bare worker. A fix with a check: ladder. Several pieces: builder"
+    return "small. One to three questions: look yourself, all in one call. More: tracers. Something small to write: one-shot. A fix with a check: ladder. Several pieces: builder"
 
 
 def main():

@@ -4,7 +4,7 @@
 
 Eight commands, one at a time: 14 seconds. The same eight in one call: **half a second**.
 
-## One plugin, seven skills, each for its moment
+## One plugin, eight skills, each for its moment
 
 You do not have to call them. Each is named for a moment in a job, and Claude reaches for it when that moment comes.
 
@@ -12,7 +12,8 @@ You do not have to call them. Each is named for a moment in a job, and Claude re
 |---|---|---|---|
 | Two or more things to run or read | **one-call** | They go together. Always on, loaded or not | free |
 | A job starts in a project | **warm-up** | The project is held in RAM and searched on the graphics card. Done by the time its page opens | free |
-| Someone else has to do it, or a small thing to write | **full-packet** | One file with everything in it, and one bare worker if you like | free, or a few cents |
+| Someone else has to do it or see it | **full-packet** | One file with everything in it | free |
+| A small thing to write: tests, a page, a note | **one-shot** | It packs the place and gives it to one bare worker | a few cents |
 | How does this hang together? | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
 | A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 20 to 45 cents |
 | Too big for one chat | **swarm** | The whole crew, round after round | dollars, with a cap |
@@ -20,7 +21,7 @@ You do not have to call them. Each is named for a moment in a job, and Claude re
 
 They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went warm-up, ladder, full-packet by itself.
 
-**one-call** and **warm-up** never start a model.
+The first three never start a model.
 
 ## What to send, by size
 
@@ -29,7 +30,7 @@ How much there is to read decides it, not how small the job is. **warm-up** meas
 | The job | Fire, in this order | Workers | What was measured |
 |---|---|---|---|
 | One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
-| One to five things to write | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | five packets 53 to 63 s, against 80 to 88 s |
+| A small thing to write, or several | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | 14 s and US$0.055, against 37 s and US$0.16 for a chat |
 | A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
 | Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
 | Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
@@ -68,6 +69,7 @@ The work spreads wide. The judgement comes back in. The lane never goes cold.
 
 | | Before | After |
 |---|---|---|
+| Writing the missing tests for two functions | 37 s, US$0.16, one chat | **14 s, US$0.055, one bare worker each** |
 | Eight commands | 14.3 s, one by one | **0.52 s, in one call** |
 | 30 GitHub reads | 15.9 s | **2.8 s** |
 | Saying exactly what you want, 1,440 tries | 43% right | **83% right** |
@@ -108,7 +110,7 @@ Each script explains itself with `--help`.
 | `pack.py` | full-packet: everything a job needs in one file, or whole folders in big packets. |
 | `trace.py` | tracers: a cheap haiku for each question, from a crew that stands by. |
 | `loop.py` | ladder and swarm: from the cheapest model up, or the whole crew round after round. |
-| `send.py` | swarm: one question to many files, for sorting and counting. |
+| `send.py` | one-shot: packs a place and gives it to one bare worker. Also one question to many files. |
 | `doers.py` | swarm: workers with tools, each in its own copy. |
 | `build.py` | builder: a whole job in ten steps, one crew for each piece. |
 

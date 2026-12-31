@@ -3,6 +3,25 @@
 What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/frontier/scripts/db.py "words"`.
 
 
+
+
+## The smallest jobs pay too, when they are something to write
+
+**Before:** A sonnet chat: 37 s, US$0.16, 21 tests, all pass. An opus chat: 52 s, US$0.38, 25 tests, all pass  
+**After:** One bare sonnet each: 14 s, US$0.055, 27 tests, all pass. One bare haiku each: 13 s, US$0.003, 15 of 16 pass
+
+Write the missing tests for two functions in a 295-file library. Each test was then run, 31 December 2026.
+
+*Limits: One run each. Missing imports were added before the tests were run, for all of them. The chat that sends the job pays for its own turn on top.*
+
+## The builder makes a whole phone app in ten steps
+
+**3 pieces, 10 and a half minutes, US$4.95**
+
+A site diary, asked for in one paragraph. It was then used in a browser: a browser killed in the middle of typing came back with the words still there.
+
+*Limits: One run, and nothing to compare it with. The plan took 4 of the 10 minutes.*
+
 ## How much there is to read decides what pays
 
 **Before:** One question in 295 files: 31 to 34 s looking itself, 39 to 64 s with help  
@@ -77,12 +96,12 @@ Two rounds, same answers in the same order, November 2026.
 
 ## The right skill comes at the right moment
 
-**Before:** 28 of 52 with the first wording  
-**After:** 41 of 52, and 41 of 44 without one-call, which works unloaded
+**Before:** 20 of 30, with the smallest jobs hidden inside another skill  
+**After:** 23 of 26, with a skill of their own and tracers worded for its moment
 
-26 requests in everyday words, twice each, to a new sonnet chat.
+Requests in everyday words to a new sonnet chat. The first run asked all 30 once. The second asked the 13 for tracers, one-shot, full-packet and none, twice each. Ladder, swarm and builder were 9 of 9 in the first.
 
-*Limits: Written by the same hand as the skills. The first wording was scored on the first move only, the second on the first four.*
+*Limits: Written by the same hand as the skills, and the second run is only part of the first. one-call was reached for once in four, but its rule works unloaded.*
 
 ## A precise ask gets about twice as much right as a vague one
 
