@@ -1,6 +1,6 @@
 ---
 name: datasets-frontier-prefetch
-description: "Fetch everything a job will need before work starts, in one command: the code, who uses it, its tests, docs and recent history. Use before a fix, a review or a brief for an agent, to find the code behind a bug, pack known files, understand a folder, count a big tree, recheck a finding or prepare evidence for a checked patch. Also use for repeat searches of one tree, commit subjects in a local clone, or three or more GitHub reads. Skip it for one or two known reads, writing or step-by-step debugging. It prepares evidence and never starts agents."
+description: "Fetch everything a job will need before work starts, in one command: the code, who uses it, its tests, docs and recent history. Use before a fix, a review or a brief for an agent, to find the code behind a bug, pack known files, understand a folder, count a big tree, recheck a finding or prepare evidence for a checked patch. Also use for repeat searches of one tree (a lane keeps the index warm), commit subjects in a local clone, or three or more GitHub reads. Skip it for one or two known reads, writing or step-by-step debugging. It prepares evidence and never starts agents."
 ---
 
 # Prefetch
@@ -19,14 +19,14 @@ Before the first edit, think through the steps you can already see coming: fix i
 python -I -B "${CLAUDE_SKILL_DIR}/scripts/packet.py" --root "PROJECT" --brief "WORK/brief.md" --out "WORK/PREFETCH.md" --for job
 ```
 
-- Substitute the full path of the skill folder when running this manually. `PROJECT` is the absolute project path and `WORK` is a private directory outside it.
-- The brief is a line or two in plain words. Name a `path:line` or a function if you know one: it makes the biggest difference. If you know neither, say what goes wrong, in the code's own words where you can, and the code is searched for.
+- Substitute the full path of the skill folder when running this manually. `PROJECT` is the absolute project path and `WORK` is a private directory outside it that already exists.
+- The brief is a line or two in plain words. Name a `path:line` or a function if you know one: it makes the biggest difference. If you know neither, say what goes wrong, in the code's own words where you can, and the code is searched for. For a review, name each changed `path:line`.
 - `--for job` fetches the whole function, who uses it, what it calls and reads, the same lines in other files, its tests, the files that change with it, the docs that mention it, its history and how changes are written up here.
 - `--for slice` is for a small, targeted change that needs only a builder and a reviewer. It leaves out docs, history and write-up.
-- It looks two weeks back and widens only until it finds a change to that code. Its row says how far it looked.
-- Read `PREFETCH.md`, then start. `PREFETCH.wide.md` is there when anything had to be left out. If the row has a `note`, the file at that name is not shown to be this packet's wider packet (for example one an earlier version wrote): do not read it as this packet's. Open a file only for what both lack.
-- For a single job or slice, a structured `needs_context` reply can supply `--missing-from ANSWER.md`. Use the answer saved by the run. Check the receipt and any recorded digest. A matching name or length alone cannot confirm an older answer. An answer whose last run failed, or a recovered object that run did not accept, is refused. Keep [grouped retries](references/meaning-packets.md#grouped-questions) separate.
-- The brief, `PREFETCH.md` and `PREFETCH.wide.md` sit together in `WORK`. Before a one-shot run that takes a folder (`--packets-dir`), put only the packets to send in a folder of their own: every `*.md` in that folder is sent as one paid agent each, except an earlier run's answers.
+- It looks two weeks back and widens only until it finds a change to that code. The JSON row it prints says how far it looked (`looked_back_days`).
+- `PREFETCH.md` is the packet: one file of numbered source lines. Read it, then start. `PREFETCH.wide.md` is there when anything had to be left out. If the row has a `note`, the file at that name is not shown to be this packet's wider packet (for example one an earlier version wrote): do not read it as this packet's. Open a file only for what both lack.
+- For a single job or slice, a structured `needs_context` reply can supply `--missing-from ANSWER.md`. Use the answer saved by the run. Check its receipt (the answer's row in `results.jsonl`, written by Bare Agents) and any recorded digest. A matching name or length alone cannot confirm an older answer. An answer whose last run failed, or a recovered object that run did not accept, is refused. Keep [grouped retries](references/meaning-packets.md#grouped-questions) separate.
+- The brief, `PREFETCH.md` and `PREFETCH.wide.md` sit together in `WORK`. Before a Bare Agents `run_oneshot.py --packets-dir` run, put only the packets to send in a folder of their own: every `*.md` in that folder is sent as one paid agent each, except an earlier run's answers.
 
 If a slice misses related work, fetch again with `--for job`. [What it finds and misses](references/packets.md#everything-a-job-needs)
 
@@ -39,9 +39,9 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
 - Group code questions with `questions.py pack`, then run `questions.py check` on the answers. See [grouped questions](references/meaning-packets.md#grouped-questions).
 - Survey a folder with [`folder_packet.py`](references/full-guide.md#folder-packet).
 - Count a big tree with `count.py build`, then `count.py report`. See [live directory](references/live-directory.md) for the arguments. The report also says which files have a copy. While it prints `unverified` or a `still to hash` above 0, report copy status as unverified.
-- For repeat searches, use a lane. Read [live directory](references/live-directory.md) first.
+- For repeat searches, use a lane: a folder outside the project that holds a count, a saved index and logs. Its holder is the process that keeps the index in RAM. Read [live directory](references/live-directory.md) first.
   - Within the agreed scope, `lane.py open` stores the index outside the project and starts a separate process. Its use of disk, RAM and GPU memory can outlast the reader. The index and the GPU are local and free, so opening one needs no approval. Say that you opened it.
-  - Keep one lane per tree, unless another chat's holder is out of date (see `bridge.py confirm` below), because each extra copy takes RAM. Reuse a lane where the owner, authorised readers, source and version agree. Distinguish a request to stop an index build or finish a measurement from a request to release the holder.
+  - Keep one lane per tree, unless another chat's holder is out of date (see `bridge.py confirm` below), because each extra copy takes RAM. Reuse a lane where the owner, authorised readers, source and version agree. There is no list of lanes: ask the user or the chat that opened it for the lane folder. Distinguish a request to stop an index build or finish a measurement from a request to release the holder.
   - Run `lane.py status`. Use the index only when `held` is true and `live` is true. With `held` false the lane has a count only.
   - Add `--live-index LANE/index` to the `meaning_packet.py` command and leave out `--keywords-only`, `--model-dir`, `--device`, `--batch` and `--vector-cache`. The holder uses its own model, so the command is refused with any of them.
   - Close a lane you own at the agreed end of use. When asked to keep it warm for another batch, leave it open and report its status.
@@ -52,11 +52,11 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
 
 ## Run
 
-The commands below are examples. Run them with this skill folder as the current folder, so `scripts/` is found. Replace `project`, `files.json`, `reports`, `packets` and `job` with full paths of your own.
+The commands below are examples. `PROJECT` and `WORK` are the full paths described above.
 
 ```sh
-python -I -B "scripts/job_packet.py" --root project --files files.json --out job
-python -I -B "scripts/meaning_packet.py" --root project --reports-dir reports --out-dir packets --code-first --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/job_packet.py" --root "PROJECT" --files "WORK/files.json" --out "WORK/job"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --root "PROJECT" --reports-dir "WORK/reports" --out-dir "WORK/packets" --code-first --max-bytes 8000 --wide-bytes 24000
 ```
 
 For `job_packet.py`:
@@ -75,9 +75,10 @@ For `meaning_packet.py`:
 - Check `ran_on` in the output. With no GPU it uses the processor. With no local model it uses keywords alone and says so in `note`.
 - Add `--keywords-only` for a few quick questions about a small tree, where loading the model takes longer than the search.
 
-## Produce a checked patch
+## Hand over
 
-- For checked workflows, use [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents). Its installed command is `/datasets-frontier-bare-agents:datasets-frontier-bare-agents`. Set the job’s `prefetch` field to the resolved absolute path of `${CLAUDE_SKILL_DIR}/scripts/job_packet.py` from this Prefetch skill. The workflow calls that script itself. If Bare Agents is not installed, stop and ask the user to install it.
+- To give a packet to a reader, see [Ask a reader](references/full-guide.md#ask-a-reader).
+- For checked workflows, use [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents). Its installed command is `/datasets-frontier-bare-agents:datasets-frontier-bare-agents`. Set the job’s `prefetch` key to the resolved absolute path of `${CLAUDE_SKILL_DIR}/scripts/job_packet.py` from this Prefetch skill. The workflow calls that script itself. If Bare Agents is not installed, stop and ask the user to install it.
 - For a small, targeted change use its `build-review` or `read-write` pair. Name the packet from `packet.py --for slice` in the job's `context` key, so both agents see the callers and tests. For a bigger job use `--for job` and one of its longer recipes.
 - Run `plan` first. Execution needs explicit approval for data, model and spend.
 - Proposals go to a new folder. Apply one without asking when the user asked for the change to be made, the check passes and it can be undone, as in a clean Git tree. Otherwise ask first, and always ask when it deletes a file or touches client or private data. Then say what changed.
