@@ -128,7 +128,7 @@ often enough.
 delivered 30 wrong patches, and each passed its check.
 
 The best measured route got 47 of 48 runs right with a simulated user, at about
-US$0.12 a job. It used a corrected brief and these job keys:
+US$0.12 a job, in the study scripts. It used a corrected brief and these job keys:
 
 - `recipe` set to `gated`, and `ladder` set to `["haiku", "sonnet", "opus"]`.
 - `check_model` set to `opus`. Sonnet cost about half as much per check in the study scripts.
@@ -139,6 +139,12 @@ US$0.12 a job. It used a corrected brief and these job keys:
   [Set up the job](#set-up-the-job).
 
 See the [brief, check and ladder study](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study) for the separate results from study scripts and shipped commands.
+
+On 24 jobs with a simulated user, the shipped commands gave 23 correct and none wrong with Opus
+drafting the check, and 19 correct and 3 wrong with Sonnet. In the study scripts, Opus alone got 22 of
+48 vague requests right. With precise requests, Sonnet alone fixed all 36 runs needing a repair (18 jobs
+run twice). The ladder helped on the six runs where nothing should change. Unread drafts gave 14 of 48
+correct and 30 wrong patches. One typed line gave 25 correct and a paragraph 32.
 
 1. `python -I -B workflow.py brief JOB.json` plans a draft and its probe for free
    ([where to run it](#run-the-commands)). To pay for that draft within the approved allowance,

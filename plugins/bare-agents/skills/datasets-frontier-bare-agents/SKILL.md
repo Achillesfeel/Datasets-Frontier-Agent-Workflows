@@ -17,7 +17,7 @@ For a copied skill or an unexpanded placeholder, use the full path of the folder
 
 ## Match the shape to the job
 
-Choose the smallest route that fits. A reader can start from an existing reviewed file. For a checked patch, the workflow calls Prefetch’s `job_packet.py`. If the worker needs evidence beyond the listed files, use `packet.py --for slice` or `--for job` and put the result in the optional `context` field.
+Choose the smallest route that fits. A reader can start from an existing reviewed file. For a checked patch, the workflow calls Prefetch’s `job_packet.py`. If the worker needs evidence beyond the listed files, use `packet.py --for slice` or `--for job` and put the result in the optional `context` key.
 
 | The job | Shape |
 |---|---|
@@ -25,10 +25,13 @@ Choose the smallest route that fits. A reader can start from an existing reviewe
 | A targeted change to known files | A **pair**, `build-review`: one builds, another who has not seen the builder's reasons judges it |
 | A targeted piece of writing or change that needs the material understood first | A **pair**, `read-write`: one reads and says what is needed, one writes it |
 | A change that a check you trust can decide | `quick`, or `gated` to start cheap and climb |
+| A change that also needs judgement | `review`: a reader briefs the writer, and passing proposals get independent review |
 | A costly mistake, or several good answers | `adversarial` or `contest` |
+| A second opinion on a change already made | One one-shot on a packet of the goal, the originals and the change: see the [drift check](references/complete-loop.md#check-for-drift-before-you-adopt) |
 | Many separate units, or reports that name no file | One-shots on packets, or [an orchestrator](#hand-over-a-whole-fan-out) that fetches and fires them |
+| Many doers at once (a swarm) | A [wide wave](references/wide-waves.md), after one folder passes |
 
-A pair has up to two worker stages, each with a separate start-up probe. It can stop early and does no automatic repair. Check the plan for the full allowance.
+A pair has up to two worker stages, each with a separate start-up probe: a small paid call that measures what an agent loads before its task. It can stop early and does no automatic repair. Check the plan for the full allowance.
 
 After each result, ask what a careful engineer would do now. Failed: find out why before anyone writes another patch. Passed first time: try to break it. Nothing breaks it: check the history and the docs the packet listed, then write it up. Stop when the user has what they asked for.
 
@@ -48,18 +51,13 @@ For an uncertain or costly change, consider the [measured route](references/work
 2. Use `workflow.py check` if you need a draft check. Read it before running it. In isolation, verify it catches the fault and accepts the intended behaviour: a wrong check certifies a wrong patch, and the measured runs ran their checks unread. Set `check_model`: left unset it falls back to the job's `model`. Use Opus as `check_model` when a wrong patch is costly. In the study scripts Sonnet cost about half as much per check as Opus. Do not use Haiku to draft the check: with precise requests and Haiku drafting it, the ladder got 27 of 48 runs right and stopped 20 times.
 3. Recipe `gated` with a model `ladder` then runs behind that check. The measured runs set `stop_if_baseline_passes` and `share_check_output` to `true`. Both default to `false`. The second sends check log text to a model.
 
-On 24 jobs with a simulated user, the shipped commands gave 23 correct and none wrong with Opus drafting the check, and 19 correct and 3 wrong with Sonnet. In the separate study scripts, Opus alone got 22 of 48 vague requests right. With precise requests, Sonnet alone fixed all 36 runs needing a repair (18 jobs run twice). The ladder helped on the six runs where nothing should change.
-
-Unread drafts gave 14 of 48 correct and 30 wrong patches. One typed line gave 25 correct and a paragraph 32. By default `workflow.py` rejects a brief with unresolved question marks at line ends. It cannot tell whether anyone read it.
+The figures behind this route are in [Start from a brief](references/workflows.md#start-from-a-brief). By default `workflow.py` rejects a brief with unresolved question marks at line ends. It cannot tell whether anyone read it.
 
 ## Pick a [workflow recipe](references/workflows.md)
 
-- `quick` suits a precise change with a strong check.
-- `build-review` and `read-write` are the two pairs, for a small, targeted job.
-- `review` adds a reader and independent review.
-- `adversarial` also seeks an input that breaks the proposal.
+The table above names each recipe. Two settings it leaves out:
+
 - `contest` compares several writers. Add `"adversarial": true` to challenge their proposals.
-- `gated` runs a model `ladder` behind a check you have read.
 - Set `stages` or `writers` to vary models, effort, budgets or instructions.
 
 ## Plan, then launch
@@ -68,10 +66,12 @@ Use the full script paths below after Claude Code expands the skill directory. F
 
 Set up the files first:
 
-- `steps.md` is the prompt you write for the agent.
+- `steps.md` is the prompt you write for the agent. A bare agent has only this prompt and its packet and cannot ask: see [write the prompt](references/full-guide.md#run-it).
 - `packet.md` is the reviewed input for a one-shot. Use its real path. This route works without installing Prefetch.
-- For many packets, give `--packets-dir` a folder that holds only the packets to send, such as `WORK/packets`. Every `*.md` in that folder is one paid agent, except an earlier run's answers. Keep `steps.md`, the brief and any wider packet (`NAME.wide.md`) out of it: one unit beside those three planned as four agents. The plan lists `packet_names` and `warnings`. Read both, and check the count equals the number of units, before you launch.
+- For many packets, give `--packets-dir` a folder that holds only the packets to send, such as `WORK/packets`. Every `*.md` in that folder is one paid agent, except an earlier run's answers. Keep `steps.md`, the Prefetch brief and any wider packet (`NAME.wide.md`) out of it: one unit beside those three planned as four agents. The plan lists `packet_names` and `warnings`. Read both, and check the count equals the number of units, before you launch.
 - `JOB.json` is the workflow job file you write. Read [workflows](references/workflows.md) for its keys and for the `brief` and `check` commands.
+
+A budget is the most one agent may spend. The ceiling is the most a plan can spend. The cap is the limit you pass: at or above the ceiling and within what the user approved.
 
 Plan for free:
 
@@ -89,17 +89,17 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --exe
 - Only `run_oneshot.py` takes `--plan`. Remove it to launch. `workflow.py` plans with its `plan` command and `run_chain.py` with `dry`. `run_tool_worker.py` has no free plan, so its first run is paid.
 - Each launcher takes different flags. Get them from [commands](references/commands.md) before you launch.
 - A workflow can include an extra `context` file. Check it for private data first: every model stage sends it to a model.
-- Put the full path to Prefetch's `job_packet.py` in a workflow job's `prefetch` key. `workflow.py` does not search for it. Only `examples/prepare.py` does.
-- Show the model, count, tools and spending allowance. Check the chain's `dry` estimate against its approved cap. Tool workers have no total cap flag. Reserve one `--budget-usd` per worker and one for the probe. With `--skill`, also reserve one per folder for possible [discovery calls](references/skilled-agents.md#get-approval) outside the printed estimate. Use fresh, isolated folders because skill copies and project settings can be replaced.
+- Put the full path to Prefetch's `job_packet.py` in a workflow job's `prefetch` key. `workflow.py` does not search for it. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user.
+- Fill in the [launch card](references/full-guide.md#rules-for-every-wave) and show it to the user. Check the chain's `dry` estimate against its approved cap. Tool workers have no total cap flag. Reserve one `--budget-usd` per worker and one for the probe. With `--skill`, also reserve one per folder for possible [discovery calls](references/skilled-agents.md#get-approval) outside the printed estimate. Use fresh, isolated folders because skill copies and project settings can be replaced.
 - Confirm approval covers the job, data, model and total spend. Existing approval stands within its limits. Naming a skill or recipe grants none.
 - Ask only for missing facts that block the work.
 - Allow a nominal 5 US cents per one-shot batch for its probe, not per agent. Doers probe separately.
 - Keep secrets out. Keep permission checks and guard hooks on. Report blocked work.
-- Use `--contract` for one JSON object per packet. Omit it for [grouped questions](references/commands.md#grouped-questions), which return an array for `questions.py check`.
+- Use `--contract` for one JSON object per packet, when you need `needs_context`. Ask for `PICK` lines when a script will confirm the quotes. Omit it for [grouped questions](references/commands.md#grouped-questions), which return an array for `questions.py check`.
 
 ## Hand over a whole fan-out
 
-One doer that holds only the Prefetch skill can run many readers for you. It does not read the project itself:
+One doer that holds only the Prefetch skill, the orchestrator, can run many readers for you. It does not read the project itself:
 
 1. It builds one packet per unit with one Prefetch command.
 2. It fires one no-tools reader per packet with `run_oneshot.py --contract`.
@@ -121,7 +121,7 @@ An agent holding a big packet should answer in one turn with no tools: any tool 
 - Stop at a failed stage. Read its error before spending again.
 - A row with `model_swap` was answered by another model than the one you asked for, after a safeguards stop. It is never `ok`. Read the kept answer, then accept it by hand or run that job again on a model you name.
 - Take cost from receipts. If missing, write "unknown" and reserve the full cap.
-- Match quotes to the live source, then test behaviour.
+- [Match quotes to the live source](references/full-guide.md#checking-a-finding), then test behaviour.
 - Run [`scripts/synthesis_check.py`](references/synthesis.md) on structured claims. The script does not read the claim's words, so a pass does not prove the wording. When two values conflict, re-read the source line. The source wins.
 - Run only trusted checkers. A copy is not a sandbox, so isolate generated code from credentials, private data and external access.
 - Workflows write proposals to a new folder. For `selected.patch`: apply it without asking when the user asked for the change to be made, the check passes and it can be undone, as in a clean Git tree. Otherwise ask first, and always ask when it deletes a file or touches client or private data. Then say what changed.
