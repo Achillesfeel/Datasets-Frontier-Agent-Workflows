@@ -103,10 +103,10 @@ One doer that holds only the Prefetch skill, the orchestrator, can run many read
 
 1. It builds one packet per unit with one Prefetch command.
 2. It fires one no-tools reader per packet with `run_oneshot.py --contract`.
-3. For each reader that answers `needs_context`, it builds one wider packet with `--missing-from` and asks a fresh reader once.
+3. For each reader that answers `needs_context`, it builds one wider packet with `packet.py --missing-from` and asks a fresh reader once.
 4. It hands back a table.
 
-Measured once: 11 of 12 reports placed, none wrong, in five turns and about two minutes. Get approval for its total first, because its readers spend outside its own budget. [How to launch it](references/full-guide.md#run-it)
+Measured once, with meaning packets and their wide packets in place of `--missing-from`: 11 of 12 reports placed, none wrong, in five turns and about two minutes. Get approval for its total first, because its readers spend outside its own budget. [How to launch it](references/full-guide.md#run-it)
 
 ## How much one agent can read
 

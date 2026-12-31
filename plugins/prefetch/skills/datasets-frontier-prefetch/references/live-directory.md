@@ -11,7 +11,7 @@ Use a live directory when many questions or agents need the same tree. A holder 
 - Keep `LANE`, `COUNT`, `INDEX`, `reports`, `packets`, the `.tsv` files and `answer.md` outside the skill folder.
 - Replace `src/app.py`, the line numbers, the quoted words and the questions with your own.
 - Keep `LANE` and `COUNT` outside `project`. A lane inside `project` gets a count but no held index.
-- See [meaning-packets.md](meaning-packets.md) for the optional packages and local model.
+- See [meaning-packets.md](meaning-packets.md) for the packages and local model. A held lane needs them: without them `open` gives a count only, and `why_not_held` says what is missing.
 - This feature never launches a reader. Sending a packet to a model is a separate decision and cost.
 
 ## Costs and authority

@@ -20,7 +20,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/packet.py" --root "PROJECT" --brief "W
 ```
 
 - Substitute the full path of the skill folder when running this manually. `PROJECT` is the absolute project path and `WORK` is a private directory outside it that already exists.
-- The brief is a line or two in plain words. Name a `path:line` or a function if you know one: it makes the biggest difference. If you know neither, say what goes wrong, in the code's own words where you can, and the code is searched for. For a review, name each changed `path:line`.
+- The brief is a line or two in plain words. Name a `path:line` or a function if you know one: it makes the biggest difference. If you know neither, say what goes wrong, in the code's own words where you can, and the code is searched for. Check that it is the code you mean: the packet says when it searched. For a review, name each changed `path:line`.
 - `--for job` fetches the whole function, who uses it, what it calls and reads, the same lines in other files, its tests, the files that change with it, the docs that mention it, its history and how changes are written up here.
 - `--for slice` is for a small, targeted change that needs only a builder and a reviewer. It leaves out docs, history and write-up.
 - It looks two weeks back and widens only until it finds a change to that code. The JSON row it prints says how far it looked (`looked_back_days`).
@@ -33,7 +33,7 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
 ## Choose
 
 - Read one or two known places directly.
-- Pack whole known files with [`job_packet.py`](references/job-packets.md). A reader can only judge what the packet holds: for "is this tested", "what covers this" or "who calls this", use `packet.py --for job`, or list the tests and the CI workflow too.
+- Pack whole known files with [`job_packet.py`](references/job-packets.md). A reader can only judge what the packet holds: for "is this tested", "what covers this" or "who calls this", use `packet.py --for job`, or list the tests and the CI workflow too. A reviewer's packet must also hold the change under review: a packet carries no proposed change, so add the diff or the changed files yourself.
 - Pack only the places a brief names with [`packet.py`](references/packets.md), without `--for`.
 - Find unnamed code for several reports at once with `meaning_packet.py --code-first`. For one job, `packet.py --for` searches by itself.
 - Group code questions with `questions.py pack`, then run `questions.py check` on the answers. See [grouped questions](references/meaning-packets.md#grouped-questions).
@@ -44,6 +44,7 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
   - Keep one lane per tree, unless another chat's holder is out of date (see `bridge.py confirm` below), because each extra copy takes RAM. Reuse a lane where the owner, authorised readers, source and version agree. There is no list of lanes: ask the user or the chat that opened it for the lane folder. Distinguish a request to stop an index build or finish a measurement from a request to release the holder.
   - Run `lane.py status`. Use the index only when `held` is true and `live` is true. With `held` false the lane has a count only.
   - Add `--live-index LANE/index` to the `meaning_packet.py` command and leave out `--keywords-only`, `--model-dir`, `--device`, `--batch` and `--vector-cache`. The holder uses its own model, so the command is refused with any of them.
+  - A held lane can also confirm the picks of a Bare Agents chain: its complete loop guide (`references/complete-loop.md` in that skill) has the steps.
   - Close a lane you own at the agreed end of use. When asked to keep it warm for another batch, leave it open and report its status.
 - `bridge.py confirm` re-reads a cited file. Search may miss same-size edits with unchanged timestamps. A holder left running since before an upgrade of this skill still runs the old code, so do not rely on its confirmations. If another chat opened it, leave it running, open a new lane directory of your own and say that the old one is out of date. If it is yours, restart it: run `lane.py close`, then `lane.py open` on a new lane directory. If `close` exits 3 and names an earlier version, follow the steps it gives, which are also in [live directory](references/live-directory.md).
 - Before a long index on a new machine, time it with [`index.py tune`](references/live-directory.md#tune-the-index).

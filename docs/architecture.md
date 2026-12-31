@@ -42,7 +42,7 @@ See Anthropic's [skill path rules](https://code.claude.com/docs/en/skills), [plu
 3. Inspect the packet and record the source revision. Choose the worker, budget and permitted tools. A packet can include callers or tests outside the editable list.
 4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. Run `plan` before considering paid execution. The [local demo](../demo.py) ends here.
 5. For an authorised run, check the candidate with trusted tests. Look at refusals and incomplete replies as well as the verdict. Compare the proposal with the actual files before applying it.
-6. Return the outcome, diff and evidence to the coordinator. Keep the index available while the job still needs it. Record the status of the lane separately from the worker status.
+6. Return the outcome, diff and evidence to the conductor. Keep the index available while the job still needs it. Record the status of the lane separately from the worker status.
 
 ### What stays warm
 
@@ -54,15 +54,15 @@ Those resources have different costs. On the [100 MB sample](evidence.md), build
 
 **What has been rehearsed.** A held lane with the four-tier chain repeated over it, the conductor reading only each cycle's `final/` folder, is now written up as [the complete loop](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md). On 31 December 2026 ten cycles of 54 stand-in agents gave 540 answers on one Windows laptop, with all 300 reader picks confirmed through a live lane and about one second of harness time a cycle. No model ran in that rehearsal. The loop then ran once with live models at the smallest size: six agents across Haiku, Sonnet, Opus and Fable, all answered in 39 seconds, and three edits covered four planted faults. The same loop with live models at the larger size has not been conducted.
 
-**The conductor is the fifth stage.** It is the coordinator in the diagram below. It holds the original goal and decides what is adopted. Two checks sit between a returned result and adoption, each tried once: an adversarial reviewer given the original goal, proved on planted changes that cheat (an edited check, an edited goal, a loosened assertion, a removed guard), and an independent reviewer that passes or blocks each edit before anything is applied. Six of six planted and honest changes were judged correctly by Haiku and by Fable on one narrow arithmetic check, which is no guide to model choice for larger work, and the gate blocked the one bad edit slipped into a real result. In the diagram below these are the "Compare and check" and "Isolated reviewer" steps.
+**The conductor is the fifth stage.** It holds the original goal and decides what is adopted. Two checks sit between a returned result and adoption, each tried once: an adversarial reviewer given the original goal, proved on planted changes that cheat (an edited check, an edited goal, a loosened assertion, a removed guard), and an independent reviewer that passes or blocks each edit before anything is applied. Six of six planted and honest changes were judged correctly by Haiku and by Fable on one narrow arithmetic check, which is no guide to model choice for larger work, and the gate blocked the one bad edit slipped into a real result. In the diagram below these are the "Compare and check" and "Isolated reviewer" steps.
 
-The following return path is a design for repeated allocations. The shipped four-tier chain runs a bounded job. The surrounding autonomous loop, automatic switching and independent review at each return are proposals.
+The following return path is a design for repeated allocations. The shipped four-tier chain runs a bounded job. The surrounding autonomous loop and automatic switching are proposals. Independent review at a return has been tried once, as above, and is not built into the chain.
 
 ```text
                 Original objective
                         |
                 +-------v-------+
-          +---->|  Coordinator  |----> Close when proved
+          +---->|   Conductor   |----> Close when proved
           |     +-------+-------+
           |             |
           |      Choose next batch
@@ -82,9 +82,9 @@ The following return path is a design for repeated allocations. The shipped four
           +-- Unchanged result + separate note
 ```
 
-The coordinator retains the objective, approved amendments, prior decisions and current state. A synthesis model chosen from the [model guide](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md#which-model-for-which-job) can inspect the full returns, resolve disagreements and preserve minority findings that could change the decision. The reviewer gets a concise baseline and the proposed result. Its source checks return to that reviewer. It forwards the original deliverable with its own judgement.
+The conductor retains the objective, approved amendments, prior decisions and current state. A synthesis model chosen from the [model guide](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md#which-model-for-which-job) can inspect the full returns, resolve disagreements and preserve minority findings that could change the decision. The reviewer gets a concise baseline and the proposed result. Its source checks return to that reviewer. It forwards the original deliverable with its own judgement.
 
-A compact return should identify the baseline, changed files, proposed diff, tests on that version, issues still open and evidence a reviewer can retrieve. A failed or missing worker remains visible. A batch can return when the coordinator has a decision to make, avoiding a full wake-up for every local operation.
+A compact return should identify the baseline, changed files, proposed diff, tests on that version, issues still open and evidence a reviewer can retrieve. A failed or missing worker remains visible. A batch can return when the conductor has a decision to make, avoiding a full wake-up for every local operation.
 
 ### Allocate the experiment once
 
