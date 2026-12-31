@@ -9,7 +9,7 @@ Use meaning packets when a plain-language report names no file. The script ranks
 
 ## Know what needs authority
 
-- **Free steps** are keyword packets, local meaning packets on the GPU or processor, a live holder, `--probe`, `pack`, `check` and the paired launcher's `--plan`. They make no paid model calls.
+- **Free steps** are keyword packets, local meaning packets on the GPU or processor, a live holder, `--probe`, `pack`, `check` and Bare Agents' `run_oneshot.py --plan`. They make no paid model calls.
 - **Ask first** before installing packages, downloading a model or launching agents. Launching sends packet code to a model and uses allowance.
 - The scripts never download anything.
 

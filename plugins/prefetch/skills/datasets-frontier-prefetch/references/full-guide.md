@@ -3,10 +3,10 @@
 Start with the [short guide](../SKILL.md). From this skill folder use `python -I -B scripts/NAME.py --help`. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. The examples below also work from another directory if you replace the skill path. Use local commands only on authorised data.
 
 - One or two known reads are usually quicker directly.
-- Use [whole files](job-packets.md) for a change to known text. This is a complete snapshot of each listed file with a hash manifest. A paired workflow creates this snapshot for you.
+- Use [whole files](job-packets.md) for a change to known text. This is a complete snapshot of each listed file with a hash manifest. A Bare Agents workflow creates this snapshot for you.
 - Before a fix, a review or an agent's brief, [fetch everything the job needs](packets.md#everything-a-job-needs) in one command.
 - For only the places a brief names, use a [code packet](packets.md). It holds excerpts around the named lines, so open the file for anything beyond them. For a broad overview, use a folder packet.
-- For questions with unknown locations, use [meaning packets](meaning-packets.md). Try keywords first, as they need no model or index. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM.
+- For questions with unknown locations, use [meaning packets](meaning-packets.md). Keywords alone need no model or index: use them for a few quick questions on a small tree. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM.
 - For a small set of commits in a clone, use [local Git](local-git.md). Batch independent remote reads with the [GitHub helper](github-reads.md).
 - A packet is source material. Check the coverage, freshness, permission boundary and content before use. A size warning does not start workers or approve spending.
 
@@ -103,7 +103,7 @@ claude -p --model haiku --tools "" --disable-slash-commands --strict-mcp-config 
 
 ### Get more from a reader
 
-- **Size the packet in tokens, not megabytes.** Numbered code runs at about 2.4 bytes a token, and notes, tables and logs at about 1.7. Keep it under about 800,000 tokens for a model with a million-token window: about 2 MB of code or 1 MB of notes. In one run, 12 of 16 packets of notes at 2 MB were refused as too long.
+- **Size the packet in tokens, not megabytes.** Numbered code runs at about 2.4 bytes a token, and notes, tables and logs at about 1.7. Keep it under about 800,000 tokens for a model with a million-token window: about 1.9 MB of code or 1.36 MB of notes. In one run, 12 of 16 packets of notes at 2 MB were refused as too long.
 - **Haiku can find things in a big packet.** It found 99 of 100 planted markers in packets of 0.5 to 2.3 MB of code. For pulling a lot of reading together, prefer Sonnet.
 - **Work out the cost first** and put it in the plan.
 - **Cap the answer's length in words.** A reader that runs out of budget is paid for and saves nothing.
