@@ -1,0 +1,57 @@
+# Architecture
+
+The parts, what each owns, and how they join.
+
+```text
+              your chat
+                 │ loads a skill
+   ┌─────────────┼──────────────────────────────┐
+   │ free        │                              │ paid, with a cap
+ burst        preload ── payload        one-shot · tracers · escalate · pipeline · builder
+ batch, gh    lane        pack            send      trace      loop       loop       build
+                 │          │               └─────────┴──── crew ─┴──────────┘
+                 └── the project, held warm in memory. Everyone asks the same copy
+```
+
+| Script | Owns | Used by |
+|---|---|---|
+| `batch.py` | Many commands in one call, side by side, in steps or in waves | burst |
+| `gh.py` | Many GitHub reads at once, every open pull request in a table | burst |
+| `prefetch.py` | The first call on a job: warm the project, run the first commands, find the nearest code, say its size | preload |
+| `lane.py` | The project held in memory: words, meaning and exact lines. One holder for everyone | preload, and every script that looks at a project |
+| `files.py` | What fills a folder, what is there twice | preload |
+| `pack.py` | One file with everything a job needs | payload, one-shot, pipeline |
+| `send.py` | One question to many packets, one bare agent for each | one-shot, pipeline |
+| `trace.py` | A standing crew of Haikus for questions | tracers |
+| `loop.py` | The climb from Haiku to Opus, and the full round with a judge | escalate, pipeline |
+| `build.py` | A whole job in ten steps, one `loop.py` for each piece | builder |
+| `doers.py` | Bare agents with tools, each in its own copy, with a skill if you give one | pipeline |
+| `crew.py` | Loaded bare agents that answer, are wiped and take the next job. The project a bare agent may look at | trace, loop, send, doers, build |
+| `db.py` | Searching `frontier.db` and your own runs | anyone with a question about a number |
+
+- **Skills** hold the moment and the commands. **Scripts** hold the work. Each script explains itself with `--help`.
+- **`frontier.db`** ships with the plugin: the findings, the results behind them, the lessons, and the family of every script. Your own runs are in `~/.frontier/runs.db`, on your computer only.
+- **Results land in a folder of their own.** `loop.py --apply FOLDER` puts files into the project, and `--undo` takes them out.
+- **The builder stops before the merge.** It ends with files that were made, tested and attacked by someone who did not build them. Merged, installed, loaded and working are still to be proved.
+
+## The pipeline
+
+```text
+                    YOU
+              what you asked for
+                     │
+                     ▼
+   ┌───────────►  CONDUCTOR   pictures the finished thing, sends the next batch
+   │                 │
+   │                 ▼
+   │             WARM LANE  ◄── the project, held in memory. Every level can go back in
+   │                 │
+   │              HAIKU      many. Look, read, follow
+   │              SONNET     fewer. Check, correct, join
+   │              OPUS       a few. Each brings the whole finished thing
+   │              FABLE      one. Passes it, or sends it back
+   │                 │
+   │             ADVERSARY   knows only what you first asked for
+   │                 │
+   └───── a small result, and what is still open
+```

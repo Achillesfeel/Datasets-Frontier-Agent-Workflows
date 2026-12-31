@@ -41,3 +41,23 @@ Every script is in the database, with what each version gained and lost:
 ```sh
 python plugins/frontier-loadout/scripts/db.py --sql "select at, kind, lines, what from steps where script = 'packet.py'"
 ```
+
+## What came from where
+
+930 different files were left by the two old plugins, this repository before the rebuild, and the private records of the runs. Each one was read or sorted by what it is, and has a home.
+
+| What it was | Public | Private | Its home now |
+|---|---:|---:|---|
+| Results | 42 | 16 | [EVIDENCE.md](EVIDENCE.md) and `frontier.db` |
+| How to use it | 132 | 10 | The skills, each script's `--help`, [the runbook](../docs/RUNBOOK.md) |
+| Why it was built so | 1 | 19 | [BEST-CHOICES.md](../docs/BEST-CHOICES.md) |
+| What changed | 11 | 74 | This page and [the changelog](../CHANGELOG.md) |
+| Code | 109 | 97 | Replaced by the thirteen scripts |
+| Pictures | 13 | | Left out: made for the old plugins |
+| About another job | 10 | 396 | Left out |
+
+The private ones stay private. Their numbers are in the evidence, without their names. Every public file and its home:
+
+```sh
+python plugins/frontier-loadout/scripts/db.py --sql "select path, kind, home, holds from sources where kind = 'result'"
+```

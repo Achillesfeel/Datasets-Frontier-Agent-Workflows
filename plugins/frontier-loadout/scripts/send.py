@@ -82,7 +82,7 @@ async def run(a):
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
     if a.about:
         print("\n" + "\n\n".join(f"## {p.stem}\n{(out / p.name).read_text(encoding='utf-8').strip()}" for p in todo if (out / p.name).is_file()))
-    return 0 if n == len(todo) else 1
+    return 0 if n == len(todo) else 11 if crew.limit else 1
 
 
 def main():

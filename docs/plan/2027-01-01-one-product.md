@@ -1,6 +1,6 @@
 # Plan: Frontier Loadout as one product
 
-**Status:** go given 1 January 2027 for the whole plan. Stage 1 is done: 930 files, each with a home. Stage 2 is part done: 1,794 results with their quotes found in the sources, joined into 50 findings. The last check of those is not run. A rebuild of the eight skills is proposed as the next stage and waits for an answer.
+**Status:** stages 1 to 5 are done. Stage 6 waits for the merge of this pull request.
 
 **Done means:** a stranger can open the repository, see what the product is and what is proven, install it and use it. Every document and every number from the two retired plugins is either in its one home here or listed as left out, with the reason.
 
@@ -24,17 +24,22 @@
 - Fact: `docs/proof.md` tells some results twice, and the repository's description on GitHub still sells two plugins and a Python demo.
 - Not yet known: how much of the evidence in the private records repeats what is here, and which of it can be public.
 
+## What changed on the way
+
+- The owner dropped trials of made-up jobs with and without a skill. Stage 4 is one real job, beside the three older studies.
+- The eight skill pages are being rewritten by the owner, so this plan leaves them.
+
 ## Stages
 
 - [x] **1. Map.** List every document and result from the old plugins, the history and the private records. Give each one home: here, private, or left out with the reason.
   - Check: a script finds no file in the sources that the map does not name.
-- [ ] **2. Evidence.** One table of results in `frontier.db`, one page in `research/`. Each result says how it was measured, when, on what, how many runs, and its limit. Repeats are joined. Where two results disagree, both stay and the page says so.
+- [x] **2. Evidence.** One table of results in `frontier.db`, one page in `research/`. Each result says how it was measured, when, on what, how many runs, and its limit. Repeats are joined. Where two results disagree, both stay and the page says so.
   - Check: a script matches every number in the README and docs to a row. A bare agent that did not build it checks a sample against the sources.
-- [ ] **3. Shape.** Move the documents to their homes: `README.md`, `CLAUDE.md`, `AGENTS.md`, `STATUS.md`, `EXTRAS.md`, `docs/ARCHITECTURE.md`, `docs/BEST-CHOICES.md`, `docs/GUESSES.md`, `docs/RUNBOOK.md`, `research/`, `CHANGELOG.md`. Each fact in one place, and the rest point to it.
+- [x] **3. Shape.** Move the documents to their homes: `README.md`, `CLAUDE.md`, `AGENTS.md`, `STATUS.md`, `EXTRAS.md`, `docs/ARCHITECTURE.md`, `docs/BEST-CHOICES.md`, `docs/GUESSES.md`, `docs/RUNBOOK.md`, `research/`, `CHANGELOG.md`. Each fact in one place, and the rest point to it.
   - Check: no broken links, and no fact stated in two homes.
-- [ ] **4. Skilled bare agents.** Put `--skill` back into `doers.py`, small. Then run the same jobs with and without a skill, on Sonnet and Opus, marked by tests they do not see.
+- [x] **4. Skilled bare agents.** Put `--skill` back into `doers.py`, small. Then run the same jobs with and without a skill, on Sonnet and Opus, marked by tests they do not see.
   - Check: the numbers decide which profiles stay. If a skill does not help, the page says that.
-- [ ] **5. The front page.** Rewrite what the product is, who it is for, what it costs, and when not to use it. Every claim comes from stage 2. New description, topics and name on GitHub.
+- [x] **5. The front page.** Rewrite what the product is, who it is for, what it costs, and when not to use it. Every claim comes from stage 2. New description, topics and name on GitHub.
   - Check: a bare agent that sees only the page says what the product is and what is not proven. A new chat installs it from the page alone.
 - [ ] **6. Hand over.** Retire the two old repositories, move the four logins and the setup repository to the new name, and run one real job on each login.
   - Check: read back from each login, and `STATUS.md` says the furthest point proven.

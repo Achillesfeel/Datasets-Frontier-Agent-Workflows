@@ -1,17 +1,17 @@
 {
-  "name": "datasets-frontier-agent-workflows",
+  "name": "frontier-loadout",
   "owner": {
     "name": "Datasets Frontier"
   },
   "metadata": {
-    "description": "A warm project, a crew of cheap workers, and one finished thing back."
+    "description": "Cheap models get real work right when the ask is exact and something checks the answer. This packs what they need, sends them out, and brings one finished thing back."
   },
   "plugins": [
     {
       "name": "frontier-loadout",
       "source": "./plugins/frontier-loadout",
-      "description": "Load up for the job, then go. Everything in one call, a project held warm, bare agents in controlled batches, and a ten-step builder. From one tiny job to a whole thing.",
-      "version": "1.0.3"
+      "description": "Cheap models get real work right when the ask is exact and something checks the answer. This packs what they need, sends them out, and brings one finished thing back.",
+      "version": "1.1.0"
     }
   ]
 }

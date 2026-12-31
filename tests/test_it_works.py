@@ -165,6 +165,10 @@ def test_send_and_doers(shop):
     shop("send", "what is this?", "--packets", shop.tmp / "cut", "--out", shop.tmp / "said")
     assert len(list((shop.tmp / "said").glob("*.md"))) == len(list((shop.tmp / "cut").glob("*.md")))
     shop("doers", "make it", "--copies", shop.root, "2", "--out", shop.tmp / "work")
+    (shop.tmp / "how").mkdir()
+    (shop.tmp / "how/SKILL.md").write_text("---\nname: how\ndescription: x\n---\nslowly")
+    shop("doers", "make it", "--copies", shop.root, "1", "--out", shop.tmp / "skilled", "--skill", shop.tmp / "how")
+    assert (shop.tmp / "skilled/copy1/REPORT.md").is_file() and not (shop.tmp / "skilled/copy1/.claude").exists()
     assert (shop.tmp / "work/copy2/made.txt").is_file() and not (shop.root / "made.txt").exists()
 
 
