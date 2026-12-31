@@ -1,0 +1,13 @@
+{
+  "name": "frontier-loadout",
+  "displayName": "Frontier Loadout",
+  "version": "1.0.0",
+  "description": "Load up for the job, then go. Everything in one call, a project held warm, bare agents in controlled batches, and a ten-step builder. From one tiny job to a whole thing.",
+  "author": {
+    "name": "Datasets Frontier"
+  },
+  "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
+  "license": "MIT",
+  "icon": ".claude-plugin/icon.png"
+}

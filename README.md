@@ -1,83 +1,125 @@
-![Datasets Frontier Agent Workflows. Prefetch gathers source evidence, Bare Agents distributes it to workers and a check brings the results together.](docs/assets/agent-workflows.png)
+# Frontier Loadout
 
-# Prefetch and Bare Agents
+**Load up for the job, then go. From one tiny job to a whole thing built in ten steps.**
 
-I use these two Claude Code plugins to give several workers the same code to review, then test the fixes they come up with.
+**A lot of the time in agent work goes between the steps, not in the thinking. This cuts the time between the steps.**
 
-[Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
+Eight commands, one at a time: 14 seconds. The same eight in one call: **half a second**.
 
-| [Prefetch](plugins/prefetch/README.md) · 1.15.3 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.12 |
-|---|---|
-| Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
-| [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |
+## One plugin, eight skills, each for its moment
 
-Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges.
+You do not have to call them. Each is named for a moment in a job, and Claude reaches for it when that moment comes.
 
-## Try it without a model
+| The moment | Skill | What happens | Cost |
+|---|---|---|---|
+| Two or more things to run or read | **burst** | They go together. Always on, loaded or not | free |
+| A job starts in a project | **preload** | The project is held in RAM and searched on the graphics card. Done by the time its page opens | free |
+| Someone else has to do it or see it | **payload** | One file with everything in it | free |
+| A small thing to write: tests, a page, a note | **one-shot** | It packs the place and gives it to one bare worker | a few cents |
+| How does this hang together? | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
+| A fix, and a command that proves it | **escalate** | Haiku tries, then sonnet, then opus | 20 to 45 cents |
+| Too big for one chat | **pipeline** | The whole crew, round after round | dollars, with a cap |
+| A whole thing, start to finish | **builder** | Ten steps: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up | dollars, with a cap |
 
-An archive browser has 21 records and shows ten per page. The first page skips ten records. The last page is missing.
+They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went preload, escalate, payload by itself.
 
-Run this with Git and Python 3.10 or later from a directory where both folders will be new.
+The first three never start a model.
 
-```sh
-git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
-cd Datasets-Frontier-Agent-Workflows
-python -I -B demo.py ../frontier-demo
-```
+## What to send, by size
 
-The demo uses the Python standard library and stops at the plan.
+How much there is to read decides it, not how small the job is. **preload** measures the project and says which row you are on.
+
+| The job | Fire, in this order | Workers | What was measured |
+|---|---|---|---|
+| One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
+| A small thing to write, or several | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | 14 s and US$0.055, against 37 s and US$0.16 for a chat |
+| A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
+| Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
+| Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
+| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 135 s, US$4.46 |
+| Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
+
+**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten workers with tools at a time, never more than 20. "Big" is a line drawn at 1,000 files: 295 and 17,747 were measured, and nothing between.
+
+**What beats all of it is the ask.** A brief the person had corrected got 42 of 48 right. One nobody read got 13.
+
+## The pipeline
+
+The **pipeline** skill runs this once. **builder** runs it for every piece.
 
 ```text
-Prefetch     evidence.md includes page_count and first_row
-Bare Agents  contest with challenges | up to 11 agents and 8 probes
-Plan         US$3.70 planning ceiling | no model calls made
-Inspect      JOB.json and plan.json in the new folder
+                    YOU
+              what you asked for
+                     │
+                     ▼
+   ┌───────────►  CONDUCTOR   pictures the finished thing, sends the next batch
+   │                 │
+   │                 ▼
+   │             WARM LANE  ◄── the project, held in memory. Every level can go back in
+   │                 │
+   │              HAIKU      many. Look, read, follow
+   │              SONNET     fewer. Check, correct, join
+   │              OPUS       a few. Each brings the whole finished thing
+   │              FABLE      one. Passes it, or sends it back
+   │                 │
+   │             ADVERSARY   knows only what you first asked for
+   │                 │
+   └───── a small result, and what is still open
 ```
 
-Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts at 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
+The work spreads wide. The judgement comes back in. The lane never goes cold.
 
-The US$3.70 estimate includes every planned worker and probe. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
+## Does it work?
 
-## Test results
+| | Before | After |
+|---|---|---|
+| Writing the missing tests for two functions | 37 s, US$0.16, one chat | **14 s, US$0.055, one bare worker each** |
+| Eight commands | 14.3 s, one by one | **0.52 s, in one call** |
+| 30 GitHub reads | 15.9 s | **2.8 s** |
+| Saying exactly what you want, 1,440 tries | 43% right | **83% right** |
+| Finding 34 hidden facts in 366 reports | 28 and 33 found, one chat | **all 34, 17 s, US$1.20, one wave of sonnets** |
+| Opening 17,732 files | | **answers after 14 s, then 0.18 s a question** |
+| Starting a worker | about 43,000 tokens | **about 650** |
+| 8 bad changes that had passed their test | all 8 got through | **68 of 72 reviews caught them** |
 
-Eight faulty patches passed a basic test. Three models reviewed each patch three times. Of the 72 replies, 68 rejected the faulty patch and four were invalid. The same reviewers accepted the eight correct patches in all 72 assessments. [Run the paired examples locally](plugins/bare-agents/benchmarks/README.md#check-it-yourself).
+[How each was tested, and where it stops](docs/proof.md). It is not always quicker: on a small job in a new chat, plain Claude is as quick.
 
-In a separate Python retrieval experiment, readers traced a sound through a game engine. One reader explained why the mixer might receive silence and cited a real callback. That callback belonged to a different playback path.
-
-![Warm readers saved time on three tasks, with lower total scores from both reviewers. The separate index build cost 382 seconds.](docs/assets/reader-results.svg)
-
-Six readers tackled three tasks on 100 MB of code. For each task, one reader used a shared Prefetch index and one built a fresh index. The times added up to 126.6 seconds with the shared index and 179.3 seconds with fresh indexes. The playback task accounted for 35.6 of the 52.7 seconds saved.
-
-The shared index took 382.4 seconds to build and 2.8 seconds to open. With setup included, the fresh readers finished first. Both blind reviewers also scored their answers higher overall. Each pair ran once. This was a Python retrieval study outside Claude Code. The Bare Agents launcher and plugin installation were outside its scope. [Full timings and grades](docs/evidence.md)
-
-| Study | Result |
-|---|---|
-| [12 GB on one laptop](docs/evidence.md#what-fit-on-one-laptop) | Prefetch indexed 162,591 text files in 32 minutes. The saved index opened in eight seconds. |
-| [54 workers](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | All 54 replied. Of 60 edits selected, 52 still matched the source. |
-| [1,440 repair attempts](docs/evidence.md#what-helped-the-workers) | Workers passed 595 of 720 attempts with precise requests and 312 of 720 with vague ones. Precise requests did better on 11 of 12 jobs. |
+[How it got here](docs/story.md): two months, 49 scripts, and what each one gained and lost.
 
 ## Install in Claude Code
 
-Add the marketplace once. Use the install line for either plugin or both.
-
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
-/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
-/plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
+/plugin install frontier-loadout@datasets-frontier-agent-workflows
 ```
 
-Check the two [Claude Code commands](docs/architecture.md#how-claude-code-finds-the-skills) after installation. Each command starts with the plugin name, followed by the skill name.
+Python 3.10 or later, and Git. Without the next line the lane searches by words. With it, by meaning too, on your graphics card. Once for each computer:
 
-If you [installed an earlier version](docs/architecture.md#using-an-existing-installation), check which copy is active. Keep your indexes and job folders private. A packet can contain source code. Check what each worker will receive and which commands it can run.
+```sh
+python plugins/frontier-loadout/scripts/lane.py setup .
+```
 
-## Contributing
+## Run it by hand
 
-I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-evidence-get-lost) in a small public example. Two similar functions and a test that proves which one runs would help.
+Each script explains itself with `--help`.
 
-| Guides | Project files |
+| | |
 |---|---|
-| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 18 tools. |
-| [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 139 tables across 35 study groups. Several tables describe the same runs. |
-| [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
+| `batch.py` | burst: many commands in one call, side by side, in steps or in waves. |
+| `gh.py` | burst: many GitHub reads at once, or every open pull request in a table. |
+| `prefetch.py` | preload: RAM, graphics card, first commands and the code nearest to the job, together. |
+| `lane.py` | preload: a project held in memory. Ask in words, find exact text, read lines. |
+| `files.py` | preload: what fills a folder, what is there twice, what is only here. |
+| `db.py` | preload: search what was measured and learnt, and your own runs. |
+| `pack.py` | payload: everything a job needs in one file, or whole folders in big packets. |
+| `trace.py` | tracers: a cheap haiku for each question, from a crew that stands by. |
+| `loop.py` | escalate and pipeline: from the cheapest model up, or the whole crew round after round. |
+| `send.py` | one-shot: packs a place and gives it to one bare worker. Also one question to many files. |
+| `doers.py` | pipeline: workers with tools, each in its own copy. |
+| `build.py` | builder: a whole job in ten steps, one crew for each piece. |
 
-[Datasets Frontier](https://github.com/Achillesfeel) · [Source history](docs/architecture.md#source-history) · [Research plan](docs/roadmap.md) · [MIT licence](LICENSE)
+```sh
+python plugins/frontier-loadout/scripts/db.py "warm lane"      # search all that was measured and learnt
+```
+
+[MIT licence](LICENSE)

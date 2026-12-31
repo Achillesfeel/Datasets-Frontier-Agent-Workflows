@@ -4,20 +4,14 @@
     "name": "Datasets Frontier"
   },
   "metadata": {
-    "description": "Prepare source evidence with Prefetch and plan or run scoped Claude Code workers with Bare Agents. Install either plugin or both."
+    "description": "A warm project, a crew of cheap workers, and one finished thing back."
   },
   "plugins": [
     {
-      "name": "datasets-frontier-prefetch",
-      "source": "./plugins/prefetch",
-      "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
-      "version": "1.15.3"
-    },
-    {
-      "name": "datasets-frontier-bare-agents",
-      "source": "./plugins/bare-agents",
-      "description": "Give independent Claude Code workers a task and a packet of evidence. Plan costs, compare proposals, run local checks and review the selected patch.",
-      "version": "2.8.12"
+      "name": "frontier-loadout",
+      "source": "./plugins/frontier-loadout",
+      "description": "Load up for the job, then go. Everything in one call, a project held warm, bare agents in controlled batches, and a ten-step builder. From one tiny job to a whole thing.",
+      "version": "1.0.0"
     }
   ]
 }
