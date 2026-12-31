@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Everything one job needs, in one file a worker can read: the code, who uses it, its tests, its docs and its last changes.
+"""Everything one job needs, in one file a bare agent can read: the code, who uses it, its tests, its docs and its last changes.
 
   pack.py PROJECT src/a.py:120 other_function --out job.md     places and names you know
   pack.py PROJECT src/a.py:120-180 --out job.md                exactly those lines

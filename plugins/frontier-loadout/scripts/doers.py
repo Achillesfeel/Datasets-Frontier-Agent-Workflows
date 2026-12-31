@@ -2,9 +2,9 @@
 """Workers with hands: each gets its own folder and tools, and does the whole job in there.
 
   doers.py "Make the test in check.py pass. Change only src/." --folders work/a work/b --model sonnet
-  doers.py @task.md --copies PROJECT 3 --out work        three workers, each in its own copy of PROJECT
+  doers.py @task.md --copies PROJECT 3 --out work        three bare agents, each in its own copy of PROJECT
 
-They can read, write and run commands, so give them copies, never the real thing. Each leaves REPORT.md in its folder.
+They can read, write and run commands, so give them copies, not the real thing. Each leaves REPORT.md in its folder.
 """
 import argparse
 import asyncio
@@ -84,7 +84,7 @@ def main():
     ap.add_argument("--model", default="sonnet", choices=("haiku", "sonnet", "opus", "fable"))
     ap.add_argument("--effort", default="medium", choices=("low", "medium", "high"))
     ap.add_argument("--tools", default="Bash,Read,Write,Edit,Glob,Grep")
-    ap.add_argument("--budget-usd", type=float, default=2.0, help="for each worker (default 2)")
+    ap.add_argument("--budget-usd", type=float, default=2.0, help="for each bare agent (default 2)")
     ap.add_argument("--cap-usd", type=float, default=10.0, help="for all of them (default 10)")
     ap.add_argument("--at-once", type=int, default=8)
     ap.add_argument("--timeout", type=float, default=1800)

@@ -76,7 +76,7 @@ Two rounds, same answers in the same order, November 2026.
 
 *Limits: One laptop and one connection.*
 
-## No prompt cache for a worker that answers once
+## No prompt cache for a bare agent that answers once
 
 **Before:** US$0.30  
 **After:** US$0.16, same time
@@ -108,11 +108,11 @@ Requests in everyday words to a new sonnet chat, once each. The first run had 30
 **Before:** 312 of 720 right (43%)  
 **After:** 595 of 720 right (83%)
 
-12 repair jobs, 1,440 tries, marked by tests the workers never saw.
+12 repair jobs, 1,440 tries, marked by tests the bare agents never saw.
 
 *Limits: 12 chosen jobs. One of them went the other way.*
 
-## Workers sharing a warm index finish sooner and read far less
+## Bare agents sharing a warm index finish sooner and read far less
 
 **Before:** 179 s, 403 MB read, 34,753 file reads  
 **After:** 127 s, 59 MB read, 4,142 file reads
@@ -138,23 +138,23 @@ One 12 GB folder on one laptop, 32 minutes to index.
 
 *Limits: Measured once.*
 
-## A worker starts almost empty
+## A bare agent starts almost empty
 
 **Before:** about 43,000 tokens for an ordinary subagent  
 **After:** about 650 tokens
 
-Read from the first reply of each kind of worker.
+Read from the first reply of each kind of bare agent.
 
 *Limits: The larger figure is from one setup with its memory and skills loaded.*
 
-## A loaded worker answers in half a second
+## A loaded bare agent answers in half a second
 
 **Before:** 1.4 s from a cold start  
 **After:** 0.45 to 0.96 s
 
 The same one-word question to all four models, cold and already loaded, 31 December 2026.
 
-*Limits: One Linux machine. A worker is wiped between jobs in 0.07 s and was shown to have forgotten.*
+*Limits: One Linux machine. A bare agent is wiped between jobs in 0.07 s and was shown to have forgotten.*
 
 ## Cheap reviewers catch a bad change that passed its test
 
@@ -167,7 +167,7 @@ Eight pairs of small changes, three models, three reviews each.
 
 ## Four levels of models work through a job together
 
-**54 of 54 workers answered in about 6 minutes for US$4.92**
+**54 of 54 bare agents answered in about 6 minutes for US$4.92**
 
 30 haiku, 15 sonnet, 6 opus and 3 fable over one set of guide pages.
 
@@ -175,7 +175,7 @@ Eight pairs of small changes, three models, three reviews each.
 
 ## Wide and tiny works
 
-**1,000 drafts through 89 loaded workers in 112 s for US$2.37**
+**1,000 drafts through 89 loaded bare agents in 112 s for US$2.37**
 
 15 lines of code to each haiku, then sonnet, opus and fable, 31 December 2026.
 
@@ -192,8 +192,8 @@ The same six checks, five pairs in alternating order.
 
 ## Big packets
 
-**Before:** 24,000 characters a worker, sonnet: 33 of 34 found, 20 s, US$1.31  
-**After:** 60,000 characters a worker, sonnet: 34 of 34 found, none wrong, 17 s, US$1.20
+**Before:** 24,000 characters a bare agent, sonnet: 33 of 34 found, 20 s, US$1.31  
+**After:** 60,000 characters a bare agent, sonnet: 34 of 34 found, none wrong, 17 s, US$1.20
 
 366 made-up visit reports, 725,000 characters, with 34 hidden sentences and hundreds of near misses, all in different words. Haiku alone, tried twice at most sizes, found 26 to 33 of them for 3 to 17 cents, whatever the packet size, so its reading needs the levels after it. The whole crew, `loop --read`, had all 34 and nothing wrong after its first round, in 95 s for US$1.73. Its judge still sent that round back, because nobody had told it every line had been read. It is told now.
 
@@ -207,7 +207,7 @@ One run each, on a Linux computer with 4 cores and no graphics card.
 |---|---|---|
 | One question about a library, answered from its code | One chat, looking for itself: 42 s, US$0.26 | A tracer: 2.5 s, US$0.001. With `--sure`, settled by sonnet: 8 s, US$0.015 |
 | A small fix with a check | One chat: 79 s, US$0.29 | Haiku first, then fable judges: 25 s, US$0.18 |
-| 10 workers' first answers | Started for the call: about 3 s | Standing by: 0.7 to 2.5 s |
+| 10 bare agents' first answers | Started for the call: about 3 s | Standing by: 0.7 to 2.5 s |
 | 100 reports read once by 4 sonnets | With the prompt cache: US$0.30 | Without it: US$0.16, same time |
 | Eight hash commands that hang together, timed in November on a Windows laptop | Eight tool calls: 14.3 s and 15.5 s | One call: 0.52 s and 0.48 s, about 30 times quicker. Nearly all of it was the wait between calls |
 | 17,732 files | Searched off the drive: 1.9 s | Held in memory: 0.05 s for a question in words. First load 14 s, later ones 2.4 s |
@@ -238,14 +238,14 @@ What broke, and is fixed: a command that left something running held the whole b
 
 ## The skills themselves
 
-Tested with Anthropic's skill-creator method: the same request to a fresh sonnet chat, with and without the skills. Five handover files from one library: 49 to 63 s with Prefetch's fuller packets (three runs), 73 to 166 s without (six runs), every file complete both ways. Finding one thing in a small library, Prefetch took 48 to 57 s and plain sonnet 35 to 49 s: sonnet already batches well by itself, and cheaper workers gain most. On jobs one chat can hold, the skills gave no better marks and cost the same or more: a one-page app took a crew 133 s and US$0.45, one chat 37 s and US$0.15.
+Tested with Anthropic's skill-creator method: the same request to a fresh sonnet chat, with and without the skills. Five handover files from one library: 49 to 63 s with Prefetch's fuller packets (three runs), 73 to 166 s without (six runs), every file complete both ways. Finding one thing in a small library, Prefetch took 48 to 57 s and plain sonnet 35 to 49 s: sonnet already batches well by itself, and cheaper bare agents gain most. On jobs one chat can hold, the skills gave no better marks and cost the same or more: a one-page app took a crew 133 s and US$0.45, one chat 37 s and US$0.15.
 
 *Limits: few runs, on one library, with other work on the same computer. The small jobs ran once each way.*
 
 ## What it taught us
 
 - **Nearly all the time goes between the steps.** Not in the thinking. Eight commands took 14 s in eight calls and half a second in one.
-- **Big and full packets beat many small ones.** A worker that starts with everything in front of it does not go looking.
+- **Big and full packets beat many small ones.** A bare agent that starts with everything in front of it does not go looking.
 - **Name a skill for its moment.** Its description is in front of the chat all the time, so the name and the moment do the calling.
 - **When a thing is wiped, look at what lived inside it.** The fastest helper of all sat inside an app that did nothing, and went with it.
 - **Push it until it breaks, then fix the cause.** Most guards were written for things that never happened. The real faults showed up in one afternoon of pushing.

@@ -20,7 +20,7 @@ With --root and --check there is a quick way first: haiku tries alone, then sonn
 the adversary. The crew goes out only when none does.
 Not passed, or drifted: the open points become the next plan, and the best one so far is kept.
 
-Workers have no tools and start at about 650 tokens. They ask for what they want to see (LOOK, FIND, OPEN) and the script
+Bare agents have no tools and start at about 650 tokens. They ask for what they want to see (LOOK, FIND, OPEN) and the script
 answers from the lane. Nothing in PROJECT is changed. RESULT.md and files/ are in the --out folder.
 Exit codes: 0 passed, 1 the best so far but not passed, 2 wrong arguments, 4 nothing came back, 11 a usage limit.
 """
@@ -414,8 +414,8 @@ def main():
     ap.add_argument("--quick", action="store_true", help="with --check: what passes the command is done, with no judge. For a strong check only")
     ap.add_argument("--shape", default="12,4,2,1", help="haiku, sonnet, opus, fable (default 12,4,2,1). Wide: 100,50,10,1")
     ap.add_argument("--rounds", type=int, default=3, help="most times round (default 3)")
-    ap.add_argument("--turns", type=int, default=4, help="rounds of looking each worker has (default 4)")
-    ap.add_argument("--cap-usd", type=float, default=5.0, help="starts no worker past this (default 5)")
+    ap.add_argument("--turns", type=int, default=4, help="rounds of looking each bare agent has (default 4)")
+    ap.add_argument("--cap-usd", type=float, default=5.0, help="starts no bare agent past this (default 5)")
     ap.add_argument("--at-once", type=int, default=40, help="workers at one time, about 90 MB each (default 40)")
     ap.add_argument("--timeout", type=float, default=600, help="seconds for one answer or check (default 600)")
     ap.add_argument("--index-model", metavar="DIR", help="the lane's search model (default: the one setup put there)")

@@ -6,7 +6,7 @@
   prefetch.py PROJECT "..." --run "python -m pytest -q" "npm test" --read src/fees.py --out job.md
 
 What it does, all at the same time:
-  RAM    reads the project off the drive once and holds it, for you and every worker, until lane.py close
+  RAM    reads the project off the drive once and holds it, for you and every bare agent, until lane.py close
   GPU    searches by meaning on the graphics card when there is one that is set up. It says so when it is not
   batch  runs git status, the last commits and your own commands side by side
 Then a full packet of the places your words point at. It starts no model and changes nothing.
@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--run", nargs="+", action="extend", default=[], metavar="COMMAND")
     ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH")
     ap.add_argument("--deadline", type=float, default=100, help="seconds for the commands (default 100)")
-    ap.add_argument("--out", help="save it all here as a packet for a worker")
+    ap.add_argument("--out", help="save it all here as a packet for a bare agent")
     a = ap.parse_intermixed_args()
     if a.here:                                      # fired as a skill loads: only ever in a project, and never a reason to stop
         if not any((d / ".git").exists() for d in (Path.cwd(), *Path.cwd().parents)):
@@ -65,7 +65,7 @@ def main():
         cards = cards.result()
     on, slow = str(at.get("search", "")), at.get("loading")
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else "loading the search now. It says which card when it is done" if slow or on.startswith("words now") else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
-    head = "\n".join(["# Preload", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
+    head = "\n".join(["# Preload", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every bare agent" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
                       f"GPU    {gpu}", f"search {on or 'none'}", *([f"next   {size(at)}"] if at else []), f"ready in {time.time() - t0:.1f} s"])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)

@@ -5,7 +5,7 @@ description: "Put everything a job needs into one file. Load it when work or kno
 
 # Payload
 
-A worker with everything in front of it does not have to look. Big and full beats many small.
+A bare agent with everything in front of it does not have to look. Big and full beats many small.
 
 | You want | Run |
 |---|---|
@@ -22,4 +22,4 @@ Use `python3` where there is no `python`.
 2. **Put a few lines on top:** what the job is, what done looks like, what to leave alone.
 3. **Do not gather the same things again by hand.** The packet is the handover.
 
-**Next:** one bare worker to write something from it, **one-shot**. Many packets and one question, or a worker with hands, **pipeline**.
+**Next:** one bare agent to write something from it, **one-shot**. Many packets and one question, or a bare agent with hands, **pipeline**.

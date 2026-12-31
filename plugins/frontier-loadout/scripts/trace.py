@@ -101,7 +101,7 @@ def version():
 
 
 async def hold(minutes):
-    """The standing crew: loaded workers and open lanes, kept between calls. It ends by itself."""
+    """The standing crew: loaded bare agents and open lanes, kept between calls. It ends by itself."""
     a = argparse.Namespace(cap_usd=1e9, at_once=40, timeout=120, turns=4)
     out, key, lanes, last, busy = Path(tempfile.mkdtemp()), secrets.token_hex(16), {}, time.time(), 0
     crew, end = Crew(a, out), asyncio.Event()
@@ -120,7 +120,7 @@ async def hold(minutes):
             if ask.get("ping"):
                 w.write(b'["here", 0]\n')
                 return await w.drain()
-            b, mine = argparse.Namespace(**ask), copy.copy(crew)            # the same workers, its own purse
+            b, mine = argparse.Namespace(**ask), copy.copy(crew)            # the same bare agents, its own purse
             mine.a, mine.spent, mine.stats, mine.limit = b, 0.0, {}, []
             if b.project not in lanes:
                 lanes[b.project] = Lane(b.project, None)
@@ -135,7 +135,7 @@ async def hold(minutes):
                 text, code = await answer(b, mine, lane, tell)
             else:
                 await asyncio.gather(opening, crew.warm("haiku", max(0, 6 - len(crew.idle["haiku"]))), crew.warm("sonnet", max(0, 3 - len(crew.idle["sonnet"]))))
-                text, code = f"warm: {len(lane.names)} files, {lane.state}, {sum(map(len, crew.idle.values()))} workers standing by for {minutes:g} minutes", 0
+                text, code = f"warm: {len(lane.names)} files, {lane.state}, {sum(map(len, crew.idle.values()))} bare agents standing by for {minutes:g} minutes", 0
             w.write(json.dumps([text, code]).encode() + b"\n")
             await w.drain()
         finally:

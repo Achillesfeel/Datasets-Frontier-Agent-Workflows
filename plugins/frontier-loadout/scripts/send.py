@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Put one precise question to many files, all at once. Each worker gets a full packet of them and answers for each file.
+"""Put one precise question to many files, all at once. Each bare agent gets a full packet of them and answers for each file.
 
   send.py "Which function here can lose a user's file? Name the line." --packets FOLDER --model haiku --out ANSWERS
   send.py "Write the tests this is missing" --about PROJECT late_fee src/pages.py:40 --model sonnet
 
-The second is the smallest job there is: it packs each place full, gives each to one bare worker, and prints what comes back.
+The second is the smallest job there is: it packs each place full, gives each to one bare agent, and prints what comes back.
 
-Workers have no tools. Files are packed together up to --fill characters a worker, and every .md file gets its own answer file. A file
-NAME.task beside NAME.md is that file's own question, with a worker to itself. Run it again and only the ones without an answer are sent.
+Bare agents have no tools. Files are packed together up to --fill characters a bare agent, and every .md file gets its own answer file. A file
+NAME.task beside NAME.md is that file's own question, with a bare agent to itself. Run it again and only the ones without an answer are sent.
 """
 import argparse
 import asyncio
@@ -66,7 +66,7 @@ async def run(a):
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
     remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
-    print(f"{n} of {len(todo)} answered by {len(packs)} workers, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
+    print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
     if a.about:
         print("\n" + "\n\n".join(f"## {p.stem}\n{(out / p.name).read_text(encoding='utf-8').strip()}" for p in todo if (out / p.name).is_file()))
     return 0 if n == len(todo) else 1
@@ -76,11 +76,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ask", help="the question, or @FILE")
     ap.add_argument("--packets", metavar="FOLDER")
-    ap.add_argument("--about", nargs="+", metavar=("PROJECT", "PLACE"), help="pack these places and give each to one worker")
+    ap.add_argument("--about", nargs="+", metavar=("PROJECT", "PLACE"), help="pack these places and give each to one bare agent")
     ap.add_argument("--out", metavar="FOLDER")
     ap.add_argument("--model", default="haiku", choices=("haiku", "sonnet", "opus", "fable"))
     ap.add_argument("--cap-usd", type=float, default=5.0)
-    ap.add_argument("--fill", type=int, default=60000, help="characters of files each worker gets (default 60000; 1 gives every file its own worker)")
+    ap.add_argument("--fill", type=int, default=60000, help="characters of files each bare agent gets (default 60000; 1 gives every file its own bare agent)")
     ap.add_argument("--at-once", type=int, default=40)
     ap.add_argument("--timeout", type=float, default=600)
     a = ap.parse_args()
