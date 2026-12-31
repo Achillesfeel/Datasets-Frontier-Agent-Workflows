@@ -15,7 +15,7 @@ The `plan` command prints the maximum planned spend without calling a model. Act
 
 ## Install in Claude Code
 
-Add the shared marketplace once, then install Bare Agents. If you already use either plugin, check its source before switching. Keep one enabled copy of each. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin.
+Add the shared marketplace once, then install Bare Agents. If you already use either plugin, check its source before switching. Keep one enabled copy of each. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin, and so does a copy from the earlier standalone Bare Agents marketplace. [Using an existing installation](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation)
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
@@ -83,6 +83,25 @@ In the first real `build-review` run, Sonnet built a fix to Prefetch and Opus ap
 
 Yes. Eight faulty fixes all passed a quick check. In 72 Claude reviews of those fixes, 68 rejected the fix and none accepted it. The other 4 replies were invalid. Reviewers accepted the eight correct fixes in all 72 reviews. [The numbers and how to recount them](benchmarks/README.md)
 
+On working repairs the answer depends on what a wrong result costs. In a separate study of six jobs, each recipe made 36 attempts.
+
+| Recipe | Correct | Wrong | Stopped |
+|---|---:|---:|---:|
+| `review` | 22 | 11 | 3 |
+| `adversarial` | 18 | 2 | 16 |
+
+If a wrong result is costly, count the stopped jobs as part of the price. These are the original grades, in `graded.scoring_sensitivity` of the [shared results](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json). [All four recipes and the scoring rules](docs/HISTORY.md#28--when-a-smaller-job-was-enough)
+
+## One reader, without Prefetch
+
+If you already have a text packet, the one-shot launcher can plan a single reader. This example uses the supplied brief for a fictional notice. From the root of the checkout, it prints a plan and starts nothing.
+
+```sh
+python -I -B plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py --prompt-file plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice/request.txt --packet plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice/src/brief.md --out-dir ../oneshot-answers --model sonnet --budget-usd 0.70 --cap-usd 0.75 --plan
+```
+
+The plan warns that `brief.md` looks like a brief. Here it is the packet on purpose. `--out-dir` names a folder beside the checkout, because a launch without it writes `answers` beside the packet, inside this repository.
+
 ## Use only what you need
 
 - [One-shot readers](skills/datasets-frontier-bare-agents/references/commands.md#run-one-shot-agents) get one packet and no tools.
@@ -105,4 +124,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, worker limits, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**2.8.13** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/ee0d6e90734e5be50e548a88c44a27bd7b3511f8/docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**2.8.13** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

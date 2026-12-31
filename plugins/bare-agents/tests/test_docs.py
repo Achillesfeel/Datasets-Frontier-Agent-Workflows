@@ -62,6 +62,8 @@ def test_a_broken_link_is_found(tmp_path, monkeypatch):
 # same commit and say why in the changelog.
 LESSONS = {
     "SKILL.md": [
+        "Prefetch writes files and starts no agents.",
+        "Either plugin can be developed and tested without the other.",
         "Cost follows turns times context",
         "a wrong check certifies a wrong patch",
         "Do not use Haiku to draft the check",

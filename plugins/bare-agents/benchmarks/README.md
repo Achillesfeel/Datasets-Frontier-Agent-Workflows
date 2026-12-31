@@ -1,5 +1,7 @@
 # Did a second opinion help?
 
+[Development history](../docs/HISTORY.md) · [Study guide](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/README.md) · [Shared data](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json) · [What was measured](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md)
+
 Yes. This benchmark tests whether a reviewer catches a faulty proposal that passes a quick check. It has eight small synthetic tasks, each with a reference, one correct proposal and one faulty one. Three Claude models judged each proposal three times in each role, which makes 288 reviews.
 
 | Role | Correct accepted | Faulty rejected | Faulty accepted | Invalid replies |
@@ -38,7 +40,7 @@ The [paging example](../skills/datasets-frontier-bare-agents/examples/README.md)
 
 ## Brief, check and ladder study
 
-This is the evidence for [Start from a brief](../skills/datasets-frontier-bare-agents/references/workflows.md#start-from-a-brief). It is separate from the fixtures above. `verify.py` and `score.py` do not check these figures.
+This is the evidence for [Start from a brief](../skills/datasets-frontier-bare-agents/references/workflows.md#start-from-a-brief). It is separate from the fixtures above. `verify.py` and `score.py` do not check these figures. The `study` and `brief-signals` tables in the [shared data](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json) hold them as reported figures.
 
 The study used 24 fresh held-out repair jobs, each run twice. **The user was simulated**: a model holding the precise intent stood in for a person.
 
