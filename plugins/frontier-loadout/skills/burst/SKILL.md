@@ -1,11 +1,11 @@
 ---
 name: burst
-description: "Do it in one call. This works in every job, loaded or not: when you already know two or more commands, reads, searches or look-ups, send them all together in one call. Eight commands in one call took half a second, and one by one they took fourteen. Load it for the script behind it when you have jobs in waves, long lists of steps that stop at a failure and go on from there, slow jobs side by side, or GitHub reads across several repositories or pull requests."
+description: "Load this as soon as a request needs two or more commands, reads, searches or GitHub look-ups, before you run the first one: check the status and the log and run the tests, build then lint then test, find out why a test is flaky, what is open across these repositories. You could run them one at a time, but each call makes the person wait and reads this whole conversation again. Eight commands took 14 seconds one by one and half a second in one call. It runs them side by side, in steps that stop at a failure and carry on from there, or in waves. It is free."
 ---
 
 # Burst
 
-Nearly all the time goes in the wait between calls, and each call reads the whole conversation again. So put everything you already know into one.
+List every command you already know the job needs, and send them in one go.
 
 | You have | Run |
 |---|---|

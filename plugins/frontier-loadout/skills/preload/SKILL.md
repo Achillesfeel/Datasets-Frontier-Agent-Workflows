@@ -1,6 +1,6 @@
 ---
 name: preload
-description: "First move on any job in a project, before you look at anything yourself. Load it when someone asks you to work on, fix, look into, review, continue or get across a project, says something in it is off or broken, or asks where things stand or what is in a folder. Loading it is the work: it reads the project off the drive into RAM and holds it, puts search on the graphics card once that is set up, and hands you git status and the last commits, free, and in about a second for a small project. Then it finds code by plain words. Skip it for a one-line edit to a file you were given."
+description: "Load this first on any job in a project, before your first read, search or git command: work on this, fix it, look into it, review it, carry on, get across it, clean it up, where are we up to, what is in this folder. The page arrives with the first work already done: the project held in memory, git status, the last commits, and which skill the job needs next. It is free, and takes about a second for a small project. From then on you find code by saying what it does. Use it even when you think you know where to look, because it finds the callers and tests you would have missed. If the job is plainly a list of questions, a pile of files or a whole thing to build, go straight to tracers, pipeline or builder, which warm the project themselves."
 allowed-tools: Bash(python *prefetch.py*) Bash(python3 *prefetch.py*)
 ---
 
@@ -36,16 +36,16 @@ It follows changes by itself, gives the graphics card back after 30 quiet second
 
 ## What to send next
 
-How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size. Skills by row: **burst**, **one-shot**, **escalate**, **tracers**, **pipeline**, **pipeline**, **builder**.
+Load the one that fits now, before you start doing it by hand.
 
-| The job | Fire, in this order | Bare agents | What was measured |
-|---|---|---|---|
-| One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
-| A small thing to write, or several | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | 14 s and US$0.055, against 37 s and US$0.16 for a chat |
-| A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
-| Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
-| Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
-| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 135 s, US$4.46 |
-| Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
+| The job | Load |
+|---|---|
+| Several commands or reads | **burst** |
+| Questions about how it works or who uses what | **tracers** |
+| Something that stands by itself: tests, a page, a note | **one-shot** |
+| A fix a command can prove | **escalate** |
+| It has to go to someone else | **payload** |
+| A pile to read, or a hard question about all of it | **pipeline** |
+| A whole thing to make | **builder** |
 
 **The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten bare agents with tools at a time. Above 20, one reply in 40 went missing.

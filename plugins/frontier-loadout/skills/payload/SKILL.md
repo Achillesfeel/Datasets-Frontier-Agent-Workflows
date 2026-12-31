@@ -1,25 +1,23 @@
 ---
 name: payload
-description: "Put everything a job needs into one file. Load it when work or knowledge has to go to someone who cannot see the project: a brief for an agent, a packet for a reviewer or a mate, a handover for whoever takes over. Also when you are about to gather a function, its callers and its tests by hand. One free command packs the whole function, the code it relies on, who uses it, its tests, docs and last changes. It also packs whole folders into big packets for many readers."
+description: "Load this whenever work or knowledge has to leave this chat: brief another agent, hand over to whoever is next, send a mate or a reviewer something they cannot open the project for, write a prompt for a new chat, or gather a function with its callers and tests. Do it before you start copying code by hand, because by hand the callers, the tests and the last changes get left out. One free command puts the whole function, what it relies on, who uses it, its tests, docs and history into one file. It packs whole folders for many readers too."
 ---
 
 # Payload
 
-A bare agent with everything in front of it does not have to look. Big and full beats many small.
-
 | You want | Run |
 |---|---|
-| One packet, by place or name | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT src/billing.py:120 late_fee --out job.md` |
+| Everything about a place | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT src/billing.py:120 late_fee --out job.md` |
 | One packet for each of several | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT --each late_fee split_bill refund --out FOLDER` |
-| Exactly these lines | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT src/billing.py:120-180 --out job.md` |
 | By what it does, in words | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT "the last page is missing" --out job.md`, after **preload** |
-| Whole files, packed for many readers | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT --fill 60000 "*.md" --out FOLDER` |
+| Exactly these lines | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT src/billing.py:120-180 --out job.md` |
+| Whole files, for many readers | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT --fill 60000 "*.md" --out FOLDER` |
 | Every line, in pieces | `python "${CLAUDE_SKILL_DIR}/../../scripts/pack.py" PROJECT "*.py" --cut 80 --out FOLDER` |
 
 Use `python3` where there is no `python`.
 
-1. **Make it, then read it.** Is what the job is about really in there? Is anything private in there?
-2. **Put a few lines on top:** what the job is, what done looks like, what to leave alone.
-3. **Do not gather the same things again by hand.** The packet is the handover.
+1. **Pack it, then read it once.** Is the thing the job is about in there? Is anything private?
+2. **Write the top yourself,** in a few lines: what the job is, what done looks like, what to leave alone. The packet has the code. Only you know the aim.
+3. **Hand it over as it is.** Whoever gets it starts work and does not go looking.
 
-**Next:** one bare agent to write something from it, **one-shot**. Many packets and one question, or a bare agent with hands, **pipeline**.
+**Next:** something written from it, **one-shot**. One question to many packets, **pipeline**.
