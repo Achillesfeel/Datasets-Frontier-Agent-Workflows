@@ -6,6 +6,8 @@
 
 ## Read it from Python
 
+Run this from the combined root.
+
 ```python
 import json
 from pathlib import Path

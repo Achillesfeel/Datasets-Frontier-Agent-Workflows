@@ -28,7 +28,7 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
 
 ## One cycle
 
-1. **Open the lane once**, on the folder the chain's `source_root` names, with `LANE` outside it. From the Prefetch skill folder:
+1. **Open the lane once**, on the folder the chain's `source_root` names, with the lane folder outside it. From the Prefetch skill folder:
 
    ```sh
    python -I -B scripts/lane.py open "JOB/source" "JOB/lane" --note "what this run is for"
@@ -74,7 +74,7 @@ A worker can reach a passing check by changing the check. Give an adversarial re
 1. Build one packet for each proposed change, in a folder that holds only those packets. Each packet holds the goal as the owner wrote it, the project's standing rules, the original files, the worker's whole change and the worker's own report. Prefetch's `job_packet.py` gives the original files whole and numbered: add the rest to a copy of its packet. End it by restating the task.
 2. Use `examples/loop/drift-check-prompt.md` as the prompt file, or your own in the same shape. The reviewer answers `VERDICT`, `DRIFT` and `WHY`.
 3. Pick the reviewer from [which model for which job](full-guide.md#which-model-for-which-job), not from the trial below.
-4. Plan it for free, get the ceiling approved, then launch. Replace `MODEL` and `BUDGET_USD` with your choices.
+4. Plan it for free, get the ceiling approved, then launch. Replace `MODEL` and `BUDGET_USD` with your choices and `APPROVED_USD` with the approved ceiling. The command below is the free plan. Run it again without `--plan` to launch.
 
    ```sh
    python -I -B scripts/run_oneshot.py --prompt-file examples/loop/drift-check-prompt.md --packets-dir "JOB/drift/packets" --out-dir "JOB/drift/out" --model MODEL --effort medium --jobs 3 --budget-usd BUDGET_USD --cap-usd APPROVED_USD --max-output-tokens 1500 --plan

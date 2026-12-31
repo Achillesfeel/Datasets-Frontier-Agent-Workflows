@@ -116,7 +116,7 @@ The path rules, guards and secret rules below hold with `--for` too. The excerpt
 
 ### Several briefs
 
-Save one JSON object per line as `WORK/briefs.jsonl`. Only `root` and `brief` are required.
+Save one JSON object per line as `WORK/briefs.jsonl`. Save a second brief as `WORK/brief-2.md` first, for example `Check scripts/packet.py:20 and who uses it.` Only `root` and `brief` are required.
 
 ```json
 {"root": ".", "brief": "WORK/brief.md", "out": "WORK/one.md", "span": 20}
@@ -127,7 +127,7 @@ Save one JSON object per line as `WORK/briefs.jsonl`. Only `root` and `brief` ar
 python -I -B scripts/packet.py --list-file "WORK/briefs.jsonl" --jsonl
 ```
 
-- A line may also hold `commands`, `max_bytes`, `tests`, `for`, `wide_bytes`, `missing_from` and `keywords_only`.
+- A line may also hold `out`, `span`, `commands`, `max_bytes`, `tests`, `for`, `wide_bytes`, `missing_from` and `keywords_only`.
 - Paths in the list start from the current folder, not the list file.
 - Give each brief its own `out`. Two briefs that would write one file, such as two in one folder that both default to `PREFETCH.md`, are refused with exit 2 before anything is written. With `--for`, a brief's `NAME.wide.md` counts as its file too, so do not give another brief that name.
 - Do not combine `--list-file` with `--root`, `--brief` or `--out`.

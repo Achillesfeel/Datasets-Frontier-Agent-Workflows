@@ -128,7 +128,7 @@ The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The tier defa
 
 - The ceiling adds every scheduled agent's budget and one overhead per tier. It is not a price estimate.
 - Each resumed run gets a new cap. Check `spend.jsonl` first.
-- In the invocation total, `N unknown` includes missing or unpriced worker and probe receipts. Check each tier’s `results.jsonl` and `probes.jsonl` against `spend.jsonl`. Reserve the applicable worker budget for each unknown worker and the planned probe or launcher overhead for an unknown probe. If you cannot separate them, keep the unresolved tier allowance reserved.
+- In the invocation total, `N unknown` includes missing or unpriced worker and probe receipts. Check each tier’s `answers/results.jsonl` and `answers/probes.jsonl` against `spend.jsonl`. Reserve the applicable worker budget for each unknown worker and the planned probe or launcher overhead for an unknown probe. If you cannot separate them, keep the unresolved tier allowance reserved.
 - Agents mostly spend far less than their budget. In the run below the budgets came to 52.50 dollars and the spend to 4.92 dollars. Set each budget as the most you would accept one agent spending, then set the cap to match.
 
 Measured once: a chain reviewed skill pages in three workflows, five slices each, against nine rules.
