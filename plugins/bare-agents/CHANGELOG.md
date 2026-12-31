@@ -1,6 +1,12 @@
 # Changelog
 
+From 2.8.10 the plugin was released from two repositories, and the same version number can describe different changes. Where the notes differ, **Standalone repository.** marks the text from the earlier Datasets-Frontier-Bare-Agents repository and **Combined repository.** marks the text from this one, Datasets-Frontier-Agent-Workflows. Both are quoted as written. An entry without labels reads the same in both. Pull request numbers such as #23 belong to the earlier standalone repository.
+
 ## 2.8.13
+
+What differs: the standalone account below is also in the combined repository's entry, word for word. The combined repository then added the bullets under its own label.
+
+**Standalone repository.**
 
 - `run_oneshot.py` records what each receipt is about: `packet_path`, `answer_name`, `prompt_sha256` and, when the answer was written, `answer_sha256`. Prefetch 1.15.0 already checked these fields, but no release wrote them, so its checks fell back to the answer's name and an answer edited after its run passed. Earlier receipts stay readable. **Behaviour to know:** with these fields, Prefetch's `questions.py check` refuses a job folder that was moved or copied after its run, because the receipt names the folder the run used. Run `check` before moving a job folder.
 - `run_oneshot.py --plan` lists `packet_names` and `warnings`. It warns when the prompt file, a brief or a wider packet (`NAME.wide.md`) is among the packets: one unit beside those three planned as four paid agents. A launch prints the same warnings. Nothing is left out or refused.
@@ -12,7 +18,11 @@
 - A rerun into the same `--out-dir` no longer deletes the earlier answer before it starts. The answer is set aside under a `.part` name, replaced by a good new one, and kept and named as `earlier_answer` in the row when the new attempt fails.
 - New guide, [the complete loop](skills/datasets-frontier-bare-agents/references/complete-loop.md): a chain repeated over a held Prefetch lane, with only the last tier's result read by the conductor. `examples/loop/stand_in.py` rehearses it without a model. The guide adds a drift check, where an adversarial reviewer holds the original goal and is proved on planted cheats, and an adoption gate, where an independent reviewer passes or blocks each edit before anything is applied. Each has a prompt file under `examples/loop/` and was tried once. A test now pins the key lesson lines of the skill page and guides, so a rewrite that drops one fails.
 - The example job maker also pairs 2.8.13 with Prefetch 1.15.4.
+
+**Combined repository.**
+
 - The skill page has one recipe table, with rows for `review`, a second opinion on a change already made and a wide wave. It points to the launch card, to checking a finding and to writing the prompt, and says what a probe, a budget, a ceiling and a cap are. The study figures for the measured route moved to the workflow guide, labelled study scripts or shipped commands. The complete loop guide keeps approval to one cycle at a time, says adopted edits must reach `source_root` before the next cycle, and leaves model choice to the model guide. The chain guide says what a workflow is in a chain. Guide wording only: no script changed.
+- This plugin's history, contributor notes and changelog accounts were brought in from the earlier standalone repository: [docs/HISTORY.md](docs/HISTORY.md), [CLAUDE.md](.claude/CLAUDE.md) and the two labels in this file. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) with Prefetch is stated. Docs only: no script changed.
 
 ## 2.8.12
 
@@ -20,9 +30,28 @@
 
 ## 2.8.11
 
+What differs: both releases carry the interrupted-copy fix, the receipt rule and the Prefetch 1.15.2 pairing. The standalone account also lists its guide changes and older pairings.
+
+**Standalone repository.**
+
+- Document how Claude Code locates this skill, what a supplied file can do on its own and how to hand a checked job to Prefetch 1.15.2. Keep the 2.8.10, 2.8.9 and 2.8.7 pairings available.
+- Report the potential discovery charge and the effect of selecting a skill on an existing worker folder. Keep earlier output files for retry decisions.
+- Preserve the completed-copy check from #23 and the single wider packet guidance from #22. A pending adoption cannot be reused. The [development history](docs/HISTORY.md) records the earlier trials and their limits.
+
+**Combined repository.**
+
 Preserve the standalone fix for interrupted reuse. The copying run now marks a batch pending, then accepted only after the copy completes. A later run rejects an unfinished copy. Pair the examples with Prefetch 1.15.2 and require a successful matching receipt for a runner-produced context request.
 
 ## 2.8.10
+
+What differs: the same number names two releases. The standalone one released the interrupted-copy guard. The combined one paired the examples with Prefetch 1.15.1 and did not have that guard until 2.8.11.
+
+**Standalone repository.**
+
+- A copied batch stays pending until adoption finishes. A later run refuses to reuse it if adoption was interrupted.
+- The guides explain how to check the latest matching receipt before handing one wider packet to a fresh reader.
+
+**Combined repository.**
 
 - Example preparation recognises Prefetch 1.15.1 alongside Bare Agents 2.8.10. In a combined checkout it prefers the bundled Prefetch. Explicit paths and earlier pairs still work.
 - The guides cover Claude Code invocation, copied skills, paid drafting and the extra allowance for skill discovery. They explain which worker files the launcher can replace.
@@ -108,13 +137,13 @@ No script changed, except the version pair the example job maker looks for. The 
 - On Windows with an npm claude.cmd shim, a system prompt that cmd.exe would read again is refused (exit 2), including under --plan, instead of running with tools on and no budget cap.
 - A failed or interrupted write keeps the earlier result, answer, settings or state file whole.
 - The guides, README, benchmark page and earlier change notes were corrected against the code, mostly approval, resume, retry and stop conditions.
-- [82 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#272). They have been run on Windows only.
+- [82 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#272). They have been run on Windows only.
 
 ## 2.7.1
 
 - **Behaviour change:** `--reuse` does not match reader stages from runs made before 2.7.1. Those reader stages run again and are paid for again. The reader is now asked for its requirements and risks instead of a brief reason.
 - When the cost records of a finished batch cannot be read, the workflow report now counts the batch's start-up check and every worker at their full budget, marked as unknown cost. Before, it left them out.
-- [40 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#271). Each code fix has a test that failed before the fix.
+- [40 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#271). Each code fix has a test that failed before the fix.
 
 ## 2.7.0
 
@@ -126,7 +155,7 @@ No script changed, except the version pair the example job maker looks for. The 
 - **Behaviour change:** a `witness_check` clears a candidate only with exit 1 and `WITNESS: MATCH` as its last printed line. A Python script that crashes also exits 1, so a broken witness used to approve the patch. Add that line to an existing witness script.
 - **Behaviour change:** `run_tool_worker.py --skill` exits 5 before copying or starting anything when a worker's `.claude`, its `skills` folder or its `settings.json` is a link. It used to switch skills off in the project the link pointed to.
 - A second review fixed 136 more faults: in the code, in the guides, in the way the two tools meet, and in running on Linux and macOS. Each code fix has a test that failed before it. The Linux and macOS cases were simulated on Windows. They have not been run on Linux or macOS.
-- [All 85 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#270).
+- [All 85 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#270).
 
 ## 2.6.0
 
@@ -154,7 +183,7 @@ No script changed, except the version pair the example job maker looks for. The 
 - `workflow.py check` treats an `UNDECIDED:` first line as undecided in any letter case, also behind `#`, `*`, backticks or spaces. Before, such a reply was saved as a check that could pass everything.
 - Shared skill discovery recognises `.claude/settings.json` and `settings.local.json` in any letter case, so folders whose settings hold more than `skillOverrides` are never grouped.
 - `workflow.py check`, `plan` and `run` exit 2 before any model call when a line of `brief_file` ends with a question mark. The mark means the line is a guess. **Behaviour change: a confirmed brief that keeps such a line is now refused.** Confirm or correct the line, then remove the mark. To run with the marks left in, set the new job key `allow_unconfirmed_brief` to `true`. The plan and `result.json` then record `unconfirmed_brief_lines`. `workflow.py brief` says how many lines end with a question mark.
-- Fixed [60 faults](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#260). All 60 are code fixes, and each has a test that failed before the fix.
+- Fixed [60 faults](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#260). All 60 are code fixes, and each has a test that failed before the fix.
 
 ## 2.5.2
 
@@ -170,7 +199,7 @@ The example `prepare.py` finds Prefetch's `job_packet.py` in a sibling clone or 
 
 ## 2.5.0
 
-First release in [Datasets-Frontier-Bare-Agents](https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents). The public predecessor ended at [2.2.0](https://github.com/Achillesfeel/bare-agents/tree/7d3690236fd6533ea835436cd4140c09f5295e2f). The MIT licence and command names carry over.
+First release in [Datasets-Frontier-Bare-Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/commit/be492a7beab02f9a0fd5c7fbefc13a821e26f5da). The public predecessor, the `bare-agents` repository, ended at 2.2.0. Its last commit is `7d3690236fd6533ea835436cd4140c09f5295e2f`, which belongs to that predecessor and is not in this repository's history. The MIT licence and command names carry over.
 
 - A batch can be planned before spending, including its load check. Missing receipts are tracked and an empty chain stage is stopped.
 - The quick, review, adversarial and contest workflows run on Prefetch snapshots. A selected proposal is rechecked before the patch is written.
@@ -179,4 +208,4 @@ First release in [Datasets-Frontier-Bare-Agents](https://github.com/Achillesfeel
 
 ## 1.0.0 to 2.2.0
 
-These came out under the earlier `bare-agents` name. [Their changelog](https://github.com/Achillesfeel/bare-agents/blob/7d3690236fd6533ea835436cd4140c09f5295e2f/CHANGELOG.md).
+These came out under the earlier `bare-agents` name. Their changelog was `CHANGELOG.md` at commit `7d3690236fd6533ea835436cd4140c09f5295e2f` of that predecessor repository.
