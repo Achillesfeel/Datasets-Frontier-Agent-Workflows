@@ -101,7 +101,7 @@ python plugins/frontier-loadout/scripts/lane.py setup .
 
 ## Make every chat use it
 
-Put this in your `CLAUDE.md`. Without it a new chat picked the right skill for 24 of 26 requests. With it, all 26 jobs that needed the plugin used it, and 28 of 30 requests got exactly the right skill.
+Put this in your `CLAUDE.md`. Without it a new chat picked the right skill for 24 of 26 requests. With it, all 26 jobs that needed the plugin used it, and 31 of 33 requests went exactly where they should, with quick questions answered directly.
 
 ```md
 ## How a run is done
@@ -117,7 +117,7 @@ Use the Frontier Loadout plugin for every job. Before the first command or file 
 - If it is too big for one chat, or everything has to be read: `frontier-loadout:pipeline`
 - If it is a whole thing to make: `frontier-loadout:builder`
 
-If two fit, take the lower one. When one is done, load the next one the job needs. Skip it only for a one-line edit or a plain question.
+If two fit, take the lower one. When one is done, load the next one the job needs. Skip it only for a one-line edit or a plain question. In a small project, answer 1 to 3 quick questions yourself.
 ```
 
 ## Run it by hand
