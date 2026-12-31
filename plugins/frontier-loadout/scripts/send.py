@@ -62,7 +62,7 @@ async def run(a):
                                  "Do this for each file by itself, in order, missing none. Start each answer with its own line, such as === FILE 1, and then only the answer.")
             found = split(got or "", len(pack))
             said = {pack[k - 1].stem: v for k, v in found.items()}
-            if got and not said:
+            if got and len(said) < len(pack):
                 (out / f"{pack[0].stem}.unread.txt").write_text(got, encoding="utf-8")         # it was paid for, so it is kept
         for p in pack:
             if (said.get(p.stem) or "").strip():
@@ -77,6 +77,8 @@ async def run(a):
         crew.empty.rmdir()
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
+    for f in out.glob("*.unread.txt") if n == len(todo) else []:          # the second go brought them all
+        f.unlink()
     why = why or (next((f"{type(g).__name__}: {g}" for g in got if isinstance(g, Exception)), "the rest gave no answer that could be matched to a file. See *.unread.txt") if n < len(todo) else "")
     remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))

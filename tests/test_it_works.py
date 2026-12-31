@@ -34,6 +34,7 @@ for line in sys.stdin:
         text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
     elif "You are the last judge" in ask: text = "BEST: 1\nPASS" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
     elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
+    elif "half of this" in ask: text = "=== FILE 1\nanswered\n=== FILE nine\nwhat nobody asked for"
     elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
     else: text = "answered"
     print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 * held, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
@@ -153,6 +154,14 @@ def test_a_second_fix_never_wipes_the_first(shop):
     (run / "was.json").write_text(json.dumps({"tax.py": "the file as it was when that run began"}))
     before = (shop.root / "tax.py").read_text()
     assert "LEFT" in shop("loop", "--apply", run, code=1) and (shop.root / "tax.py").read_text() == before
+
+
+def test_an_answer_that_was_paid_for_is_kept(shop):
+    (shop.tmp / "in").mkdir()
+    for n in ("a", "b"):
+        (shop.tmp / f"in/{n}.md").write_text("half of this" if n == "a" else "x")
+    shop("send", "say it", "--packets", shop.tmp / "in", "--out", shop.tmp / "ans", code=1)
+    assert (shop.tmp / "ans/a.md").is_file() and "nobody asked" in next((shop.tmp / "ans").glob("*.unread.txt")).read_text()
 
 
 def test_one_bare_agent_for_a_small_job(shop):
