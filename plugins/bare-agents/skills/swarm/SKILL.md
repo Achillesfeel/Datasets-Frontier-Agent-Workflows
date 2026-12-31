@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "Send a swarm when it is too big for one chat. Haikus read everything, sonnets check, opus builds the whole thing, fable judges, and it goes round until it is right. Use it to read every file, note or record without missing one; to make an app, a report or a plan from nothing; to put one question to many files; to build many things at once; or to have several workers with tools try the same job. Use it when someone says swarm, hyperscale, go wide, one-shots, a crew, or many agents. It costs dollars, so it needs a budget."
+description: "Send a swarm when it is too big for one chat, and load it before you start reading yourself. Haikus read everything, sonnets check, opus builds the whole thing, fable judges, and it goes round until it is right. Use it to read every file, note, page or record without missing one, tens or hundreds of them; to make an app, a report or a plan from nothing; to build many things at once; or to put one question to many files. Use it when someone gives agents a budget, or says swarm, hyperscale, go wide, one-shots, a crew or many agents."
 ---
 
 # Swarm

@@ -44,38 +44,22 @@ Add `--read "*.md"` and haiku reads every line of those files first, in big pack
 
 [How each one was tested, and its limits](docs/proof.md)
 
-## Two ways to save, and both together
+## Six skills, each for its moment
 
-**Prefetch** is free and for anyone, at any stage. One command reads the project off the drive into RAM and holds it, puts search on the graphics card, runs your commands side by side, and hands back a full packet of what the job needs.
+You do not have to call them. Each is named for a moment in a job, and Claude reaches for it when that moment comes.
 
-```sh
-python plugins/prefetch/scripts/prefetch.py PROJECT "what the job is" --run "npm test"
-```
+| The moment | Skill | What happens | Cost |
+|---|---|---|---|
+| Two or more things to run or read | **one-call** | They go together. Always on, loaded or not | free |
+| A job starts in a project | **warm-up** | Read into RAM, search on the graphics card, git status, all there as the page opens | free |
+| Someone else has to do it or see it | **full-packet** | One file with everything | free |
+| You need to know how it hangs together | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
+| A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 1 to 20 cents |
+| Too big for one chat | **swarm** | The whole picture above | dollars, with a cap |
 
-**Bare Agents** are cheap workers for the small things. One call sends them to find it, read it, check it and bring it back.
+They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went warm-up, ladder, full-packet by itself.
 
-```sh
-python plugins/bare-agents/scripts/trace.py PROJECT "where is the late fee worked out?" "is old_export still used?"
-```
-
-**Together** they do the huge runs, with `loop.py`: the picture above.
-
-| Prefetch | |
-|---|---|
-| **`prefetch`** | Start here: all of the ones below at once |
-| `batch` | Many commands in one go, instead of one model turn each |
-| `lane` | Holds a project in memory: ask in plain words, find exact text, read lines |
-| `pack` | One file with everything a job needs, or whole folders in big packets |
-| `gh` | Many GitHub reads at once |
-| `files` | What is in a folder, and what is there twice |
-| `db` | Search what was measured and learnt, and your own runs |
-
-| Bare Agents | |
-|---|---|
-| **`trace`** | Tracers: small questions answered in seconds, for about a cent |
-| **`loop`** | A small fix that climbs from haiku to opus, or the whole crew |
-| `send` | The first pass alone: one question to many files, for sorting and counting |
-| `doers` | Workers with hands, each in its own copy |
+The first three are the **Prefetch** plugin and never start a model. The last three are **Bare Agents**.
 
 ## Install in Claude Code
 

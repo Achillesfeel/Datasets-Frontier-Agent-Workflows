@@ -1,9 +1,12 @@
 ---
 name: tracers
-description: "Send tracers to find it for you. Use it when you would need several look-ups to answer something about a project: where is this worked out, who still uses that, what breaks if, is this ever called, what does this folder do. One call sends a cheap haiku for each question. They find it, read it and bring back the short answer with real line numbers, in seconds, for under a cent each. Best late in a long chat, in a big project, or when you have many questions at once. Not for one quick grep."
+description: "Send tracers to find it for you, before you start looking yourself. Load it for questions about how a project hangs together: where is this worked out, who calls it, is it still used, can it be turned off, what breaks if it changes, find every place that does this. One call sends a cheap haiku for each question. They find it, read it and bring back the short answer with real line numbers, in seconds, for under a cent each. Best with two or more questions, a big project or a long chat. Not for one quick grep."
+allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 ---
 
 # Tracers
+
+!`(python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here || python3 "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here) >/dev/null 2>&1 & echo "A crew is warming up behind this page. Ask away."`
 
 Each look-up you do yourself reads your whole conversation again. A tracer starts almost empty, does one job and is gone.
 

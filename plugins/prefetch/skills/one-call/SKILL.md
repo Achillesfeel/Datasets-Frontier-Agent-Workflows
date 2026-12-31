@@ -1,6 +1,6 @@
 ---
 name: one-call
-description: "Do it in one call. Always: when you already know two or more commands, reads, searches or GitHub look-ups, send them all together in one call, never one by one. Load this for its script when there are three or more shell commands, steps that run in order (install, test, build), waves of jobs, several GitHub reads or pull requests, or a step that failed half way through. Eight commands in one call took half a second, and one by one they took fourteen."
+description: "Do it in one call. This holds in every job, loaded or not: when you already know two or more commands, reads, searches or look-ups, send them all together in one call, never one by one. Eight commands in one call took half a second, and one by one they took fourteen. Load it for the script behind it when you have jobs in waves, long lists of steps that stop at a failure and go on from there, slow jobs side by side, or GitHub reads across several repositories or pull requests."
 ---
 
 # One call

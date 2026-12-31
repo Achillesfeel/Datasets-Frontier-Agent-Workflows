@@ -175,7 +175,8 @@ def call(body, wait=600):
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("project")
+    ap.add_argument("project", nargs="?", default=".")
+    ap.add_argument("--here", action="store_true", help="this folder, if it is a project. For a skill to run as it loads")
     ap.add_argument("questions", nargs="*")
     ap.add_argument("--sure", action="store_true")
     ap.add_argument("--stop", action="store_true", help="send the standing crew home")
@@ -185,6 +186,10 @@ def main():
     ap.add_argument("--stay", type=float, default=15, metavar="MINUTES", help="how long the crew stands by after the last call (default 15)")
     a = ap.parse_args()
     a.questions = list(dict.fromkeys(" ".join(q.split()) for q in a.questions))
+    if a.here:                                      # fired as a skill loads: only ever in a project, and never a reason to stop
+        if not any((d / ".git").exists() for d in (Path.cwd(), *Path.cwd().parents)):
+            return print("Not in a project folder yet. Name one: PROJECT")
+        a.project = "."
     if a.project == "hold":
         return asyncio.run(hold(a.stay))
     if a.stop:

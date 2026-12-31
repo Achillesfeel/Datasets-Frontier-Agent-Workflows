@@ -26,20 +26,25 @@ HERE = Path(__file__).resolve().parent
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("project")
+    ap.add_argument("project", nargs="?", default=".")
+    ap.add_argument("--here", action="store_true", help="this folder, if it is a project. For a skill to run as it loads")
     ap.add_argument("about", nargs="*", help="what the job is, in words, or places such as src/a.py:120")
     ap.add_argument("--run", nargs="+", action="extend", default=[], metavar="COMMAND")
     ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH")
     ap.add_argument("--deadline", type=float, default=100, help="seconds for the commands (default 100)")
     ap.add_argument("--out", help="save it all here as a packet for a worker")
     a = ap.parse_args()
+    if a.here:                                      # fired as a skill loads: only ever in a project, and never a reason to stop
+        if not any((d / ".git").exists() for d in (Path.cwd(), *Path.cwd().parents)):
+            return print("Not in a project folder yet. Name one: PROJECT")
+        a.project = "."
     t0, root = time.time(), Path(a.project).resolve()
     if not root.is_dir():
         sys.exit(f"prefetch: no such folder: {root}")
     tool = lambda name, *x: subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py"), *map(str, x)], capture_output=True, text=True, encoding="utf-8", errors="replace")  # noqa: E731
     first = ["git status -sb", "git log -8 --date=short --format='%h %ad %s'"] if (root / ".git").exists() else []
     with ThreadPoolExecutor(3) as pool:
-        opened = pool.submit(tool, "lane", "open", root, "--wait", 60)
+        opened = pool.submit(tool, "lane", "open", root, "--wait", 5 if a.here else 60)
         batch = pool.submit(tool, "batch", *first, *a.run, "--cwd", root, "--deadline", a.deadline, *(["--read", *a.read] if a.read else [])) if first or a.run or a.read else None
         cards = pool.submit(lane.card)
         opened.result()

@@ -1,6 +1,6 @@
 ---
 name: ladder
-description: "Fix it from the cheapest model up. Use it for a small to middling fix or change when a command can prove it: a failing test, a build error, a bug you can write a check for. Haiku tries first, then sonnet, then opus, each seeing why the last one failed. What passes is judged, and the project stays untouched until you say. Use it when the person says agents may do it, or when several fixes can go at once. Not for a one-line edit you can already see."
+description: "Fix it from the cheapest model up. Load it when agents may do the work and a command can prove the fix: a failing test, several failing tests in different files, a build error, a bug you can write a check for. Haiku tries first, then sonnet, then opus, each seeing why the last one failed, and several fixes climb at once. What passes is judged, and the project stays untouched until you say. Not for a one-line edit you can already see."
 ---
 
 # Ladder

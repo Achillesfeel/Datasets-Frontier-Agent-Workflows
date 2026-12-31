@@ -1,6 +1,6 @@
 ---
 name: full-packet
-description: "Put everything a job needs into one file. Use it before you brief an agent, a worker, a reviewer or a person who cannot see the project; for a handover; or when you are about to gather a function, its callers and its tests by hand. One free command packs the whole function, the code it relies on, who uses it, its tests, docs and last changes. It also packs whole folders into big packets for many readers."
+description: "Put everything a job needs into one file. Load it when work or knowledge has to go to someone who cannot see the project: a brief for an agent, a packet for a reviewer or a mate, a handover for whoever takes over. Also when you are about to gather a function, its callers and its tests by hand. One free command packs the whole function, the code it relies on, who uses it, its tests, docs and last changes. It also packs whole folders into big packets for many readers."
 ---
 
 # Full packet

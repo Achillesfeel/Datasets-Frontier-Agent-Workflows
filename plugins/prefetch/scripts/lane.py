@@ -11,7 +11,7 @@
 
 The index is one SQLite file under ~/.frontier/lanes. Words are always searched. Meaning is searched too when onnxruntime, tokenizers and
 numpy are installed and there is a model folder (model.onnx and tokenizer.json) in ~/.cache/prefetch, or --model names one. It runs on
-the graphics card when there is one, lets go of it after 30 quiet seconds, and leaves it alone while a game or anything else keeps it busy. After two quiet hours it closes. A changed file is read again at the next question. It never writes in PROJECT.
+the graphics card when there is one, lets go of it after 30 quiet seconds, and leaves it alone while a game or anything else keeps it busy. After 45 quiet minutes it closes. A changed file is read again at the next question. It never writes in PROJECT.
 """
 import argparse
 import hashlib
@@ -75,8 +75,8 @@ class Model:
         self.open, self.used = lambda: ort.InferenceSession(str(file), providers=dict(tries)[self.device]), time.time()
 
     def rest(self):
-        """Give the graphics card back. The next question takes a second to load it again."""
-        if self.device != "cpu" and self.run and time.time() - self.used > 30:
+        """Give the graphics card, or the memory, back. The next question loads it again."""
+        if self.run and time.time() - self.used > 30:
             self.run = None
 
     def embed(self, texts):
@@ -281,7 +281,7 @@ def hold(a):
     live.chmod(0o600)
     threading.Thread(target=load, daemon=True).start()
     server.timeout = 10
-    while not server.stop and time.time() - last[0] < 7200:         # two quiet hours and it goes home
+    while not server.stop and time.time() - last[0] < 2700:         # 45 quiet minutes and it goes home
         server.handle_request()
         for m in held[0].models if held and not held[0].busy else []:
             m.rest()

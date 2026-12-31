@@ -114,6 +114,27 @@ One run each, on a Linux computer with 4 cores and no graphics card.
 
 *Limits: single runs, and the one-chat question was worded a little differently. Exact-text search is no faster in memory than from a warm drive. The graphics card has not been timed with these scripts.*
 
+## Does the right skill come at the right moment?
+
+26 requests in everyday words, each put twice to a new sonnet chat that could see all six skills. With the first wording 28 of 52 were right. With the wording of today 41 of 52. Nine of the misses are one-call, which works without being loaded: the chats already sent their commands together. Leaving it out, 41 of 44, and nothing was loaded for the four requests that needed none.
+
+*Limits: written by the same hand as the skills, one model, one project. The first wording was scored on the first move only, the second on the first four.*
+
+## Where each helper breaks
+
+Each was pushed until it changed how it behaved.
+
+| Pushed to | Holds |
+|---|---|
+| Commands in one batch | 600, in 2 s |
+| Chats opening one project at once | 30, with one loader |
+| Questions to one lane at once | 60, in 2 s |
+| Questions in one call to tracers | 100 |
+
+What broke, and is fixed: a command that left something running held the whole batch; for 5 seconds after a change the lane gave the old answer; two chats could each start a crew, and stopping one made another pay twice; one very long line burst a packet.
+
+*Limits: the tracers' part used a stand-in for the model.*
+
 ## The skills themselves
 
 Tested with Anthropic's skill-creator method: the same request to a fresh sonnet chat, with and without the skills. Five handover files from one library: 49 to 63 s with Prefetch's fuller packets (three runs), 73 to 166 s without (six runs), every file complete both ways. Finding one thing in a small library, Prefetch took 48 to 57 s and plain sonnet 35 to 49 s: sonnet already batches well by itself, and cheaper workers gain most. On jobs one chat can hold, the skills gave no better marks and cost the same or more: a one-page app took a crew 133 s and US$0.45, one chat 37 s and US$0.15.
