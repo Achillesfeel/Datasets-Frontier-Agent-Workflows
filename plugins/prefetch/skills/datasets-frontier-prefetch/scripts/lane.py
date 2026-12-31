@@ -719,6 +719,44 @@ def only_zombies(group):
     return bool(found) and all(state == "Z" for state, _ in found)
 
 
+def group_members(group):
+    """(pid, state) of each process in this group, or None when they cannot be listed."""
+    try:
+        names = os.listdir(PROC)
+    except OSError:                                   # macOS has no /proc: ask ps
+        try:
+            r = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,stat="], capture_output=True, text=True, env=child_env(),
+                               stdin=subprocess.DEVNULL, timeout=10, check=True)
+            rows = [line.split() for line in r.stdout.splitlines()]
+            return [(int(pid), state[0]) for pid, pgid, state in rows if int(pgid) == group]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+    found = ((int(n), proc_stat(n)) for n in names if n.isdecimal())
+    return [(pid, s[0]) for pid, s in found if s and s[1] == group]
+
+
+def group_left(group, wait=2.0):
+    """Linux and macOS, once keep is gone: the ids in its process group not confirmed gone, after up to `wait` s for
+    them to end. A holder still loading has no notice and outlives keep. Nothing is ended here."""
+    if os.name == "nt" or type(group) is not int or group <= 0:
+        return []
+    end = time.monotonic() + wait
+    while True:
+        try:
+            os.killpg(group, 0)                       # signal 0 sends nothing, it only asks
+        except ProcessLookupError:
+            return []
+        except PermissionError:                       # not proof that the group is empty
+            pass
+        members = group_members(group)
+        left = [pid for pid, state in members if state != "Z"] if members else [group]
+        if not left or members and group in left:     # only zombies, or a later process has keep's old id
+            return []
+        if time.monotonic() >= end:
+            return left
+        time.sleep(0.05)
+
+
 def stop_tree(proc):
     """End `holder.py keep` and everything it started: the holder itself is keep's child, and outlives it otherwise.
     Returns the process ids not confirmed gone, so [] means that all of them have ended."""
@@ -1390,7 +1428,7 @@ def stop_abandoned(lane, pid, written, at=False, opening=None):
         while note.is_file() and time.monotonic() < end:
             time.sleep(0.05)
         wait_for_keeper(pid, written)
-    left = [] if wait_for_keeper(pid, written, 0) is True else stop_tree(Keeper(pid))
+    left = group_left(pid) if wait_for_keeper(pid, written, 0) is True else stop_tree(Keeper(pid))
     drop_dead_note(lane, left == [], opening)
     return left
 
@@ -1570,6 +1608,10 @@ def close_lane(a, info):
             elif stopped is None and not told:            # it cannot be seen: not taken to have ended, and the lane stays open
                 return say({"error": f"the holder (process {keeper}) cannot be seen from here, so it is not taken to have ended; "
                                      "lane remains open. Check that it has ended, then close again with --holder-ended"}, EXIT_FAILED)
+        left = group_left(keeper) if stopped and not abandoned else []     # stop_abandoned has looked already
+        if left:
+            return say({"error": f"the holder is not confirmed stopped, check process {', '.join(map(str, left))}; "
+                                 "the lane is not closed", "holder_stopped": False}, EXIT_FAILED)
         if code:                                          # one of the two waits ran out: say which, and for how long it waited
             which, spent, limit = ran_out
             error = "holder has not stopped yet; lane remains open. "

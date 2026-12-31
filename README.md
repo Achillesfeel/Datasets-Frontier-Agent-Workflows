@@ -22,6 +22,18 @@ A real run of that line, on 31 December 2026. No file was named.
 US$0.43 reported, 71 seconds.
 ```
 
+## Does it work on code it has not seen?
+
+On 31 December 2026 three published Python libraries were each given one bug and had their tests taken away. The system got only the complaint. It was graded afterwards by checks it never saw.
+
+| The complaint, as typed | Before | After | Cost | Time |
+|---|---|---|---|---|
+| "my cache starts throwing things away when its nowhere near full, seems to happen after i replace stuff with smaller stuff" (`cachetools`) | 16 tests failed | 215 of 215 pass | US$0.26 | 73 s |
+| "when i hide days from the long time text the hours come out way too small, 2 days 3 hours should be 51 hours" (`humanize`) | 7 hours 48 minutes | 51 hours, 311 of 311 pass | US$0.34 | 69 s |
+| "after i add heaps of numbers to the sorted list, it says a number isnt in there when i can see it is, and removing it blows up" (`sortedcontainers`) | 8,615 faults in a random test | 0 faults | US$0.44 | 88 s |
+
+Each fix was one line, at the cause. Three is a small sample, and a model may have met these well-known libraries in training.
+
 ## What happens
 
 | Step | Who | What you can trust |
