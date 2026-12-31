@@ -1,4 +1,6 @@
-# Agent Workflows
+# Frontier Loadout
+
+**Load up for the job, then go. From one tiny job to a whole thing built in ten steps.**
 
 **A lot of the time in agent work goes between the steps, not in the thinking. This cuts the time between the steps.**
 
@@ -41,7 +43,9 @@ How much there is to read decides it, not how small the job is. **warm-up** meas
 
 **What beats all of it is the ask.** A brief the person had corrected got 42 of 48 right. One nobody read got 13.
 
-## The swarm
+## The pipeline
+
+What **swarm** runs once, and **builder** runs for every piece.
 
 ```text
                     YOU
@@ -86,13 +90,13 @@ The work spreads wide. The judgement comes back in. The lane never goes cold.
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
-/plugin install frontier@datasets-frontier-agent-workflows
+/plugin install frontier-loadout@datasets-frontier-agent-workflows
 ```
 
 Python 3.10 or later, and Git. Without the next line the lane searches by words. With it, by meaning too, on your graphics card. Once for each computer:
 
 ```sh
-python plugins/frontier/scripts/lane.py setup .
+python plugins/frontier-loadout/scripts/lane.py setup .
 ```
 
 ## Run it by hand
@@ -115,7 +119,7 @@ Each script explains itself with `--help`.
 | `build.py` | builder: a whole job in ten steps, one crew for each piece. |
 
 ```sh
-python plugins/frontier/scripts/db.py "warm lane"      # search all that was measured and learnt
+python plugins/frontier-loadout/scripts/db.py "warm lane"      # search all that was measured and learnt
 ```
 
 [MIT licence](LICENSE)

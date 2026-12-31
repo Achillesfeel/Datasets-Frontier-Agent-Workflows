@@ -1,6 +1,6 @@
 # The proof
 
-What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/frontier/scripts/db.py "words"`.
+What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/frontier-loadout/scripts/db.py "words"`.
 
 
 

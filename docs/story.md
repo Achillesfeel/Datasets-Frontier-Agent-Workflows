@@ -39,5 +39,5 @@ Each guard looked sensible by itself. Nobody asked what the output did before an
 Every script is in the database, with what each version gained and lost:
 
 ```sh
-python plugins/frontier/scripts/db.py --sql "select at, kind, lines, what from steps where script = 'packet.py'"
+python plugins/frontier-loadout/scripts/db.py --sql "select at, kind, lines, what from steps where script = 'packet.py'"
 ```

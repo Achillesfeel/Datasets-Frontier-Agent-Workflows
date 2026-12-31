@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/frontier/scripts/*.py") if p.stem != "crew"}
+SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/frontier-loadout/scripts/*.py") if p.stem != "crew"}
 CLAUDE = r'''
 import json, sys
 held = 0

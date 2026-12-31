@@ -1,8 +1,8 @@
 {
-  "name": "frontier",
-  "displayName": "Frontier",
+  "name": "frontier-loadout",
+  "displayName": "Frontier Loadout",
   "version": "1.0.0",
-  "description": "One kit for any size of job: everything in one call, a project held warm, cheap workers that find, fix and build, and a ten-step builder for a whole thing.",
+  "description": "Load up for the job, then go. Everything in one call, a project held warm, bare agents in controlled batches, and a ten-step builder. From one tiny job to a whole thing.",
   "author": {
     "name": "Datasets Frontier"
   },
