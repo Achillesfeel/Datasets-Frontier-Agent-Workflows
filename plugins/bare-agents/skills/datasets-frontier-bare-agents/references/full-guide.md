@@ -145,7 +145,7 @@ Each row was measured once on a real job. Treat it as a starting point.
 ## When an agent does not come back
 
 - A timed-out agent has unknown cost. Reserve its full budget until the cost is known.
-- Inspect the run's own receipts and failed stage before rerunning. Avoid browsing unrelated sessions.
+- Inspect the run's own receipts and failed stage or tier before rerunning. Avoid browsing unrelated sessions.
 - Read its own transcript under the login's `projects/` folder. The last tool call with no result is what it waited on.
 - A doer row with `"ok": false` and "every tool call was refused" ran under a guard hook that refused each call. Read the hook's message in the `tool_result` of its transcript, give the doer the step it asks for, then rerun that folder.
 - If several agents go silent at once and none is waiting on a command, suspect a usage or rate limit. Follow the exit 11 rule in [Rules for every wave](#rules-for-every-wave).

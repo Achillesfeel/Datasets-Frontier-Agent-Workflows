@@ -92,6 +92,8 @@ Each figure covers 99 of 100 good answers, rounded up. Prices are from December 
 
 One-shots stopped paying for a prompt cache in 2.8.0, and these figures come from runs before that, so they are on the high side. Use them until you have figures from newer runs.
 
+For far lower reported costs, see the [31 December 2026 trial records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop): single runs on small packets, not prices to budget from.
+
 The budget is a ceiling, not the price: half of the Opus answers from 20 to 50 kB cost under 15 US cents.
 
 ## Run one-shot agents

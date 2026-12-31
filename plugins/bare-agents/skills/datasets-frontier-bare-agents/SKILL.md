@@ -15,9 +15,13 @@ In Claude Code, invoke the installed plugin with `/datasets-frontier-bare-agents
 
 For a copied skill or an unexpanded placeholder, use the full path of the folder containing this `SKILL.md`, `scripts/` and `references/`. In a checkout that folder is `plugins/bare-agents/skills/datasets-frontier-bare-agents`. Use the copied skill's own name when invoking it directly. Keep job files in a separate folder.
 
+## The handover contract
+
+Prefetch writes files and starts no agents. Bare Agents reads those files and reaches Prefetch only by the path it is given. A packet goes in through `--packet`, `--packets-dir` or a job's `context` key. A checked workflow's `prefetch` key holds the path to Prefetch's `scripts/job_packet.py`, best given as an absolute path. An answer comes back with its receipt, a row in `results.jsonl`. A `needs_context` answer whose receipt passed can ask Prefetch for one wider packet with `--missing-from`. Either plugin can be developed and tested without the other.
+
 ## Match the shape to the job
 
-Choose the smallest route that fits. A reader can start from an existing reviewed file. For a checked patch, the workflow calls Prefetch’s `job_packet.py`. If the worker needs evidence beyond the listed files, use `packet.py --for slice` or `--for job` and put the result in the optional `context` key.
+Choose the smallest route that fits. A reader can start from an existing reviewed file. If the worker needs evidence beyond the listed files, use Prefetch's `packet.py --for slice` (a small packet: the code, its callers and tests) or `--for job` (adds docs and history) and put the result in the optional `context` key.
 
 | The job | Shape |
 |---|---|
@@ -31,7 +35,7 @@ Choose the smallest route that fits. A reader can start from an existing reviewe
 | Many separate units, or reports that name no file | One-shots on packets, or [an orchestrator](#hand-over-a-whole-fan-out) that fetches and fires them |
 | Many doers at once (a swarm) | A [wide wave](references/wide-waves.md), after one folder passes |
 
-A pair has up to two worker stages, each with a separate start-up probe: a small paid call that measures what an agent loads before its task. It can stop early and does no automatic repair. Check the plan for the full allowance.
+A stage is one step of a workflow. A tier is one step of a chain. A pair has up to two worker stages, each with a separate start-up probe: a small paid call that measures what an agent loads before its task. It can stop early and does no automatic repair. Check the plan for the full allowance.
 
 After each result, ask what a careful engineer would do now. Failed: find out why before anyone writes another patch. Passed first time: try to break it. Nothing breaks it: check the history and the docs the packet listed, then write it up. Stop when the user has what they asked for.
 
@@ -89,7 +93,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --exe
 - Only `run_oneshot.py` takes `--plan`. Remove it to launch. `workflow.py` plans with its `plan` command and `run_chain.py` with `dry`. `run_tool_worker.py` has no free plan, so its first run is paid.
 - Each launcher takes different flags. Get them from [commands](references/commands.md) before you launch.
 - A workflow can include an extra `context` file. Check it for private data first: every model stage sends it to a model.
-- Put the full path to Prefetch's `job_packet.py` in a workflow job's `prefetch` key. `workflow.py` does not search for it. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user.
+- `workflow.py` does not search for the script its `prefetch` key names. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user.
 - Fill in the [launch card](references/full-guide.md#rules-for-every-wave) and show it to the user. Check the chain's `dry` estimate against its approved cap. Tool workers have no total cap flag. Reserve one `--budget-usd` per worker and one for the probe. With `--skill`, also reserve one per folder for possible [discovery calls](references/skilled-agents.md#get-approval) outside the printed estimate. Use fresh, isolated folders because skill copies and project settings can be replaced.
 - Confirm approval covers the job, data, model and total spend. Existing approval stands within its limits. Naming a skill or recipe grants none.
 - Ask only for missing facts that block the work.
@@ -118,7 +122,7 @@ An agent holding a big packet should answer in one turn with no tools: any tool 
 
 ## Check the result
 
-- Stop at a failed stage. Read its error before spending again.
+- Stop at a failed stage or tier. Read its error before spending again.
 - A row with `model_swap` was answered by another model than the one you asked for, after a safeguards stop. It is never `ok`. Read the kept answer, then accept it by hand or run that job again on a model you name.
 - Take cost from receipts. If missing, write "unknown" and reserve the full cap.
 - [Match quotes to the live source](references/full-guide.md#checking-a-finding), then test behaviour.

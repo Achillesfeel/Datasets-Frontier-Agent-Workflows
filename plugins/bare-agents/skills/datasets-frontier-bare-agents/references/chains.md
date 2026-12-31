@@ -5,6 +5,13 @@
 - Use a chain to check many files against written rules and get exact edits.
 - See [`SKILL.md`](../SKILL.md) for smaller jobs or work that needs tools.
 
+These words have one meaning on this page:
+
+- A **tier** is one step of the chain, `w1` to `w4`. A stage is a step of a [`workflow.py` job](workflows.md), though the script's own messages can call a tier a stage.
+- A **workflow** here is one named group of slices with its own decider. It is not a `workflow.py` job.
+- A **slice** is one list of files in a workflow. It is not Prefetch's `--for slice`, which builds a small packet.
+- A **lens** is one kind of check. The `lenses` setting says how many to use. See [Follow the tier rules](#follow-the-tier-rules).
+
 ## Know what needs authority
 
 | Step | Cost and authority | Success |
@@ -49,7 +56,7 @@ Run commands from the Bare Agents skill folder, in a clone or an installed copy.
 python -I -B scripts/run_chain.py dry "JOB/chain.json"
 ```
 
-- Expect 4 agents and a US$2.20 ceiling. That is US$2.00 of budgets plus 4 × US$0.05 overhead, one per stage.
+- Expect 4 agents and a US$2.20 ceiling. That is US$2.00 of budgets plus 4 × US$0.05 overhead, one per tier.
 - Check that the launcher path in the plan ends in `run_oneshot.py`. Check that the ceiling is US$2.20 or less. That is the cap in step 2. `dry` exits 0 even when the ceiling is above the cap.
 
 **2. Run after spending approval**
@@ -72,13 +79,10 @@ python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree"
 
 - Expect at least one edit applied and `0 not`. Inspect the changed file.
 - Add files, slices or lenses only after this check passes.
-  - A workflow here is one named group of slices with its own decider. It is not a `workflow.py` job.
-  - A slice is one list of files in a workflow. It is not Prefetch's `--for slice`.
-  - A lens is one kind of check. The `lenses` setting says how many to use. See [Set the config](#set-the-config).
 
 ## Follow the tier rules
 
-| Stage | Agents | Script check |
+| Tier | Agents | Script check |
 |---|---|---|
 | `w1` readers | Lenses × slices | Confirms quoted words |
 | `w2` writers | One per slice | Finds each `before` text exactly once |
@@ -107,7 +111,7 @@ Config paths are relative to the config file. Command-line paths are relative to
 
 ## Choose options
 
-The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The stage defaults to `w1` and affects only `dry` and `run`.
+The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The tier defaults to `w1` and affects only `dry` and `run`.
 
 | Option | Effect |
 |---|---|
@@ -118,13 +122,13 @@ The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The stage def
 | `--bridge PATH` | Selects prefetch's `bridge.py`, requires `--live-index` |
 | `--target FOLDER` | Overrides the config target for `apply` |
 | `--launcher PATH` | Selects a custom launcher |
-| `--launcher-overhead-usd N` | Sets custom launcher overhead per stage |
+| `--launcher-overhead-usd N` | Sets custom launcher overhead per tier |
 
 ## Control cost
 
-- The ceiling adds every scheduled agent's budget and one overhead per stage. It is not a price estimate.
+- The ceiling adds every scheduled agent's budget and one overhead per tier. It is not a price estimate.
 - Each resumed run gets a new cap. Check `spend.jsonl` first.
-- In the invocation total, `N unknown` includes missing or unpriced worker and probe receipts. Check each stage’s `results.jsonl` and `probes.jsonl` against `spend.jsonl`. Reserve the applicable worker budget for each unknown worker and the planned probe or launcher overhead for an unknown probe. If you cannot separate them, keep the unresolved stage allowance reserved.
+- In the invocation total, `N unknown` includes missing or unpriced worker and probe receipts. Check each tier’s `results.jsonl` and `probes.jsonl` against `spend.jsonl`. Reserve the applicable worker budget for each unknown worker and the planned probe or launcher overhead for an unknown probe. If you cannot separate them, keep the unresolved tier allowance reserved.
 - Agents mostly spend far less than their budget. In the run below the budgets came to 52.50 dollars and the spend to 4.92 dollars. Set each budget as the most you would accept one agent spending, then set the cap to match.
 
 Measured once: a chain reviewed skill pages in three workflows, five slices each, against nine rules.
@@ -159,7 +163,7 @@ python -I -B "BRIDGE" "INDEX" confirm GUIDE.md 1 "Choose the color for the statu
 ```
 
 - Continue only if the output starts with `CONFIRMED`. For an exact line, look for `on that exact line`. `confirm` reads the file on disk each time. A holder left running since before an upgrade of Prefetch still runs the old code: follow the Prefetch skill page for it, and leave a holder that another chat opened running.
-- Add `--live-index "INDEX" --bridge "BRIDGE"` to a run from `w1`. Later stages do not use it. The two options go together, and both paths must exist.
+- Add `--live-index "INDEX" --bridge "BRIDGE"` to a run from `w1`. Later tiers do not use it. The two options go together, and both paths must exist.
 - A dead index can stop the run with exit 5 after reader spending.
 
 ## Handle failures and retries
@@ -172,12 +176,12 @@ python -I -B "BRIDGE" "INDEX" confirm GUIDE.md 1 "Choose the color for the statu
 | 3 | Over the cap, no agents started |
 | 4 | Launcher failed, no answers succeeded or decisions were incomplete |
 | 5 | Live index unavailable |
-| 6 | The chain wrote `final/`, but at least one worker failed in a new or reused stage. `final/SUMMARY.md` gives the count. |
+| 6 | The chain wrote `final/`, but at least one worker failed in a new or reused tier. `final/SUMMARY.md` gives the count. |
 
-- Resuming from `w2` keeps failures from `w1`. To identify missing answers, compare each stage’s `packets/` with its `answers/results.jsonl` and accepted answer files. Include stages reused from earlier attempts.
-- If a run stopped early, inspect `STOPPED.md` when present and the affected stage’s `launch.log`. The chain does not retry stages itself.
+- Resuming from `w2` keeps failures from `w1`. To identify missing answers, compare each tier’s `packets/` with its `answers/results.jsonl` and accepted answer files. Include tiers reused from earlier attempts.
+- If a run stopped early, inspect `STOPPED.md` when present and the affected tier’s `launch.log`. The chain does not retry tiers itself.
 - Reconcile any `in_flight` entry in `progress.json` with `spend.jsonl` before retrying.
-- After exit 4, 5 or 6, report the failed agents and ask whether to retry. Subtract reported spend and [unresolved allowances](#control-cost) from the approved total. Retry only if the remainder covers the `dry` ceiling for the failed stage and all later stages you will rerun.
+- After exit 4, 5 or 6, report the failed agents and ask whether to retry. Subtract reported spend and [unresolved allowances](#control-cost) from the approved total. Retry only if the remainder covers the `dry` ceiling for the failed tier and all later tiers you will rerun.
 - Apply a result from exit 6 only after you have identified the gaps and the user accepts them.
 
 ```sh
@@ -189,7 +193,7 @@ python -I -B scripts/run_chain.py run "JOB/chain.json" w3 --cap-usd 1.70
 
 ## Keep old results separate
 
-- Each rerun moves replaced stages and `final/` into `previous/`.
+- Each rerun moves replaced tiers and `final/` into `previous/`.
 - `apply` rejects archived, incomplete or hand-edited decisions.
 - Use one run at a time per output folder.
 
@@ -199,4 +203,4 @@ python -I -B scripts/run_chain.py run "JOB/chain.json" w3 --cap-usd 1.70
 - Accept `--prompt-file`, `--packets-dir`, `--model`, `--effort`, `--jobs`, `--budget-usd` and `--out-dir`, and `--confirm-count` above 10 packets. `--cap-usd` goes to the built-in launcher only.
 - Write `NAME.answer.md` files and `results.jsonl` rows with `packet`, `ok` and `cost_usd` to `--out-dir`.
 - Enforce budgets inside the launcher. The chain cannot do that for you.
-- Set overhead to 0 only for a verified offline stub. The default is US$0.05 per stage.
+- Set overhead to 0 only for a verified offline stub. The default is US$0.05 per tier.

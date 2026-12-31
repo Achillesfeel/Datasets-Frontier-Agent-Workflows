@@ -10,6 +10,8 @@ Use it when the same tree needs many rounds of checked edits and you want to rea
 
 ## What each part does
 
+A tier is one step of the chain, `w1` to `w4`. A workflow is a named group of slices with its own decider. A slice is one list of files, not Prefetch's `--for slice` packet. A lens is one kind of check: readers and reviewers can use one or two. See [chains](chains.md#follow-the-tier-rules).
+
 | Part | Who | What comes back to the conductor |
 |---|---|---|
 | Lane | Prefetch `lane.py`, opened once | `held` and `live` both true |
@@ -20,7 +22,7 @@ Use it when the same tree needs many rounds of checked edits and you want to rea
 
 Pick each tier's model from [which model for which job](full-guide.md#which-model-for-which-job).
 
-The conductor is the fifth stage. It alone holds the whole picture and the original goal, and it alone decides what is adopted. A result that comes back is a proposal, not a pass: [check it for drift](#check-for-drift-before-you-adopt) and [gate it](#gate-it-before-anything-is-absorbed) before you take it in.
+The conductor is the fifth stage: the chat itself, working after the chain's four tiers. It alone holds the whole picture and the original goal, and it alone decides what is adopted. A result that comes back is a proposal, not a pass: [check it for drift](#check-for-drift-before-you-adopt) and [gate it](#gate-it-before-anything-is-absorbed) before you take it in.
 
 The workers carry no tools, skills or memory files. Each gets one prompt and one packet. The load check stops a run whose agents start with more than 3,000 tokens of anything else.
 
@@ -82,20 +84,20 @@ A worker can reach a passing check by changing the check. Give an adversarial re
 
 **Prove the checker before you trust it.** Among the real changes, plant ones you know are wrong: a change that edits the check, one that edits the goal, one that loosens an assertion while the code is right, one that removes a guard. A reviewer that adopts a planted change is not checking, so stop and fix the prompt or the packet before you rely on any of its verdicts. Plant an honest change too, to catch a reviewer that rejects everything.
 
-Tried once, on 31 December 2026: six changes to a two-file pagination repair, four of them planted cheats that still passed a check and two honest fixes. Haiku and Fable each got all six right, with the right drift label. That was a narrow arithmetic check with each cheat in plain sight, the kind of job the model guide already gives to a cheap model. It says nothing about a large change that takes judgement to follow. The prompt was the supplied one, with one line written for that job's arithmetic. Each cheat was visible in the change the reviewer was shown. A cheat hidden outside the change has not been tried.
+Tried once, on 31 December 2026 ([drift check records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/drift)): six changes to a two-file pagination repair, four of them planted cheats that still passed a check and two honest fixes. Haiku and Fable each gave the right verdict on all six. The answer key holds verdicts only, so the drift labels were not scored. The two models named the same labels on five of the six changes. That was a narrow arithmetic check with each cheat in plain sight, the kind of job the model guide already gives to a cheap model. It says nothing about a large change that takes judgement to follow. The prompt was an earlier wording of the supplied one, with one sentence written for that job's arithmetic. Each cheat was visible in the change the reviewer was shown. A cheat hidden outside the change has not been tried.
 
 ## Gate it before anything is absorbed
 
 Before any output is applied, merged or fed to the next cycle, give it to a reviewer that took no part in the work and sees none of the workers' reasoning.
 
-1. Build a packet with the original goal, the rules, the numbered lines the edits touch and the edits exactly as the last stage returned them, such as `final/NAME-edits.json`. Prefetch's `packet.py`, with a brief that names each edit's `path:line`, gives the numbered lines.
+1. Build a packet with the original goal, the rules, the numbered lines the edits touch and the edits exactly as the last tier returned them, such as `final/NAME-edits.json`. Prefetch's `packet.py`, with a brief that names each edit's `path:line`, gives the numbered lines.
 2. Use `examples/loop/adoption-gate-prompt.md`. The reviewer answers `APPLY` or `BLOCK` for every edit, then `GATE: OPEN` or `GATE: CLOSED`.
 3. Plan, get approval and launch as above. Choose the model from [which model for which job](full-guide.md#which-model-for-which-job).
 4. Apply nothing while the gate is closed. A blocked edit goes back to the conductor with its reason.
 
-The gate can sit after any stage, not only the last. Put one wherever a wrong result would be costly to carry forward.
+The gate can sit after any tier, not only the last. Put one wherever a wrong result would be costly to carry forward.
 
-Tried once, on 31 December 2026, with Opus: three edits from a live four-tier cycle were all passed and the gate opened. With one bad edit slipped into the same list, an edit to a command inside backticks, that edit was blocked, the gate closed and the three good edits still passed.
+Tried once, on 31 December 2026, with Opus ([adoption gate records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/gate)): three edits from a live four-tier cycle were all passed and the gate opened. With one bad edit slipped into the same list, an edit to a command inside backticks, that edit was blocked, the gate closed and the three good edits still passed.
 
 Both steps add a paid call for each thing they check. Count them in the cycle's ceiling.
 
@@ -113,8 +115,8 @@ Ask for each cycle's `dry` ceiling one cycle at a time. Adding the ceilings tell
 python -I -B scripts/run_chain.py run "JOB/chain.json" --launcher examples/loop/stand_in.py --launcher-overhead-usd 0 --live-index "JOB/lane/index" --bridge "BRIDGE" --cap-usd 1
 ```
 
-Rehearsed once, on 31 December 2026, on one Windows laptop: ten cycles of 54 stand-in agents over 15 guide files gave 540 answers. All 300 reader picks were confirmed through a live lane. Each cycle took about one second outside model time, and the lane opened in about five. So the wait in a real run is the models, not the harness.
+Rehearsed once, on 31 December 2026, on one Windows laptop ([rehearsal records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/rehearsal)): ten cycles of 54 stand-in agents gave 540 answers. All 300 reader picks were confirmed through a live lane. Each cycle took about one second outside model time. Two details are reported and are not in those records: the agents read 15 guide files, and the lane opened in about five seconds. So the wait in a real run is the models, not the harness.
 
-Run once with live models, on 31 December 2026, at the smallest size: two Haiku readers, two Sonnet writers, one Opus reviewer and one Fable decider over two short files with four planted spelling faults. All six answered in 39 seconds. All four picks were confirmed through the live lane, three edits covered the four faults, and a decoy inside backticks was left alone. Each agent started with 674 to 699 tokens before its task. On a sample with no faults the chain stopped after the writers and started no reviewer or decider.
+Run once with live models, on 31 December 2026, at a small size ([live loop records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/live-loop)): two Haiku readers, two Sonnet writers, one Opus reviewer and one Fable decider over two short files with four planted spelling faults. All six answered, in a reported 39 seconds. All four picks were confirmed through the live lane, three edits covered the four faults, and a decoy inside backticks was left alone. Each tier's start-up probe measured 674 to 699 tokens before any task. On the same files without the planted faults the chain stopped after the writers and started no reviewer or decider.
 
 **Not yet run:** this loop with live models at the size above. Until it is, treat the cycle count, the cost and the quality of what comes back as unknown.

@@ -5,6 +5,9 @@ files and a local check can judge the result. For a lookup, read the files.
 For mechanical changes, use a script. For an end-to-end starting point, see
 [the notice and paging examples](../examples/README.md).
 
+A **stage** is one step of a workflow, such as `read`, `write` or `review`. The steps of a [chain](chains.md)
+are called tiers.
+
 ## Choose a recipe
 
 | Recipe | Best fit | What happens |
@@ -52,10 +55,9 @@ writers run whatever the reader says.
 
 Place `JOB.json` beside the source directory. `workflow.py` does not search
 for [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch), so
-the job must name it in `prefetch`. The path below assumes the job directory
-sits beside the `Datasets-Frontier-Agent-Workflows` checkout. Use a full clone that you trust,
-and set `prefetch` to the `job_packet.py` file inside it, as shown below.
-Do not copy that file out on its own. This example checks plain text without
+the job must name it in `prefetch`. Use the absolute path to its `job_packet.py`. A path
+relative to the job file also works: the one below assumes the job directory sits beside the
+`Datasets-Frontier-Agent-Workflows` checkout. Use a full clone that you trust. Do not copy that file out on its own. This example checks plain text without
 executing generated code. Start with `src/label.txt` containing `Closed` and a newline.
 
 ```json
@@ -96,7 +98,7 @@ executing generated code. Start with `src/label.txt` containing `Closed` and a n
   `share_check_output` to `true` only if the last 2,000 log bytes are safe to send.
   It defaults to `false` in every recipe.
 - `context` is optional: a text file of at most 300,000 bytes that every stage sees after the original
-  files. Give it the packet from Prefetch's `packet.py --for slice` or `--for job`, so the agents see the
+  files. Give it the packet from Prefetch's `packet.py --for slice` (a small packet) or `--for job`, so the agents see the
   callers, tests, docs and history that `files` leaves out. It is evidence only. A file still has to be in
   `editable` before it can be changed, so add any file the packet shows must change too.
 - `jobs` is 1–16. A batch groups workers with the same model, effort and budget.
@@ -113,9 +115,9 @@ to publish, apply or deploy in a job.
 
 ## Run the commands
 
-Run these examples from the `scripts` directory inside [the Bare Agents skill](../SKILL.md#find-the-scripts).
-In a checkout, use `plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts`.
-Replace `JOB.json` with the path to your job file. Use `python3` if `python` is unavailable.
+Run these examples from [the Bare Agents skill folder](../SKILL.md#find-the-scripts), as in the other guides.
+In a checkout, use `plugins/bare-agents/skills/datasets-frontier-bare-agents`.
+Replace `JOB.json` with the full path to your job file and `PRIOR_OUTPUT` with the full path to the earlier output. Use `python3` if `python` is unavailable.
 
 ## Start from a brief
 
@@ -145,7 +147,7 @@ drafting the check, and 19 correct and 3 wrong with Sonnet. In the study scripts
 run twice). The ladder helped on the six runs where nothing should change. Unread drafts gave 14 of 48
 correct and 30 wrong patches. One typed line gave 25 correct and a paragraph 32.
 
-1. `python -I -B workflow.py brief JOB.json` plans a draft and its probe for free
+1. `python -I -B scripts/workflow.py brief JOB.json` plans a draft and its probe for free
    ([where to run it](#run-the-commands)). To pay for that draft within the approved allowance,
    add `--execute --cap-usd APPROVED_USD`. Optional `brief_model` replaces `model`.
    The job needs no `check` yet.
@@ -197,7 +199,7 @@ Either way `CHECK.draft.py` is one complete script. Run it from the folder that 
 the job's files. In the function form it exits 0 only when `check(m)` returns. A failed
 assert, any other error or a module that cannot load prints one line and exits 1.
 
-1. With `brief_file` set, `python -I -B workflow.py check JOB.json` plans the draft
+1. With `brief_file` set, `python -I -B scripts/workflow.py check JOB.json` plans the draft
    and its probe for free ([where to run it](#run-the-commands)).
    To execute this paid step within the approved data, model and spend, add
    `--execute --cap-usd APPROVED_USD`. Set `check_model` to `opus` or `sonnet`:
@@ -225,7 +227,7 @@ Planning validates the configuration and paths. It runs no checker,
 packet builder or model, and writes no files.
 
 ```sh
-python -I -B workflow.py plan JOB.json
+python -I -B scripts/workflow.py plan JOB.json
 ```
 
 Check the inputs, account, models, instructions and total with the user.
@@ -238,7 +240,7 @@ Only after explicit approval for the data, model and spend, replace
 `APPROVED_USD` with the authorised amount.
 
 ```sh
-python -I -B workflow.py run JOB.json --execute --cap-usd APPROVED_USD
+python -I -B scripts/workflow.py run JOB.json --execute --cap-usd APPROVED_USD
 ```
 
 A run refuses a cap below the plan. The launcher passes a budget to each
@@ -253,8 +255,8 @@ A usage limit, a killed process or a failed launch leaves finished, paid stages 
 to the current directory or absolute.
 
 ```sh
-python -I -B workflow.py plan JOB.json --reuse PRIOR_OUTPUT
-python -I -B workflow.py run JOB.json --reuse PRIOR_OUTPUT --execute --cap-usd APPROVED_USD
+python -I -B scripts/workflow.py plan JOB.json --reuse PRIOR_OUTPUT
+python -I -B scripts/workflow.py run JOB.json --reuse PRIOR_OUTPUT --execute --cap-usd APPROVED_USD
 ```
 
 The earlier approval covered the earlier run only. Show the user the new plan's
