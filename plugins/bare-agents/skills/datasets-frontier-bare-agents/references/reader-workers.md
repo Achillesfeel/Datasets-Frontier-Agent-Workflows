@@ -13,7 +13,7 @@ Both start the same bare process: no tools, no skills, no MCP servers, no settin
 | A free estimate before anything is sent (`--plan`) | `run_oneshot.py` |
 | A cap on the whole batch (`--cap-usd`) or a required budget per reader | `run_oneshot.py` |
 | Each answer kept as its own file, for a person or for Prefetch's `packet.py --missing-from` | `run_oneshot.py` |
-| A resume that reruns a packet when the packet, the prompt or the system prompt changed | `run_oneshot.py` |
+| A resume that also checks the system prompt and the kept answer file | `run_oneshot.py` |
 | Your own system prompt, or answers that are not the contract object | `run_oneshot.py` |
 | JSON slice packets, with every cited line range checked against the slices | `run_worker.py` |
 | All results as one stream of JSON lines, on standard output or in one file | `run_worker.py` |
@@ -46,7 +46,7 @@ python -I -B scripts/run_worker.py --task "List the bugs in this code" --packets
 - With more than 10 packets, add `--confirm-count N`, where N is the exact number of packets to run. With `--resume` that is the number still to run, not the number in the folder.
 - `--timeout` defaults to 300 seconds per worker. A worker that runs over is stopped with every process it started.
 - `--out FILE` appends each result as it finishes. Without it results go to standard output and progress goes to standard error.
-- `--resume`, with `--out`, skips packets that already have a result in the file for the same task and model.
+- `--resume`, with `--out`, skips packets that already have a valid result in the file for the same packet, task and model.
 - `--max-overhead-tokens N` sets the load check limit. The default is 3,000.
 - `--max-input-tokens N` sets the size above which a result gets a warning. The default is 2,500 plus twice the packet's estimated size.
 - `--pass-env NAME` passes one more environment variable to the workers. Repeat it as needed. Other variables are not passed, and the session's own never are.
@@ -97,10 +97,10 @@ A `complete` answer can still list `missing_context`. Read it before you rely on
 
 ## Resume a run
 
-After exit 11 or an interrupted run, repeat the command with the same `--out` and add `--resume`. If you gave `--confirm-count`, change it to the number of packets still to run. The script prints that number when more than 10 are left and the count is wrong. A packet is skipped when the file already has a result for it with the same task, `.task` text and model. A result that a usage limit or an interrupt stopped is run again. A result that is not valid for any other reason is not run again: delete its line, or use a new `--out`, to ask again.
+After exit 11 or an interrupted run, repeat the command with the same `--out` and add `--resume`. If you gave `--confirm-count`, change it to the number of packets still to run. The script prints that number when more than 10 are left and the count is wrong. A packet is skipped when the file already has a valid result for it with the same packet, task, `.task` text and model. Every other packet runs again, including one that timed out, failed or gave an invalid answer. A packet that always fails is therefore paid for on every resume.
 
-With another `--task`, `.task` file or `--model`, the packet runs again and the script says how many do. The new result is added below the old one, so check `task` and `model` when you read the file. The packet path is matched as you typed it, so give the folder the same way both times. A packet whose content changed is still skipped. When that matters, use `run_oneshot.py --resume`, which compares the packet, the prompt and the system prompt.
+When a packet's only valid results are for other packet content, another `--task`, `.task` file or `--model`, it runs again and the script says how many do. The new result is added below the old one, so check `task`, `model` and `prompt_sha256` when you read the file. The packet path is matched as you typed it, so give the folder the same way both times.
 
-If every packet already has a result, the script says so and exits 0 without a load check.
+If every packet already has a valid result, the script says so and exits 0 without a load check.
 
 Only one run at a time can write to a results file. A second one with the same `--out` exits 5 and starts nothing.

@@ -657,8 +657,10 @@ class Chain:
         put(d / "steps.md", STEPS)
         start = time.time()
         cmd = [sys.executable, "-B", str(self.launcher), "--prompt-file", str(d / "steps.md"), "--packets-dir", str(d / "packets"),
-               "--model", str(t["model"]), "--effort", str(t["effort"]), "--jobs", str(t["jobs"]),
+               "--model", str(t["model"]), "--jobs", str(t["jobs"]),
                "--budget-usd", str(t["budget_usd"]), "--out-dir", str(d / "answers")]
+        if t["effort"] is not None:   # None is the model's own default
+            cmd += ["--effort", str(t["effort"])]
         if n > 10:
             cmd += ["--confirm-count", str(n)]
         # The packets actually written: fewer than planned when some workflows had nothing to review or decide.
@@ -1034,8 +1036,23 @@ class Chain:
         put(self.out / report, f"# The chain: {why}\n\n" + "\n".join(self.stat) + "\n")
         print(f"\n{why}\n" + "\n".join(self.stat))
 
+    def check_launch(self, stages):
+        if not self.builtin:   # a custom launcher may take other values
+            return
+        faults = []
+        for name in (TIER_OF[s] for s in stages):
+            t = self.tiers[name]
+            try:
+                bare.validate_launch(model=t["model"], effort=t["effort"], jobs=t["jobs"],
+                                     budget_usd=t["budget_usd"], where=f"tiers.{name}")
+            except ValueError as exc:
+                faults.append(str(exc))
+        if faults:
+            raise Stop(2, ". ".join(faults) + ". Nothing started.")
+
     def run(self, start):
         stages = STAGES[STAGES.index(start):]
+        self.check_launch(stages)
         most, n = self.ceiling(stages)
         if most > Decimal(str(self.args.cap_usd)) and not self.args.over_cap_ok:
             print("\n".join(self.plan_lines(stages)))

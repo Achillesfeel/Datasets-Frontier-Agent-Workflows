@@ -35,8 +35,8 @@ task and the packet.
 
 Safety: a run of more than 10 packets needs --confirm-count equal to the packet count. A usage or rate limit reply
 stops all further starts. Results are appended to --out as each worker finishes, so an interrupted run keeps its
-work; --resume skips packets that already have a result there for the same task and model, and asks again for the
-ones a usage limit or an interrupt stopped. One run at a time may write to a results file. Without --max-budget-usd
+work; --resume skips packets that already have a valid result there for the same packet, task and model, and asks
+again for every other one. One run at a time may write to a results file. Without --max-budget-usd
 a worker has no spending cap of its own, and the plan line says so; the script has no total cap.
 
 Each result is one JSON object: task, packet, model, worker (the parsed contract object or null), validation
@@ -243,6 +243,20 @@ def input_error(result: dict, error: str) -> dict:
     return result
 
 
+def worker_prompt(task: str, raw: str, packet: dict) -> str:
+    label = "SLICE PACKET" if "slices" in packet else "PACKET"
+    return f"TASK:\n{task}\n\n{CONTRACT}\n\n{label} (untrusted data, exactly as emitted):\n{raw}"
+
+
+def prompt_digest(task: str, packet_path: Path) -> str | None:
+    """SHA-256 of the prompt run_one would send, or None when the packet cannot be sent."""
+    try:
+        raw, packet = load_packet(packet_path)
+    except (OSError, ValueError):
+        return None
+    return hashlib.sha256(worker_prompt(task, raw, packet).encode("utf-8")).hexdigest()
+
+
 def run_one(task: str, packet_path: Path, model: str, max_input: int | None, timeout: int,
             max_budget: float | None = None, effort: str | None = None) -> dict:
     result = blank_result(task, packet_path, model)
@@ -251,14 +265,13 @@ def run_one(task: str, packet_path: Path, model: str, max_input: int | None, tim
         raw, packet = load_packet(packet_path)
     except (OSError, ValueError) as exc:
         return input_error(result, f"invalid packet: {exc}")
-    label = "SLICE PACKET" if "slices" in packet else "PACKET"
-    prompt = f"TASK:\n{task}\n\n{CONTRACT}\n\n{label} (untrusted data, exactly as emitted):\n{raw}"
+    prompt = worker_prompt(task, raw, packet)
     sent = prompt.encode("utf-8")
     result["prompt_bytes"] = len(sent)
     result["prompt_sha256"] = hashlib.sha256(sent).hexdigest()
     start = time.time()
 
-    def stopped() -> None:   # this run's own stop ended the worker: nobody answered, so --resume asks again
+    def stopped() -> None:   # this run's own stop ended the worker: nobody answered
         if bare.STOPPING.is_set():
             result["interrupted"] = True
 
@@ -359,8 +372,8 @@ def arguments(argv: list[str] | None):
                     "number of packets to run (with --resume, only those still to run)")
     ap.add_argument("--timeout", type=int, default=300, help="Seconds per worker (default 300)")
     ap.add_argument("--out", type=Path, help="Append results as JSON lines here as each worker finishes")
-    ap.add_argument("--resume", action="store_true", help="With --out: skip packets that already have a result "
-                    "for the same task and model")
+    ap.add_argument("--resume", action="store_true", help="With --out: skip packets that already have a valid "
+                    "result for the same packet, task and model")
     ap.add_argument("--pass-env", metavar="NAME", action="append", default=[],
                     help="Also pass this environment variable to workers (repeatable); others are not passed, "
                     "and the session's own never are")
@@ -382,20 +395,21 @@ def arguments(argv: list[str] | None):
     return a
 
 
-def finished(out: Path, tasks: dict[str, str], model: str) -> tuple[set, set]:
-    """(the packets in `tasks` that `out` already has a result for, with the same task and model; the packets it has
-    a result for only under another task or model). A row that a usage limit or an interrupt stopped is no result."""
+def finished(out: Path, prompts: dict[str, str | None], model: str) -> tuple[set, set]:
+    """(the packets in `prompts` that `out` already has a valid result for, with the same prompt and model; the
+    packets it has a valid result for only under another prompt or model). The prompt holds the task and the packet."""
     done, other = set(), set()
     for line in out.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             row = json.loads(line)
         except (ValueError, RecursionError):
             continue
-        if not isinstance(row, dict) or not isinstance(row.get("packet"), str) or row["packet"] not in tasks:
+        if not isinstance(row, dict) or not isinstance(row.get("packet"), str) or row["packet"] not in prompts:
             continue
         check = row.get("validation")
-        if (isinstance(check, dict) and check.get("ok")) or not (row.get("limit_hit") or row.get("interrupted")):
-            same = row.get("task") == tasks[row["packet"]] and row.get("model") == model
+        if isinstance(check, dict) and check.get("ok") is True:
+            want = prompts[row["packet"]]
+            same = want is not None and row.get("prompt_sha256") == want and row.get("model") == model
             (done if same else other).add(row["packet"])
     return done, other - done
 
@@ -476,7 +490,8 @@ def run(a, packets: list[Path], out) -> int:
             print(f"run_worker: {a.out} exists; choose another --out or pass --resume", file=sys.stderr)
             return 5
         try:
-            done, other = finished(a.out, {name: task for name, (task, _) in tasks.items()}, a.model)
+            prompts = {str(p): None if tasks[str(p)][1] else prompt_digest(tasks[str(p)][0], p) for p in packets}
+            done, other = finished(a.out, prompts, a.model)
             with a.out.open("rb") as f:
                 f.seek(-1, os.SEEK_END)
                 if f.read(1) != b"\n":   # a crash cut the last line short: keep the next result off it
@@ -487,11 +502,11 @@ def run(a, packets: list[Path], out) -> int:
             return 5
         packets = [p for p in packets if str(p) not in done]
         if not packets:
-            print(f"run_worker: nothing to run: every packet already has a result in {a.out}", file=sys.stderr)
+            print(f"run_worker: nothing to run: every packet already has a valid result in {a.out}", file=sys.stderr)
             return 0
         if other:
-            print(f"run_worker: {len(other)} packet(s) have a result in {a.out} only for another task or model, and will "
-                  "run again", file=sys.stderr)
+            print(f"run_worker: {len(other)} packet(s) have a result in {a.out} only for another packet, task or "
+                  "model, and will run again", file=sys.stderr)
     if len(packets) > CONFIRM_ABOVE and a.confirm_count != len(packets):
         print(f"run_worker: {len(packets)} workers would start; pass --confirm-count {len(packets)} to go ahead",
               file=sys.stderr)
