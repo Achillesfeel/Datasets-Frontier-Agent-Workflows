@@ -53,6 +53,7 @@ class Tool(NamedTuple):
 P, B = "prefetch", "bare-agents"
 NAMES = {P: "Prefetch", B: "Bare Agents"}
 GROUPS = {
+    "do": "the whole system in one line: do \"what you want\" --root PROJECT",
     "stage": "results of commands and GitHub reads, fetched ahead",
     "find": "where the code, the files and the copies are",
     "pack": "evidence for a reader, as numbered packets",
@@ -63,6 +64,7 @@ GROUPS = {
     "learn": "what it cost and what to do next time",
 }
 TOOLS = [Tool(*row) for row in (
+    ("do", "do", B, "do.py", (), True, "ask one thing and get one answer. With --fix, get one patch"),
     ("stage", "stage", P, "stage.py", (), False, "run a list of read-only commands once, into a packet"),
     ("stage", "github", P, "prefetch.py", (), False, "many GitHub reads in one call"),
     ("stage", "pull-requests", P, "pr_table.py", (), False, "every open pull request in one table"),
@@ -100,9 +102,7 @@ TOOLS = [Tool(*row) for row in (
     ("learn", "playbook", B, "playbook.py", (), False, "one line a run, read when planning the next"),
     ("learn", "spend", B, "spend.py", (), False, "tokens, cost and a spend ledger"),
 )]
-# On their way into the two scripts folders. Their absence is reported and is not a fault. Delete a name once it is in.
-ARRIVING = {"doc_packets.py", "index_compare.py", "check_pages.py", "pr_table.py",
-            "rows_check.py", "apply_reviewed.py", "proof.py", "verify_run.py", "alive.py", "spend.py"}
+ARRIVING = set()
 
 
 class Refused(Exception):
@@ -251,7 +251,7 @@ def doctor(flag):
     lost = []
     if sys.version_info < (3, 10):
         lost.append("Python 3.10 or newer")
-    print(f"python       {sys.version.split()[0]}  {sys.executable}")
+    print(f"python       {sys.version.split()[0]}  {python('')[0]}")
     print(f"Bare Agents  {version_of(HERE)}  {HERE}")
     folders = {B: HERE}
     try:
