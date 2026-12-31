@@ -338,7 +338,7 @@ def main(argv=None):
     ap.add_argument("--strong", default="opus", help="the writer and the judge (default opus)")
     ap.add_argument("--fixer", default="sonnet", help="the agent that makes the change (default sonnet)")
     ap.add_argument("--readers", type=int, default=12, help="at most this many a round (default 12)")
-    ap.add_argument("--rounds", type=int, default=3, help="rounds of reading (default 3)")
+    ap.add_argument("--rounds", type=int, default=2, help="rounds of reading (default 2)")
     ap.add_argument("--tries", type=int, default=3, help="with --fix: tries at the change (default 3)")
     ap.add_argument("--out", metavar="DIR", help="a new folder for everything it makes (default: under ~/.frontier)")
     ap.add_argument("--prefetch", help=argparse.SUPPRESS)
