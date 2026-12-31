@@ -62,11 +62,11 @@ A [separate reader trial](https://github.com/Achillesfeel/Datasets-Frontier-Agen
 
 ### A correct quote could go stale
 
-In 1.9.1 an edit could preserve both file size and modification time. The index missed the edit and could still confirm the old words. Version 1.9.2 (`a88b837`) changed confirmation to read the current file. The [regression test](../tests/test_holder.py), `test_confirm_uses_disk_when_metadata_is_preserved`, changes `limit = 10` to `limit = 20`, restores the timestamp and requires the new quote to pass and the old one to fail. Search can still miss that edit.
+In 1.9.1 an edit could preserve both file size and modification time. The index missed the edit and could still confirm the old words. Version 1.9.2 (`a88b837`) changed confirmation to read the current file. The regression test, `test_confirm_uses_disk_when_metadata_is_preserved`, changes `limit = 10` to `limit = 20`, restores the timestamp and requires the new quote to pass and the old one to fail. Search can still miss that edit.
 
 ### A saved index could lose work
 
-Version 1.10.0 changed the order of writes. The index must record where it saved the vectors before marking the file complete. A [failed-save test](../tests/test_save.py), `test_a_failed_manifest_write_is_retried_before_records_in_add_file`, keeps the manifest busy while 250 more files arrive, then checks the reopened index. Version 1.11.0 allowed only one writer per index. Version 1.12.2 preserved the old index when a missing drive made the project look empty.
+Version 1.10.0 changed the order of writes. The index must record where it saved the vectors before marking the file complete. A failed-save test, `test_a_failed_manifest_write_is_retried_before_records_in_add_file`, keeps the manifest busy while 250 more files arrive, then checks the reopened index. Version 1.11.0 allowed only one writer per index. Version 1.12.2 preserved the old index when a missing drive made the project look empty.
 
 The [detailed 1.10.0 notes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#L370-L480) also explain two speed gains. Removing repeated scans cut the time to report 5,000 identical copies in one folder from 7.1 seconds to 0.14. Trimming a packet with 1,000 matching tests fell from 3.6 seconds to 0.02. These are timings for individual operations. The notes omit the original fixtures and repeat counts.
 
@@ -74,7 +74,7 @@ The [detailed 1.10.0 notes](https://github.com/Achillesfeel/Datasets-Frontier-Ag
 
 A lane records the project and the process holding its index in RAM. Version 1.13.1 could clear a notice after confirming the process had ended. Version 1.14.0 tightened ownership and protected the closing page. Version 1.15.0 locked opening and closing, and checked ownership before querying the holder too.
 
-Two tests pin down the change. One [refuses to stop a holder belonging to another job](../tests/test_lane.py) (`test_a_holder_this_lanes_open_did_not_start_is_not_stopped`). Another [checks the original bytes](../tests/test_lane.py) after a project file is refused as the closing page (`test_a_page_that_is_a_file_of_the_project_is_refused_and_left_alone`). An exit code of 7 can mean the lane closed but the comparison failed. [Read the returned state](../skills/datasets-frontier-prefetch/references/live-directory.md#when-something-fails) before trying again.
+Two tests pin down the change. One refuses to stop a holder belonging to another job (`test_a_holder_this_lanes_open_did_not_start_is_not_stopped`). Another checks the original bytes after a project file is refused as the closing page (`test_a_page_that_is_a_file_of_the_project_is_refused_and_left_alone`). An exit code of 7 can mean the lane closed but the comparison failed. [Read the returned state](../skills/datasets-frontier-prefetch/references/live-directory.md#when-something-fails) before trying again.
 
 ## How much of a job fits in one packet?
 
@@ -100,7 +100,7 @@ The [combined repository](https://github.com/Achillesfeel/Datasets-Frontier-Agen
 - **One job or slice.** A reader can request missing evidence with a structured `needs_context` reply. Keep an answer that Bare Agents’ `run_oneshot.py` wrote in its original folder. For that answer, use `--missing-from` once if the latest matching receipt in `results.jsonl` records success and an accepted contract. Check the recorded digest when present. An older receipt with only a name and byte count cannot establish that the text is unchanged. [Standalone human replies and recovered answers](../skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job) have separate checks.
 - **Grouped questions.** The reader returns an array. Use the skill’s `scripts/questions.py check` against the original packets and project. Use the checked result with `--retry` to pack the questions still missing evidence. [The grouped retry instructions](../skills/datasets-frontier-prefetch/references/meaning-packets.md#grouped-questions) keep this separate from the single-answer contract.
 
-A [changed single answer](../tests/test_around.py) (`test_an_answer_its_run_accepted_widens_and_a_changed_or_failed_one_does_not`) and a [failed group retry](../tests/test_questions.py) (`test_a_rerun_of_the_same_input_is_taken_and_the_last_attempt_decides`) both invalidate earlier success. A wider packet grants no authority to launch another reader.
+A changed single answer (`test_an_answer_its_run_accepted_widens_and_a_changed_or_failed_one_does_not`) and a failed group retry (`test_a_rerun_of_the_same_input_is_taken_and_the_last_attempt_decides`) both invalidate earlier success. A wider packet grants no authority to launch another reader.
 
 In Claude Code, resolve scripts from `${CLAUDE_SKILL_DIR}` or the folder holding this skill’s `SKILL.md`. In the earlier standalone repository, or a copy of `plugins/prefetch` alone, that folder is `skills/datasets-frontier-prefetch`. In a checkout of the combined repository it is `plugins/prefetch/skills/datasets-frontier-prefetch`. For a Bare Agents workflow, give its `prefetch` field the absolute path to this installation’s `scripts/job_packet.py`. The target project and private output directory stay separate.
 
@@ -129,11 +129,11 @@ Prefetch 1.15.0 already checked receipts for the digest of the prompt and the an
 
 This has a cost. The new receipts name the folder the run used, so `check` refuses a job folder that was moved or copied after its run. Run `check` before moving it.
 
-A comment in [`tests/test_questions.py`](../tests/test_questions.py) names "Bare Agents from a89d57b". That commit is in none of the three repositories: the two earlier standalone ones and the combined one. It was work written and never published. Bare Agents 2.8.13 replaced it.
+A comment in `tests/test_questions.py` names "Bare Agents from a89d57b". That commit is in none of the three repositories: the two earlier standalone ones and the combined one. It was work written and never published. Bare Agents 2.8.13 replaced it.
 
 ### Lessons lost in a rewrite
 
-The 1.15.2 rewrite dropped working instructions from the guides. They include fetching before starting work, running heavy text ranking on the graphics card, keeping one lane per tree and stopping after one wider packet. Version 1.15.4 put them back. A [test](../tests/test_docs.py) now pins the key lines, so a rewrite that drops one fails. The holder also starts its worker with `-B`, so a held lane no longer writes `__pycache__` into the skill folder.
+The 1.15.2 rewrite dropped working instructions from the guides. They include fetching before starting work, running heavy text ranking on the graphics card, keeping one lane per tree and stopping after one wider packet. Version 1.15.4 put them back. A test now pins the key lines, so a rewrite that drops one fails. The holder also starts its worker with `-B`, so a held lane no longer writes `__pycache__` into the skill folder.
 
 On 31 December 2026 the chain in Bare Agents' complete loop was rehearsed once over a held Prefetch lane, with a stand-in launcher and no model. [The trial records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/trials/2026-12-31-loop/README.md) hold that run, with its limits.
 

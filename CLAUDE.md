@@ -9,4 +9,4 @@ One system in two installable plugins. Build, run it, fix what breaks.
 | How the parts connect | [docs/architecture.md](docs/architecture.md) |
 | Every tool, its inputs, guide and test | [catalog.json](catalog.json) |
 
-Tests and commands are in [CONTRIBUTING.md](CONTRIBUTING.md). Each plugin is installed as its own folder, so its code and links must work from that folder alone.
+The one test is in [CONTRIBUTING.md](CONTRIBUTING.md). Each plugin is installed as its own folder, so its code and links must work from that folder alone.

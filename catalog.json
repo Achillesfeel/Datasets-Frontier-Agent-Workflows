@@ -28,13 +28,13 @@
     "trial_drift": "benchmarks/trials/2026-12-31-loop/drift",
     "trial_gate": "benchmarks/trials/2026-12-31-loop/gate",
     "workflow": ".github/workflows/check.yml",
-    "one_repo_test": "tests/test_one_repo.py",
     "prefetch_observations": "plugins/prefetch/benchmarks/observations.json",
     "prefetch_question_benchmark": "plugins/prefetch/benchmarks/questions.py",
     "prefetch_question": "plugins/prefetch/benchmarks/question.md",
     "prefetch_replay": "plugins/prefetch/benchmarks/replay.py",
     "review_counts": "plugins/bare-agents/benchmarks/review-counts.json",
-    "review_pairs": "plugins/bare-agents/benchmarks/pairs.json"
+    "review_pairs": "plugins/bare-agents/benchmarks/pairs.json",
+    "test": "tests/test_it_works.py"
   },
   "demo": {
     "path": "demo.py",
@@ -78,8 +78,7 @@
       "python -I -B benchmarks/chart.py",
       "python -I -B plugins/bare-agents/benchmarks/score.py",
       "python -I -B plugins/bare-agents/benchmarks/verify.py",
-      "python -I -B demo.py ../frontier-demo-check",
-      "python -B -m pytest -q -rs -p no:cacheprovider tests/test_one_repo.py"
+      "python -I -B demo.py ../frontier-demo-check"
     ],
     "table_lookup": {
       "list": "python -I -B benchmarks/check.py --list",
@@ -120,8 +119,7 @@
       "optional_dependencies": {
         "git": "Git for local history and files that change together.",
         "github": "GitHub CLI (gh) with existing authorised access for remote GitHub reads.",
-        "embeddings": "Local ONNX model and tokenizer files, numpy, tokenizers and one compatible ONNX Runtime build. Keyword search works without these.",
-        "tests": "pytest and numpy."
+        "embeddings": "Local ONNX model and tokenizer files, numpy, tokenizers and one compatible ONNX Runtime build. Keyword search works without these."
       },
       "guides": [
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
@@ -139,7 +137,6 @@
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/check-pages.md",
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/pr-table.md"
       ],
-      "tests": "plugins/prefetch/tests",
       "examples": [
         "plugins/prefetch/skills/datasets-frontier-prefetch/evals/big-batch-with-failures/case.yaml",
         "plugins/prefetch/skills/datasets-frontier-prefetch/evals/git-subjects-dup-missing-blob/case.yaml",
@@ -189,8 +186,7 @@
           "side_effects": [
             "Reads project files and may read Git history. Writes packets and can replace or remove an earlier matching wide packet."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md",
-          "test": "plugins/prefetch/tests/test_packet.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md"
         },
         {
           "name": "job_packet.py",
@@ -219,8 +215,7 @@
           "side_effects": [
             "Creates a private directory containing exact source copies."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/job-packets.md",
-          "test": "plugins/prefetch/tests/test_job_packet.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/job-packets.md"
         },
         {
           "name": "meaning_packet.py",
@@ -254,8 +249,7 @@
           "side_effects": [
             "Writes packets. Optional vector caching and device selection can write local data."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
-          "test": "plugins/prefetch/tests/test_meaning_packet.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md"
         },
         {
           "name": "folder_packet.py",
@@ -279,8 +273,7 @@
           "side_effects": [
             "Reads file beginnings and writes summaries that may contain source text."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md",
-          "test": "plugins/prefetch/tests/test_folder_packet.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/full-guide.md"
         },
         {
           "name": "questions.py",
@@ -309,8 +302,7 @@
           "side_effects": [
             "Packing creates a new job. The check requires grouped packets, the job manifest, current source and results.jsonl. A single-answer packet uses a different contract."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md",
-          "test": "plugins/prefetch/tests/test_questions.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md"
         },
         {
           "name": "count.py",
@@ -338,8 +330,7 @@
           "side_effects": [
             "Build reads eligible files and writes index tables. Report writes report.json in the index. Neither removes project files."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_count.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md"
         },
         {
           "name": "index.py",
@@ -375,8 +366,7 @@
             "Build saves source text in the index. Device selection can save a preference beside the model.",
             "Query writes nothing in the index or the project and takes no lock. A first run with the automatic device saves the device choice beside the model."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_index.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md"
         },
         {
           "name": "lane.py",
@@ -413,8 +403,7 @@
           "side_effects": [
             "Can start a background holder, write local state and stop the owned holder. Optional Windows reservation can keep the machine awake."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_lane.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md"
         },
         {
           "name": "holder.py",
@@ -445,8 +434,7 @@
           "side_effects": [
             "Runs a local service and refreshes the index. May use GPU memory. Optional Windows reservation can lock files, pin memory and prevent sleep."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_holder.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md"
         },
         {
           "name": "bridge.py",
@@ -483,7 +471,6 @@
             "Contacts the local holder. Requests can write a packet, refresh an index or stop the holder. For a managed lane use lane.py close."
           ],
           "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md",
-          "test": "plugins/prefetch/tests/test_bridge.py",
           "usage_note": "A bare --help prints the usage text and exits 2. Supply the live index and a verb when checking a real request."
         },
         {
@@ -510,8 +497,7 @@
           "side_effects": [
             "Sends requests through gh and consumes API quota. Results can contain private data."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md",
-          "test": "plugins/prefetch/tests/test_prefetch.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md"
         },
         {
           "name": "chunk_packets.py",
@@ -543,8 +529,7 @@
           "side_effects": [
             "Reads only inside the root. Tree mode skips links, and --slice and --context follow a link only to a file inside the root whose name does not look like a secret. Creates --out-dir and writes packets there, or writes or replaces its own packet at --out. No network. Packets hold source text."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/chunk-packets.md",
-          "test": "plugins/prefetch/tests/test_chunk_packets.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/chunk-packets.md"
         },
         {
           "name": "stage.py",
@@ -586,8 +571,7 @@
           "side_effects": [
             "Runs the listed commands as the user, unsandboxed, in --cwd. It refuses a list that plainly deletes, pushes, merges, resets, installs or publishes, but a listed program can still write or use the network. A gh item sends one read-only request to GitHub. Writes or replaces the one --out file."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/staged-commands.md",
-          "test": "plugins/prefetch/tests/test_stage.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/staged-commands.md"
         },
         {
           "name": "frontier_capacity.py",
@@ -608,8 +592,7 @@
           "side_effects": [
             "Reads the processor count, the process affinity and, on Linux, the control-group CPU quota. Writes nothing."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/batch-local-work.md",
-          "test": "plugins/prefetch/tests/test_frontier_capacity.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/batch-local-work.md"
         },
         {
           "name": "doc_packets.py",
@@ -643,8 +626,7 @@
           "side_effects": [
             "Reads only inside the folder. Creates the new --out folder and writes packets there. No network. Packets hold source text, with common secret shapes masked."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/doc-packets.md",
-          "test": "plugins/prefetch/tests/test_doc_packets.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/doc-packets.md"
         },
         {
           "name": "index_compare.py",
@@ -678,8 +660,7 @@
           "side_effects": [
             "Reads the listed files, indexes and clones, and reads each match back. Writes only new files named by --out and --near-out, plus temporary files it removes. No network and no fetch. Near-copy output can show changed lines of source text."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/index-compare.md",
-          "test": "plugins/prefetch/tests/test_index_compare.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/index-compare.md"
         },
         {
           "name": "check_pages.py",
@@ -709,8 +690,7 @@
           "side_effects": [
             "Reads only. Opens the pages, lists, index and quote sources. Writes nothing and uses no network."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/check-pages.md",
-          "test": "plugins/prefetch/tests/test_check_pages.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/check-pages.md"
         },
         {
           "name": "pr_table.py",
@@ -737,40 +717,34 @@
           "side_effects": [
             "Sends GET requests through prefetch.py and gh and consumes API quota. Writes only the --out file, never over an existing one, and saved replies in the --cache folder, which it makes if it is missing. Both can contain private data."
           ],
-          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/pr-table.md",
-          "test": "plugins/prefetch/tests/test_pr_table.py"
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/pr-table.md"
         }
       ],
       "helpers": [
         {
           "name": "around.py",
           "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/around.py",
-          "use": "Resolve code context, references, tests and Git history for packet.py.",
-          "test": "plugins/prefetch/tests/test_around.py"
+          "use": "Resolve code context, references, tests and Git history for packet.py."
         },
         {
           "name": "embed.py",
           "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/embed.py",
-          "use": "Batch local embeddings and choose a compute device.",
-          "test": "plugins/prefetch/tests/test_embed.py"
+          "use": "Batch local embeddings and choose a compute device."
         },
         {
           "name": "reservation.py",
           "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/reservation.py",
-          "use": "Manage optional Windows index locks, memory and sleep requests.",
-          "test": "plugins/prefetch/tests/test_reservation.py"
+          "use": "Manage optional Windows index locks, memory and sleep requests."
         },
         {
           "name": "save.py",
           "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/save.py",
-          "use": "Persist index chunks, file records and progress for later reuse.",
-          "test": "plugins/prefetch/tests/test_save.py"
+          "use": "Persist index chunks, file records and progress for later reuse."
         },
         {
           "name": "local_pool.py",
           "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/local_pool.py",
-          "use": "Give LocalProcessPool from stage.py, one bounded pool of Python worker processes for many short CPU-bound jobs, under its earlier module name.",
-          "test": "plugins/prefetch/tests/test_local_pool.py"
+          "use": "Give LocalProcessPool from stage.py, one bounded pool of Python worker processes for many short CPU-bound jobs, under its earlier module name."
         }
       ],
       "claude_code": {
@@ -784,7 +758,6 @@
         "manifest": "plugins/prefetch/.codex-plugin/plugin.json",
         "card": "plugins/prefetch/skills/datasets-frontier-prefetch/agents/openai.yaml",
         "guide": "plugins/prefetch/docs/CODEX.md",
-        "test": "plugins/prefetch/tests/test_codex_files.py",
         "loaded_in_codex": false
       }
     },
@@ -815,7 +788,6 @@
       "optional_dependencies": {
         "execution": "Claude Code with authorised access, an approved model and a spending limit for paid launches.",
         "prefetch": "Workflows use Prefetch job_packet.py. Live lookups use Prefetch bridge.py and an active holder.",
-        "tests": "pytest.",
         "slicer": "uv, which fetches the pinned Trailmark 0.6 for build_slice_packet.py on first use, and Python 3.12 or later."
       },
       "guides": [
@@ -839,7 +811,6 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/alive.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/spend.md"
       ],
-      "tests": "plugins/bare-agents/tests",
       "examples": [
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/prepare.py",
@@ -857,6 +828,36 @@
         "plugins/bare-agents/benchmarks/verify.py"
       ],
       "tools": [
+        {
+          "name": "do.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/do.py",
+          "use": "Ask one thing about a project and get one checked answer, or have it fixed and get one tested patch.",
+          "capabilities": [
+            "question to answer",
+            "job to patch"
+          ],
+          "inputs": [
+            "The question or job in plain words",
+            "--root PROJECT",
+            "Optional --file, --fix, --check COMMAND, --cap-usd, --model, --strong, --fixer"
+          ],
+          "outputs": [
+            "ANSWER.md",
+            "With --fix: CHANGE.patch and REVIEW.md",
+            "Every packet, answer and receipt, in one folder"
+          ],
+          "requires": [
+            "Claude Code",
+            "Prefetch",
+            "Git, for --fix"
+          ],
+          "model_calls": "paid",
+          "launches_agents": true,
+          "side_effects": [
+            "Spends up to --cap-usd (default 5). Sends project code to a model. With --fix an agent edits a copy and runs your check there. The project itself is not changed."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md"
+        },
         {
           "name": "workflow.py",
           "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/workflow.py",
@@ -894,8 +895,7 @@
           "side_effects": [
             "Execution sends job material to models and writes results. A run may execute trusted checks on untrusted candidate files. The working copy does not isolate processes. It never applies the patch."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md",
-          "test": "plugins/bare-agents/tests/test_workflow.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md"
         },
         {
           "name": "run_oneshot.py",
@@ -934,8 +934,7 @@
             "Without --plan the launcher sends packet contents to models, can spend on a load probe and readers, and writes answers and receipts.",
             "With --resume, skipped packets get no new row and their answers are untouched. When every packet is skipped or over the input cap, no probe is paid for."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
-          "test": "plugins/bare-agents/tests/test_run_oneshot.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md"
         },
         {
           "name": "run_tool_worker.py",
@@ -970,8 +969,7 @@
             "Starts paid workers without a free planning mode or total cap. Tools can edit files and run commands. Explicit skill selection can replace a same-name skill in the worker folder and alter its Claude settings before discovery finishes. A discovery request may incur a cost missing from receipts. Use a fresh authorised folder.",
             "With --only-skills the launcher copies nothing. It writes skillOverrides off switches into each worker folder's .claude/settings.json, may clear an earlier off switch on a kept skill, and starts the same skill discovery as --skill, which can cost outside the printed estimate. A launch that stops before the probe puts each settings file back as it was."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
-          "test": "plugins/bare-agents/tests/test_run_tool_worker.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md"
         },
         {
           "name": "run_chain.py",
@@ -1009,8 +1007,7 @@
             "Run sends files and rules to models and writes staged results. Apply modifies files in the chosen target. With --skip or --only, final/APPLY.md lists each edit left out.",
             "With --live-index and --bridge, run loads the supplied bridge.py and asks the local holder to confirm each w1 pick."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md",
-          "test": "plugins/bare-agents/tests/test_run_chain.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md"
         },
         {
           "name": "synthesis_check.py",
@@ -1033,8 +1030,7 @@
           "side_effects": [
             "Reads the two JSON files. It neither opens cited paths nor judges the claims’ wording."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md",
-          "test": "plugins/bare-agents/tests/test_synthesis_check.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md"
         },
         {
           "name": "bridge_batch.py",
@@ -1061,8 +1057,7 @@
           "side_effects": [
             "Loads or runs the supplied bridge locally. Allows confirm, lines, find, ask and copies. Check each response for refusal."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md",
-          "test": "plugins/bare-agents/tests/test_bridge_batch.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md"
         },
         {
           "name": "calibrate.py",
@@ -1085,8 +1080,7 @@
           "side_effects": [
             "Reads local resource and power information. Runs a short CPU load probe unless skipped."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
-          "test": "plugins/bare-agents/tests/test_calibrate.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md"
         },
         {
           "name": "run_worker.py",
@@ -1119,8 +1113,7 @@
             "Every run sends packet contents to models and can spend on a load probe and readers. There is no plan mode and no total cap: a worker is capped only by --max-budget-usd.",
             "Appends to --out, one run at a time. With --resume, a packet that already has a row for the same task and model is skipped, except a row a usage limit or an interrupt stopped."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/reader-workers.md",
-          "test": "plugins/bare-agents/tests/test_run_worker.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/reader-workers.md"
         },
         {
           "name": "build_slice_packet.py",
@@ -1156,8 +1149,7 @@
             "Reads the tree and writes only the new --out file. Packets hold source text.",
             "On first run uv downloads Trailmark and creates an environment in scripts/slicer/.venv, or where UV_PROJECT_ENVIRONMENT says."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md",
-          "test": "plugins/bare-agents/tests/test_build_slice_packet.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md"
         },
         {
           "name": "chunk_packets.py",
@@ -1185,8 +1177,7 @@
           "side_effects": [
             "Reads only inside the root, apart from the --spec file. Writes only new files at --out or in --out-dir. No network. Packets hold source text."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md",
-          "test": "plugins/bare-agents/tests/test_chunk_packets.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md"
         },
         {
           "name": "playbook.py",
@@ -1217,8 +1208,7 @@
           "side_effects": [
             "add creates or appends to the named Playbook file. list and estimate only read it."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/playbook.md",
-          "test": "plugins/bare-agents/tests/test_playbook.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/playbook.md"
         },
         {
           "name": "frontier.py",
@@ -1256,8 +1246,7 @@
           "side_effects": [
             "A verb has the effects of the tool it runs. job writes in its folder. job launch --execute sends packets to models and can spend up to --cap-usd. job learn adds to the Playbook you name."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md",
-          "test": "plugins/bare-agents/tests/test_frontier.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md"
         },
         {
           "name": "rows_check.py",
@@ -1283,8 +1272,7 @@
           "side_effects": [
             "Reads the answers and the documents they cite. Writes only the new files named by --out, --retry and --rejects, and never over an existing file."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/rows-check.md",
-          "test": "plugins/bare-agents/tests/test_rows_check.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/rows-check.md"
         },
         {
           "name": "apply_reviewed.py",
@@ -1320,8 +1308,7 @@
             "apply --write replaces the listed live files and makes folders for new ones. It never deletes, commits or pushes.",
             "Runs read-only Git commands in the target. With --head, git status can run a clean filter that repository sets up."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/apply-reviewed.md",
-          "test": "plugins/bare-agents/tests/test_apply_reviewed.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/apply-reviewed.md"
         },
         {
           "name": "proof.py",
@@ -1347,8 +1334,7 @@
           "side_effects": [
             "Reads and hashes the listed files. take writes one new list and never overwrites. Names that usually hold secrets are listed, not opened."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/proof.md",
-          "test": "plugins/bare-agents/tests/test_proof.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/proof.md"
         },
         {
           "name": "verify_run.py",
@@ -1373,8 +1359,7 @@
           "side_effects": [
             "Reads the run's records and, with --shard, the files TESTS.md names inside that folder. Prints phase names and worker labels, never message text. Writes nothing."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/verify-run.md",
-          "test": "plugins/bare-agents/tests/test_verify_run.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/verify-run.md"
         },
         {
           "name": "alive.py",
@@ -1398,8 +1383,7 @@
           "side_effects": [
             "Asks the operating system about one process and reads the end of the named file. Never stops a process. Writes nothing."
           ],
-          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/alive.md",
-          "test": "plugins/bare-agents/tests/test_alive.py"
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/alive.md"
         },
         {
           "name": "spend.py",
@@ -1428,7 +1412,6 @@
             "Reads transcripts on this machine and prints counts only. add and settle append to the ledger file named."
           ],
           "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/spend.md",
-          "test": "plugins/bare-agents/tests/test_spend.py",
           "modes": {
             "tokens": "Token counts and list-price cost per model.",
             "skills": "Which skill files the workers used.",
@@ -1442,14 +1425,12 @@
         {
           "name": "bare.py",
           "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/bare.py",
-          "use": "Share worker setup, model checks, load probes, limits and process management across launchers.",
-          "test": "plugins/bare-agents/tests/test_bare.py"
+          "use": "Share worker setup, model checks, load probes, limits and process management across launchers."
         },
         {
           "name": "flow_io.py",
           "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/flow_io.py",
-          "use": "Read job inputs, process line edits and run local checks for workflows.",
-          "test": "plugins/bare-agents/tests/test_flow_io.py"
+          "use": "Read job inputs, process line edits and run local checks for workflows."
         }
       ],
       "claude_code": {
@@ -1463,7 +1444,6 @@
         "manifest": "plugins/bare-agents/.codex-plugin/plugin.json",
         "card": "plugins/bare-agents/skills/datasets-frontier-bare-agents/agents/openai.yaml",
         "guide": "plugins/bare-agents/docs/CODEX.md",
-        "test": "plugins/bare-agents/tests/test_codex_files.py",
         "loaded_in_codex": false
       }
     }

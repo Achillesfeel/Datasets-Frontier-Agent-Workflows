@@ -251,7 +251,7 @@ def doctor(flag):
     lost = []
     if sys.version_info < (3, 10):
         lost.append("Python 3.10 or newer")
-    print(f"python       {sys.version.split()[0]}  {python('')[0]}")
+    print(f"python       {sys.version.split()[0]}  {python("")[0]}")
     print(f"Bare Agents  {version_of(HERE)}  {HERE}")
     folders = {B: HERE}
     try:
