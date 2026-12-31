@@ -158,8 +158,8 @@ def test_a_second_fix_never_wipes_the_first(shop):
 
 def test_an_answer_that_was_paid_for_is_kept(shop):
     (shop.tmp / "in").mkdir()
-    for n in ("a", "b"):
-        (shop.tmp / f"in/{n}.md").write_text("half of this" if n == "a" else "x")
+    for n in ("a", "b", "c"):                     # one comes back each time, and there are two goes
+        (shop.tmp / f"in/{n}.md").write_text("half of this")
     shop("send", "say it", "--packets", shop.tmp / "in", "--out", shop.tmp / "ans", code=1)
     assert (shop.tmp / "ans/a.md").is_file() and "nobody asked" in next((shop.tmp / "ans").glob("*.unread.txt")).read_text()
 
