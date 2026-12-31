@@ -381,7 +381,7 @@ def main():
             d.mkdir(parents=True, exist_ok=True)
             with open(d / "log.txt", "w") as log:
                 how = {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-                p = subprocess.Popen([sys.executable, "-B", __file__, "hold", a.project, *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **how)
+                p = subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", str(Path(a.project).resolve()), *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=d, **how)         # not from the project: Windows would not let that folder go
             while not post(a.project) and p.poll() is None:
                 time.sleep(0.05)
         end = time.time() + a.wait

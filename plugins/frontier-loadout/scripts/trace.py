@@ -216,7 +216,7 @@ def main():
         how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         note().parent.mkdir(exist_ok=True)
         with open(note().with_suffix(".log"), "w") as log:
-            subprocess.Popen([sys.executable, "-B", __file__, "hold", "--stay", str(a.stay)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **how)
+            subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", "--stay", str(a.stay)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=Path.home(), **how)
         for _ in range(100):
             time.sleep(0.1)
             if note().is_file() and version() in json.loads(note().read_text(encoding="utf-8") or "{}").get("version", ""):
