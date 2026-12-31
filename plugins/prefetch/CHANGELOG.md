@@ -8,6 +8,7 @@
 - The whole-file guide says that a hand-picked list cannot answer a coverage or caller question it leaves the tests out of, what deleting the `src/` copies gives up, and that editing `packet.md` breaks its manifest digest.
 - A test now pins the key lesson lines of the skill page and guides, so a rewrite that drops one fails.
 - The skill page says to give a one-shot run a folder that holds only packets, because the brief and the wider packet sit beside `PREFETCH.md`.
+- The skill page defines packet, row, lane, holder and receipt where it first uses them, links the guide for giving a packet to a reader, says what a brief names for a review, and says there is no list of open lanes. Its example commands all use the skill directory path. The packet guide says that `--missing-from` writes to `--out` and replaces a first packet of the same name. Guide wording only: no script changed.
 
 ## 1.15.3
 
