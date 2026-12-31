@@ -34,7 +34,7 @@ How much there is to read decides it, not how small the job is. **warm-up** meas
 | A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
 | Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
 | Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
-| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 71 to 92 s |
+| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 135 s, US$4.46 |
 | Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
 
 **The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten workers with tools at a time, never more than 20. "Big" is a line drawn at 1,000 files: 295 and 17,747 were measured, and nothing between.
