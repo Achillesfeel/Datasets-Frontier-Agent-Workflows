@@ -5,6 +5,7 @@
   loop.py "what you want" --root PROJECT --check "COMMAND"    files, made in a copy where COMMAND has to pass
   loop.py "what you want" --root PROJECT --read "*.md"        read every line of these first, in big packets
   loop.py "what you want"                                     something new, from nothing
+  loop.py --apply FOLDER                                      put a finished run's files into its project
   loop.py --again FOLDER "what is still not right"            another go at a finished run
 
 One round:
@@ -569,7 +570,7 @@ class Loop:
         a, finished = self.a, f"{self.a.ask}\nThis command has to pass where the finished files are: {self.a.check}"
         ok, before, _, _ = await self.test(0, 0, None)
         if ok:
-            return self.say("the check passes before anything is changed, so it cannot prove this. The whole crew goes out")
+            raise Stop("nothing spent: the check passes already, before anything is changed. Give one that fails on this fault, or add --whole", 2)
         near, carry = await asyncio.to_thread(self.lane.LOOK, a.ask + "\n" + before[-600:]), ""
         for k, tier in enumerate(("haiku", "sonnet", "opus"), 1):
             text = await self.ask(tier, BUILD.format(ask=a.ask, finished=finished, carry=carry, angle="", rules=self.rules, how=FILES, found=f"{near}\n\n# The check, before anything is changed\n{before}"))
@@ -637,7 +638,8 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="loop.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("ask", help="what you want, in your own words, or @FILE")
+    ap.add_argument("ask", nargs="?", default="", help="what you want, in your own words, or @FILE")
+    ap.add_argument("--apply", metavar="FOLDER")
     ap.add_argument("--root", help="the project it is about")
     ap.add_argument("--read", action="append", metavar="GLOB", help="read every line of the files that match, before anything else")
     ap.add_argument("--files", action="store_true", default=None, help="make files, not text")
@@ -654,6 +656,16 @@ def main():
     ap.add_argument("--index-model", metavar="DIR", help="the lane's search model (default: Prefetch's own)")
     ap.add_argument("--out", metavar="DIR", help="a new folder for the result (default: under ~/.frontier/runs)")
     a = ap.parse_args()
+    if a.apply:
+        run, to = Path(a.apply), Path(a.root or json.loads((Path(a.apply) / "run.json").read_text(encoding="utf-8"))["root"] or ".")
+        for f in sorted(p for p in (run / "files").rglob("*") if p.is_file()):
+            at = to / f.relative_to(run / "files")
+            at.parent.mkdir(parents=True, exist_ok=True)
+            print(("changed  " if at.is_file() else "new      ") + str(at))
+            shutil.copy2(f, at)
+        return 0
+    if not a.ask:
+        ap.error("say what you want")
     a.work, a.notes = "", ""
     a.ask = Path(a.ask[1:]).read_text(encoding="utf-8-sig").strip() if a.ask.startswith("@") else a.ask.strip()
     if a.again:

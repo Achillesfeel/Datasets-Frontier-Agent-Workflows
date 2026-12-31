@@ -3,7 +3,7 @@
 
   gh.py repos/OWNER/REPO/pulls/1 "repos/OWNER/REPO/issues?state=open" --out reads.json
   gh.py "repos/OWNER/REPO/commits?per_page=100" --all --jq ".[].commit.message"
-  gh.py --prs OWNER/REPO OWNER/OTHER            every open pull request, its checks and its state, in one table
+  gh.py --prs OWNER/REPO OTHER_OWNER            every open pull request, its checks and whether it can merge, in one table. An owner alone: all their repositories
 """
 import argparse
 import json
@@ -34,12 +34,14 @@ def main():
     more = [*(["--paginate"] if a.all else []), *(["--jq", a.jq] if a.jq else [])]
     with ThreadPoolExecutor(8) as pool:
         if a.prs:
-            pulls = [(r, p) for r, ps in zip(a.prs, pool.map(get, [f"repos/{r}/pulls?per_page=100" for r in a.prs])) for p in (ps if isinstance(ps, list) else [])]
+            repos = [n for r in a.prs for n in ([r] if "/" in r else get(f"users/{r}/repos?per_page=100", "--paginate", "--jq", ".[].full_name").split())]
+            pulls = [(r, p) for r, ps in zip(repos, pool.map(get, [f"repos/{r}/pulls?per_page=100" for r in repos])) for p in (ps if isinstance(ps, list) else [])]
+            whole = pool.map(get, [f"repos/{r}/pulls/{p['number']}" for r, p in pulls])
             checks = pool.map(get, [f"repos/{r}/commits/{p['head']['sha']}/check-runs?per_page=100" for r, p in pulls])
-            for (r, p), c in zip(pulls, checks):
+            for (r, p), c, w in zip(pulls, checks, whole):
                 ends = [x["conclusion"] or x["status"] for x in c.get("check_runs", [])]
                 word = "none" if not ends else "red" if "failure" in ends else "green" if set(ends) <= {"success", "skipped", "neutral"} else "running"
-                print(f"{r}#{p['number']}\t{'draft' if p['draft'] else 'ready'}\t{word}\t{p['title']}")
+                print(f"{r}#{p['number']}\t{'draft' if p['draft'] else 'ready'}\tchecks {word}\t{w.get('mergeable_state') or '?'}\t{p['title']}")
             return 0
         rows = dict(zip(a.paths, pool.map(lambda p: get(p, *more), a.paths)))
     text = json.dumps(rows, indent=1, ensure_ascii=False)

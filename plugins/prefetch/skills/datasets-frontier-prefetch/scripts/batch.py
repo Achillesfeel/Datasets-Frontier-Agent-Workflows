@@ -85,7 +85,7 @@ def main():
         rows = text.rstrip().split("\n")
         most = min(a.lines, 10) if a.steps and code == 0 else a.lines       # a step that passed needs few words
         cut = [f"... {len(rows) - most} earlier lines left out"] if len(rows) > most else []
-        put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *rows[-most:]]))
+        put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *(x if len(x) < 1200 else x[:1200] + " ..." for x in rows[-most:])]))
     for k, p in enumerate(a.read, len(todo) + 1):
         with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
             put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())

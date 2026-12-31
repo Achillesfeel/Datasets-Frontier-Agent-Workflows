@@ -64,9 +64,11 @@ async def run(a):
             s["tokens_out"] += use.get("output_tokens") or 0
             (folder / "REPORT.md").write_text(str(row.get("result") or row.get("subtype")), encoding="utf-8")
             return folder, not row.get("is_error"), str(row.get("result") or row.get("subtype")).strip().splitlines()[-1][:200]
-    ends = await asyncio.gather(*map(one, folders))
-    for folder, ok, said in ends:
-        print(f"{'done  ' if ok else 'FAILED'} {folder}  {said}")
+    ends = []
+    for x in asyncio.as_completed(map(one, folders)):       # told as each comes in
+        folder, ok, said = await x
+        ends.append((folder, ok, said))
+        print(f"{'done  ' if ok else 'FAILED'} {len(ends)}/{len(folders)} {time.time() - t0:.0f} s US${s['usd']:.2f}  {folder}  {said}", flush=True)
     remember(task, "doers", time.time() - t0, s["usd"], f"{sum(e[1] for e in ends)} of {len(ends)} done", stats)
     print(f"{time.time() - t0:.0f} s, US${s['usd']:.2f}")
     return 0 if all(e[1] for e in ends) else 1

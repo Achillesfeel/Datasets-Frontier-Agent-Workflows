@@ -2,6 +2,7 @@
 """Everything one job needs, in one file a worker can read: the code, who uses it, its tests, its docs and its last changes.
 
   pack.py PROJECT src/a.py:120 other_function --out job.md     places and names you know
+  pack.py PROJECT src/a.py:120-180 --out job.md                exactly those lines
   pack.py PROJECT --each name_a name_b name_c --out FOLDER     one full packet for each, NAME.md
   pack.py PROJECT "the last page is missing" --out job.md      or say it in words. An open lane finds the places
   pack.py PROJECT --whole src/a.py src/b.py --out job.md       whole files
@@ -55,7 +56,7 @@ def main():
         out.mkdir(parents=True)
         for n in names:
             if any(fnmatch.fnmatch(n, g) for g in a.about or ["*"]):
-                rows = text(n)
+                rows = [] if b"\0" in (root / n).read_bytes()[:4000] else text(n)
                 for i in range(1, len(rows) + 1, a.cut):
                     k += 1
                     (out / f"{k:05d}.md").write_text(show(n, i, min(len(rows), i + a.cut - 1)), encoding="utf-8")
@@ -72,12 +73,14 @@ def build(a, about, out, root, names):
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
     show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
     git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout  # noqa: E731
-    places, words = [], []
+    places, words, exact = [], [], {}
     for x in about:
-        m = re.match(r"(.+?):(\d+)$", x)
+        m = re.match(r"(.+?):(\d+)(?:-(\d+))?$", x)
         hit = [n for n in names if n == (m[1] if m else x) or n.endswith("/" + (m[1] if m else x))]
         if hit:
             places.append((hit[0], int(m[2]) if m else 1))
+            if m and m[3]:
+                exact[hit[0], int(m[2])] = int(m[3])
         elif re.fullmatch(r"\w+", x):
             places += [(n, i) for n in names if n.endswith((".py", ".js", ".ts", ".ps1", ".go", ".rs", ".java", ".cs")) for i, t in enumerate(text(n), 1) if (g := NAME.match(t)) and x in g.groups()]
         else:
@@ -109,7 +112,7 @@ def build(a, about, out, root, names):
         return first, min(last, max(first + (90 if words else 250), min(i + 30, last))), g and (g[1] or g[2])
     code, seen = {}, set()
     for n, i in dict.fromkeys(places):
-        b = block(n, i)
+        b = (i, exact[n, i], block(n, i)[2]) if (n, i) in exact else block(n, i)
         if any(m == n and x <= b[0] and b[1] <= y for (m, _), (x, y, _) in code.items()):
             continue
         code[n, i] = b
@@ -168,9 +171,22 @@ def build(a, about, out, root, names):
     if not parts:
         sys.exit("pack: nothing in the project matches that")
     late = ("# What it relies on", "# Imports and", "# Docs that")            # if it has to be cut, these go first
-    packet = "\n\n".join(sorted(parts, key=lambda p: p.startswith(late)))
-    Path(out).write_text(packet[:a.max] + ("\n\n(cut here: it was longer)" if len(packet) > a.max else "") + "\n", encoding="utf-8")
-    print(f"{out}: {min(len(packet), a.max):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
+    whole, left, size = [], [], 0
+    for part in sorted(parts, key=lambda p: p.startswith(late)):        # whole pieces only, the most useful first
+        title, *pieces = re.split(r"(?m)^(?=## )", part)
+        keep = [title]
+        for x in pieces:
+            if size + len(x) > a.max and whole + keep[1:]:
+                left.append(x.split("\n")[0][3:])
+                continue
+            keep.append(x)
+            size += len(x)
+        size += len(title)
+        if len(keep) > 1 or not pieces:
+            whole.append("".join(keep))
+    packet = "\n\n".join(whole) + (f"\n\n# Left out, there was no room\n" + "\n".join(left) if left else "")
+    Path(out).write_text(packet + "\n", encoding="utf-8")
+    print(f"{out}: {len(packet):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
 
 
 if __name__ == "__main__":

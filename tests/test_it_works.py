@@ -88,6 +88,8 @@ def test_lane_and_pack(shop):
     shop("pack", shop.root, "how the tax is worked out", "--out", shop.tmp / "w.md")
     assert "return x + tax(x)" in (shop.tmp / "p.md").read_text() and "check.py" in (shop.tmp / "p.md").read_text()
     assert "return x // 10" in (shop.tmp / "w.md").read_text()
+    shop("pack", shop.root, "shop.py:3-4", "--out", shop.tmp / "e.md")
+    assert "## shop.py:3-4" in (shop.tmp / "e.md").read_text()
     assert "4 files in 1 packets" in shop("pack", shop.root, "*.py", "--fill", "9000", "--out", shop.tmp / "big")
     shop("lane", "close", shop.root)
 
@@ -102,6 +104,7 @@ def test_the_loop_goes_round_until_it_is_right(shop):
 def test_a_small_fix_climbs_the_ladder(shop):
     r = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--shape", "2,1,1,1", "--out", shop.tmp / "out")
     assert "Passed" in r and "x // 5" in (shop.tmp / "out/files/tax.py").read_text()
+    assert "changed" in shop("loop", "--apply", shop.tmp / "out") and "x // 5" in (shop.root / "tax.py").read_text()
 
 
 def test_send_and_doers(shop):
