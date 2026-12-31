@@ -1,6 +1,6 @@
 ---
 name: builder
-description: "Build a whole thing in ten steps from one ask: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up. Load it when someone wants an app, a tool, a site, a big feature or a rebuild that comes apart into several pieces, wants the full process, or says do it properly from start to finish. One crew makes each piece, all at the same time, someone new tries to break it, and the pieces come back as one thing. Not for one fix (ladder) or one question (tracers)."
+description: "Build a whole thing in ten steps from one ask: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up. Load it when someone wants an app, a tool, a site, a big feature or a rebuild that comes apart into several pieces, wants the full process, or says do it properly from start to finish. One crew makes each piece, all at the same time, someone new tries to break it, and the pieces come back as one thing. Not for one fix (escalate) or one question (tracers)."
 ---
 
 # Builder

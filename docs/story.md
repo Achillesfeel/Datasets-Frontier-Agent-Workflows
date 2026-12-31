@@ -32,7 +32,7 @@ Each guard looked sensible by itself. Nobody asked what the output did before an
 
 ## What went missing on the way
 
-- **The fastest one of all.** The one-call batch lived inside a desktop app that did nothing. The app was wiped, and the batch went with it.
+- **The fastest one of all.** The burst batch lived inside a desktop app that did nothing. The app was wiped, and the batch went with it.
 - **Coming by itself.** A 102-line note told a chat to batch at its third read by hand. It grew to 377 lines, then was made optional, then went. Now the name of each skill does that job.
 - **Carrying on after a stop, one loader for everyone, no old answers.** All built once, all lost in a clean-up, all back.
 

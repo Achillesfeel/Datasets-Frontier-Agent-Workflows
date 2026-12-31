@@ -12,22 +12,22 @@ You do not have to call them. Each is named for a moment in a job, and Claude re
 
 | The moment | Skill | What happens | Cost |
 |---|---|---|---|
-| Two or more things to run or read | **one-call** | They go together. Always on, loaded or not | free |
-| A job starts in a project | **warm-up** | The project is held in RAM and searched on the graphics card. Done by the time its page opens | free |
-| Someone else has to do it or see it | **full-packet** | One file with everything in it | free |
+| Two or more things to run or read | **burst** | They go together. Always on, loaded or not | free |
+| A job starts in a project | **preload** | The project is held in RAM and searched on the graphics card. Done by the time its page opens | free |
+| Someone else has to do it or see it | **payload** | One file with everything in it | free |
 | A small thing to write: tests, a page, a note | **one-shot** | It packs the place and gives it to one bare worker | a few cents |
 | How does this hang together? | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
-| A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 20 to 45 cents |
-| Too big for one chat | **swarm** | The whole crew, round after round | dollars, with a cap |
+| A fix, and a command that proves it | **escalate** | Haiku tries, then sonnet, then opus | 20 to 45 cents |
+| Too big for one chat | **pipeline** | The whole crew, round after round | dollars, with a cap |
 | A whole thing, start to finish | **builder** | Ten steps: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up | dollars, with a cap |
 
-They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went warm-up, ladder, full-packet by itself.
+They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went preload, escalate, payload by itself.
 
 The first three never start a model.
 
 ## What to send, by size
 
-How much there is to read decides it, not how small the job is. **warm-up** measures the project and says which row you are on.
+How much there is to read decides it, not how small the job is. **preload** measures the project and says which row you are on.
 
 | The job | Fire, in this order | Workers | What was measured |
 |---|---|---|---|
@@ -45,7 +45,7 @@ How much there is to read decides it, not how small the job is. **warm-up** meas
 
 ## The pipeline
 
-What **swarm** runs once, and **builder** runs for every piece.
+The **pipeline** skill runs this once. **builder** runs it for every piece.
 
 ```text
                     YOU
@@ -105,17 +105,17 @@ Each script explains itself with `--help`.
 
 | | |
 |---|---|
-| `batch.py` | one-call: many commands in one call, side by side, in steps or in waves. |
-| `gh.py` | one-call: many GitHub reads at once, or every open pull request in a table. |
-| `prefetch.py` | warm-up: RAM, graphics card, first commands and the code nearest to the job, together. |
-| `lane.py` | warm-up: a project held in memory. Ask in words, find exact text, read lines. |
-| `files.py` | warm-up: what fills a folder, what is there twice, what is only here. |
-| `db.py` | warm-up: search what was measured and learnt, and your own runs. |
-| `pack.py` | full-packet: everything a job needs in one file, or whole folders in big packets. |
+| `batch.py` | burst: many commands in one call, side by side, in steps or in waves. |
+| `gh.py` | burst: many GitHub reads at once, or every open pull request in a table. |
+| `prefetch.py` | preload: RAM, graphics card, first commands and the code nearest to the job, together. |
+| `lane.py` | preload: a project held in memory. Ask in words, find exact text, read lines. |
+| `files.py` | preload: what fills a folder, what is there twice, what is only here. |
+| `db.py` | preload: search what was measured and learnt, and your own runs. |
+| `pack.py` | payload: everything a job needs in one file, or whole folders in big packets. |
 | `trace.py` | tracers: a cheap haiku for each question, from a crew that stands by. |
-| `loop.py` | ladder and swarm: from the cheapest model up, or the whole crew round after round. |
+| `loop.py` | escalate and pipeline: from the cheapest model up, or the whole crew round after round. |
 | `send.py` | one-shot: packs a place and gives it to one bare worker. Also one question to many files. |
-| `doers.py` | swarm: workers with tools, each in its own copy. |
+| `doers.py` | pipeline: workers with tools, each in its own copy. |
 | `build.py` | builder: a whole job in ten steps, one crew for each piece. |
 
 ```sh

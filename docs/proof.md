@@ -97,11 +97,11 @@ Two rounds, same answers in the same order, November 2026.
 ## The right skill comes at the right moment
 
 **Before:** 20 of 30, with the smallest jobs hidden inside another skill  
-**After:** 23 of 26, with a skill of their own and tracers worded for its moment
+**After:** 24 of 26, with a skill of their own and names that fit
 
-Requests in everyday words to a new sonnet chat. The first run asked all 30 once. The second asked the 13 for tracers, one-shot, full-packet and none, twice each. Ladder, swarm and builder were 9 of 9 in the first.
+Requests in everyday words to a new sonnet chat, once each. The first run had 30, with 4 for burst. The second had the other 26.
 
-*Limits: Written by the same hand as the skills, and the second run is only part of the first. one-call was reached for once in four, but its rule works unloaded.*
+*Limits: Written by the same hand as the skills. One run each. burst was reached for once in four, but its rule works unloaded.*
 
 ## A precise ask gets about twice as much right as a vague one
 
@@ -217,7 +217,7 @@ One run each, on a Linux computer with 4 cores and no graphics card.
 
 ## Does the right skill come at the right moment?
 
-26 requests in everyday words, each put twice to a new sonnet chat that could see all six skills. With the first wording 28 of 52 were right. With the wording of today 41 of 52. Nine of the misses are one-call, which works without being loaded: the chats already sent their commands together. Leaving it out, 41 of 44, and nothing was loaded for the four requests that needed none.
+26 requests in everyday words, each put twice to a new sonnet chat that could see all six skills. With the first wording 28 of 52 were right. With the wording of today 41 of 52. Nine of the misses are burst, which works without being loaded: the chats already sent their commands together. Leaving it out, 41 of 44, and nothing was loaded for the four requests that needed none.
 
 *Limits: written by the same hand as the skills, one model, one project. The first wording was scored on the first move only, the second on the first four.*
 

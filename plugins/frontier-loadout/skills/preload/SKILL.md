@@ -1,10 +1,10 @@
 ---
-name: warm-up
+name: preload
 description: "First move on any job in a project, before you look at anything yourself. Load it when someone asks you to work on, fix, look into, review, continue or get across a project, says something in it is off or broken, or asks where things stand or what is in a folder. Loading it is the work: it reads the project off the drive into RAM and holds it, puts search on the graphics card, and hands you git status and the last commits, free and in about a second. Then it finds code by plain words. Skip it for a one-line edit to a file you were given."
 allowed-tools: Bash(python *prefetch.py*) Bash(python3 *prefetch.py*)
 ---
 
-# Warm up
+# Preload
 
 This ran as the page loaded:
 
@@ -36,7 +36,7 @@ It follows changes by itself, gives the graphics card back after 30 quiet second
 
 ## What to send next
 
-How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size. Skills by row: **one-call**, **one-shot**, **ladder**, **tracers**, **swarm**, **swarm**, **builder**.
+How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size. Skills by row: **burst**, **one-shot**, **escalate**, **tracers**, **pipeline**, **pipeline**, **builder**.
 
 | The job | Fire, in this order | Workers | What was measured |
 |---|---|---|---|

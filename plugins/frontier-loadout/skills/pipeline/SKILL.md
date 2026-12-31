@@ -1,15 +1,15 @@
 ---
-name: swarm
+name: pipeline
 description: "Send a swarm when it is too big for one chat, and load it before you start reading yourself. Haikus follow the threads, sonnets read and check, opus builds the whole thing, fable judges, and it goes round until it is right. Use it to read every file, note, page or record without missing one, tens or hundreds of them; to make a report or a plan; to build many things at once; or to put one question to many files. Use it when someone gives agents a budget, or says swarm, hyperscale, go wide, one-shots, a crew or many agents."
 ---
 
-# Swarm
+# Pipeline
 
 ```text
 you ─► HAIKU reads and looks ─► SONNET checks ─► OPUS builds ─► FABLE judges ─► back to you, round again until it is right
 ```
 
-You hold what was asked and the picture of the finished thing. The digging stays down there. Do a **warm-up** first: they all work from the same warm project. Use `python3` where there is no `python`.
+You hold what was asked and the picture of the finished thing. The digging stays down there. Run **preload** first: they all work from the same warm project. Use `python3` where there is no `python`.
 
 | The job | Run |
 |---|---|

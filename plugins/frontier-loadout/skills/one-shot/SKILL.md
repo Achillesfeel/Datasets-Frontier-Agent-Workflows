@@ -1,6 +1,6 @@
 ---
 name: one-shot
-description: "Load it before you write anything small yourself: tests that are missing, a doc page, docstrings, a changelog entry, a handover note, a summary, a second opinion on one function. One command packs the place it is about and gives it to one cheap bare worker, who writes it in seconds. It took a third of the time and a third of the money of a chat doing it, and none of the reading stays in yours. Several at once take no longer than one. Not for a one-line edit, and not for a fix with a check (ladder)."
+description: "Load it before you write anything small yourself: tests that are missing, a doc page, docstrings, a changelog entry, a handover note, a summary, a second opinion on one function. One command packs the place it is about and gives it to one cheap bare worker, who writes it in seconds. It took a third of the time and a third of the money of a chat doing it, and none of the reading stays in yours. Several at once take no longer than one. Not for a one-line edit, and not for a fix with a check (escalate)."
 allowed-tools: Bash(python *send.py*) Bash(python3 *send.py*)
 ---
 
@@ -19,4 +19,4 @@ Use `python3` where there is no `python`.
 
 It sends the packet to the models and costs a few cents.
 
-**Next:** it needs trying until it passes, **ladder**. It needs the whole crew, **swarm**.
+**Next:** it needs trying until it passes, **escalate**. It needs the whole crew, **pipeline**.

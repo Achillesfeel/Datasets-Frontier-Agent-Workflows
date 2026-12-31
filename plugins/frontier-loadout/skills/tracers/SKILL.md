@@ -23,4 +23,4 @@ Use `python3` where there is no `python`.
 
 It spends a little money and sends parts of the project to the models. Once the person is fine with agents, do not ask again for each call.
 
-**Next:** found what to fix, **ladder**. Need it all read, **swarm**.
+**Next:** found what to fix, **escalate**. Need it all read, **pipeline**.

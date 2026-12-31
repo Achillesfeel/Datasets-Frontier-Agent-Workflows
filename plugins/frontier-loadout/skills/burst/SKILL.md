@@ -1,9 +1,9 @@
 ---
-name: one-call
+name: burst
 description: "Do it in one call. This holds in every job, loaded or not: when you already know two or more commands, reads, searches or look-ups, send them all together in one call, never one by one. Eight commands in one call took half a second, and one by one they took fourteen. Load it for the script behind it when you have jobs in waves, long lists of steps that stop at a failure and go on from there, slow jobs side by side, or GitHub reads across several repositories or pull requests."
 ---
 
-# One call
+# Burst
 
 Nearly all the time goes in the wait between calls, and each call reads the whole conversation again. So put everything you already know into one.
 
