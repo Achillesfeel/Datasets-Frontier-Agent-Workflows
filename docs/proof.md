@@ -98,6 +98,20 @@ The same six checks, five pairs in alternating order.
 
 *Limits: one set of made-up reports. Each sonnet size ran once, so 33 against 34 could be luck. Time and cost are the safer part.*
 
+## Small things and speed
+
+One run each, on a Linux computer with 4 cores and no graphics card.
+
+| | Before | After |
+|---|---|---|
+| One question about a library, answered from its code | One chat, looking for itself: 42 s, US$0.26 | A tracer: 2.5 s, US$0.001. Settled by sonnet: 8 s, US$0.015 |
+| A small fix with a check | One chat: 79 s, US$0.29 | Haiku first, then fable judges: 25 s, US$0.18 |
+| 10 workers' first answers | Started for the call: about 3 s | Standing by: 0.7 to 2.5 s |
+| 100 reports read once by 4 sonnets | With the prompt cache: US$0.30 | Without it: US$0.16, same time |
+| 17,732 files | Searched off the drive: 1.9 s | Held in memory: 0.05 s for a question in words. First load 14 s, later ones 2.4 s |
+
+*Limits: single runs, and the one-chat question was worded a little differently. Exact-text search is no faster in memory than from a warm drive. The graphics card has not been timed with these scripts.*
+
 ## The skills themselves
 
 Tested with Anthropic's skill-creator method: the same request to a fresh sonnet chat, with and without the skills. Five handover files from one library: 49 to 63 s with Prefetch's fuller packets (three runs), 73 to 166 s without (six runs), every file complete both ways. On jobs one chat can hold, the skills gave no better marks and cost the same or more: a one-page app took a crew 133 s and US$0.45, one chat 37 s and US$0.15.

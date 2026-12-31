@@ -73,22 +73,35 @@ def test_batch(shop):
     shop("batch", "git push origin main", code=2)
 
 
+def test_one_command_turns_it_all_on(shop):
+    out = shop("prefetch", shop.root, "how the tax is worked out", "--run", "echo mine", "--read", "shop.py")
+    assert "3 files held" in out and "GPU    " in out and "mine" in out and "first" in out and "# The code" in out and "return x // 10" in out
+    shop("lane", "close", shop.root)
+
+
 def test_lane_and_pack(shop):
     assert '"files": 3' in shop("lane", "open", shop.root)
     assert "tax.py:1" in shop("lane", "ask", shop.root, "where is the tax worked out")
+    assert "tax.py:2" in shop("lane", "find", shop.root, "x // 10") and "2      return x // 10" in shop("lane", "read", shop.root, "tax.py:2-2")
     (shop.root / "new.py").write_text("def discount(x):\n    return x - 1\n")
     shop("pack", shop.root, "shop.py:4", "--out", shop.tmp / "p.md")
     shop("pack", shop.root, "how the tax is worked out", "--out", shop.tmp / "w.md")
     assert "return x + tax(x)" in (shop.tmp / "p.md").read_text() and "check.py" in (shop.tmp / "p.md").read_text()
     assert "return x // 10" in (shop.tmp / "w.md").read_text()
+    assert "4 files in 1 packets" in shop("pack", shop.root, "*.py", "--fill", "9000", "--out", shop.tmp / "big")
     shop("lane", "close", shop.root)
 
 
 def test_the_loop_goes_round_until_it_is_right(shop):
-    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--read", "*.py", "--shape", "2,1,1,1", "--out", shop.tmp / "out")
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--whole", "--read", "*.py", "--shape", "2,1,1,1", "--out", shop.tmp / "out")
     assert "Passed after 2 round(s)" in out and "The rate is right now." in out
     assert "x // 5" in (shop.tmp / "out/files/tax.py").read_text() and "x // 10" in (shop.root / "tax.py").read_text()     # the project is not touched
     assert "passed" in shop("db", "--runs")
+
+
+def test_a_small_fix_climbs_the_ladder(shop):
+    r = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--shape", "2,1,1,1", "--out", shop.tmp / "out")
+    assert "Passed" in r and "x // 5" in (shop.tmp / "out/files/tax.py").read_text()
 
 
 def test_send_and_doers(shop):
@@ -97,6 +110,20 @@ def test_send_and_doers(shop):
     assert len(list((shop.tmp / "said").glob("*.md"))) == len(list((shop.tmp / "cut").glob("*.md")))
     shop("doers", "make it", "--copies", shop.root, "2", "--out", shop.tmp / "work")
     assert (shop.tmp / "work/copy2/made.txt").is_file() and not (shop.root / "made.txt").exists()
+
+
+def test_batch_keeps_what_is_done_when_time_runs_out(shop):
+    out = shop("batch", "echo quick", "sleep 30", "3: exit 3", "--deadline", "3", code=1)
+    assert "quick" in out and "2/3 FAILED, exit 124" in out and "3/3 ok" in out
+    assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
+
+
+def test_tracers_and_the_standing_crew(shop):
+    try:
+        assert "standing by" in shop("trace", shop.root)
+        assert "answered" in shop("trace", shop.root, "where is the tax set") and "answered" in shop("trace", shop.root, "--fast", "a", "b")
+    finally:
+        shop("trace", shop.root, "--stop")
 
 
 def test_files_and_db(shop):

@@ -2,6 +2,7 @@
 """Many GitHub reads in one go, through your own gh login. It only reads.
 
   gh.py repos/OWNER/REPO/pulls/1 "repos/OWNER/REPO/issues?state=open" --out reads.json
+  gh.py "repos/OWNER/REPO/commits?per_page=100" --all --jq ".[].commit.message"
   gh.py --prs OWNER/REPO OWNER/OTHER            every open pull request, its checks and its state, in one table
 """
 import argparse
@@ -11,8 +12,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 
-def get(path):
-    r = subprocess.run(["gh", "api", "--method", "GET", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+def get(path, *more):
+    r = subprocess.run(["gh", "api", "--method", "GET", path, *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if "--jq" in more and r.returncode == 0:
+        return r.stdout.strip()
     try:
         return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr.strip()[:300]}
     except ValueError:
@@ -24,8 +27,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--prs", nargs="+", default=[], metavar="OWNER/REPO")
+    ap.add_argument("--jq", help="only this part of each answer, such as '.title' or '.[].number'")
+    ap.add_argument("--all", action="store_true", help="every page of a list, not just the first")
     ap.add_argument("--out")
     a = ap.parse_args()
+    more = [*(["--paginate"] if a.all else []), *(["--jq", a.jq] if a.jq else [])]
     with ThreadPoolExecutor(8) as pool:
         if a.prs:
             pulls = [(r, p) for r, ps in zip(a.prs, pool.map(get, [f"repos/{r}/pulls?per_page=100" for r in a.prs])) for p in (ps if isinstance(ps, list) else [])]
@@ -35,7 +41,7 @@ def main():
                 word = "none" if not ends else "red" if "failure" in ends else "green" if set(ends) <= {"success", "skipped", "neutral"} else "running"
                 print(f"{r}#{p['number']}\t{'draft' if p['draft'] else 'ready'}\t{word}\t{p['title']}")
             return 0
-        rows = dict(zip(a.paths, pool.map(get, a.paths)))
+        rows = dict(zip(a.paths, pool.map(lambda p: get(p, *more), a.paths)))
     text = json.dumps(rows, indent=1, ensure_ascii=False)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(text)

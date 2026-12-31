@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Many commands in one go, instead of one model turn for each.
 
-  batch.py "git status -sb" "git log -5 --oneline" "python -m pytest -q"     all at once, results in order
+  batch.py "git status -sb" "git log -5 --oneline" "python -m pytest -q"     all at once
   batch.py --steps "npm ci" "npm test" "npm run build"                       one after another, stops at the first failure
+  batch.py --steps --from 3 "npm ci" "npm test" "npm run build"              go on from step 3
   batch.py --read src/a.py src/b.py --file list.txt --out packet.md          files too, commands from a list, saved for a worker
 
-Each result is marked with its number, its exit code and its time. Commands run in bash, or in PowerShell on Windows; --shell picks
+Each result comes out the moment it is ready, marked with its number, exit code and time, so nothing is lost if the call is cut short. One
+clock covers the whole list: 110 seconds, just inside the two minutes a tool call gets. Give --deadline more when it runs in the background.
+A step that passed shows its last 10 lines. Start a step with "3: " when exit code 3 is the right one. Commands run in bash, or in PowerShell on Windows; --shell picks
 another. A command that deletes, publishes, merges or throws work away is refused: run that one by itself, after you have read this.
 Exit code: 0 when all passed, 1 when any failed, 2 when it refused.
 """
@@ -13,12 +16,13 @@ import argparse
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-ALONE = re.compile(r"(?i)\brm\s+-\w*[rf]|\b(remove-item|del|rmdir|rd|format|shutdown|mkfs)\b|\bgit\s+(push|merge|rebase|clean|reset\s+--hard|branch\s+-D|checkout\s+--|restore)\b"
+ALONE = re.compile(r"(?i)\brm\s+-\w*[rf]|(?:^|[;&|(]\s*)(remove-item|del|rmdir|rd|format|shutdown|mkfs)\b|\bgit\s+(push|merge|rebase|clean|reset\s+--hard|branch\s+-D|checkout\s+--|restore)\b"
                    r"|\bgh\s+(pr\s+merge|release|repo\s+(delete|create|edit)|secret)\b|\bgh\s+api\b.*(-X|--method)\s*(DELETE|PUT|PATCH|POST)|\b(npm|cargo|twine)\s+(publish|upload)\b")
 
 
@@ -31,7 +35,9 @@ def main():
     ap.add_argument("--read", nargs="+", default=[], metavar="PATH", help="files to show with line numbers")
     ap.add_argument("--steps", action="store_true", help="in order, stop at the first failure")
     ap.add_argument("--cwd", default=".")
-    ap.add_argument("--timeout", type=float, default=300, help="seconds for each command (default 300)")
+    ap.add_argument("--from", dest="first", type=int, default=1, metavar="N", help="start at this one")
+    ap.add_argument("--deadline", type=float, default=110, help="seconds for the whole list (default 110)")
+    ap.add_argument("--timeout", type=float, default=1e9, help="most seconds for one command")
     ap.add_argument("--lines", type=int, default=200, help="most lines shown of each result, the end kept (default 200)")
     ap.add_argument("--shell", help="bash, pwsh, powershell or cmd")
     ap.add_argument("--out", help="write it here instead, for a worker's packet")
@@ -45,40 +51,55 @@ def main():
     sh = a.shell or next((s for s in (("pwsh", "powershell") if os.name == "nt" else ("bash", "sh")) if shutil.which(s)), "sh")
     how = {"cmd": ["cmd", "/d", "/c"], "pwsh": ["pwsh", "-NoProfile", "-Command"], "powershell": ["powershell", "-NoProfile", "-Command"]}.get(sh, [sh, "-c"])
 
-    def run(c):
-        t = time.time()
-        try:
-            r = subprocess.run([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=a.timeout)
-            return r.returncode, r.stdout.decode("utf-8", "replace"), time.time() - t
-        except subprocess.TimeoutExpired as e:
-            return 124, (e.stdout or b"").decode("utf-8", "replace") + f"\nstopped after {a.timeout:g} s", time.time() - t
+    start, blocks, done = time.time(), {}, {}
 
-    start, done = time.time(), []
+    def run(c):
+        want = re.match(r"(\d+): ", c)
+        c, t, left = c[want.end():] if want else c, time.time(), a.deadline - (time.time() - start)
+        if left <= 0:
+            return None, "not started, the time was up", 0
+        own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **own)
+        try:
+            text, code = p.communicate(timeout=min(a.timeout, left))[0], p.returncode
+        except subprocess.TimeoutExpired:           # it goes, and everything it started
+            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else os.killpg(p.pid, signal.SIGKILL)
+            text, code = p.communicate()[0] + f"\nstopped after {time.time() - t:.0f} s".encode(), 124
+        return 0 if want and code == int(want[1]) else code or (1 if want else 0), text.decode("utf-8", "replace"), time.time() - t
+
+    def put(i, text):
+        blocks[i] = text
+        if a.out:
+            with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n\n".join(blocks[k] for k in sorted(blocks)) + "\n")
+        else:
+            print(text + "\n", flush=True)
+
+    def show(i, c, got):
+        code, text, took = done[i] = got
+        rows = text.rstrip().split("\n")
+        most = min(a.lines, 10) if a.steps and code == 0 else a.lines       # a step that passed needs few words
+        cut = [f"... {len(rows) - most} earlier lines left out"] if len(rows) > most else []
+        put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *rows[-most:]]))
+    for k, p in enumerate(a.read, len(todo) + 1):
+        with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
+            put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
+    jobs = list(enumerate(todo, 1))[a.first - 1:]
     if a.steps:
-        for c in todo:
-            done.append(run(c))
-            if done[-1][0]:
+        for i, c in jobs:
+            show(i, c, run(c))
+            if done[i][0] != 0:
                 break
     else:
-        with ThreadPoolExecutor(min(16, len(todo) or 1)) as pool:
-            done = list(pool.map(run, todo))
-    out = []
-    for i, (c, (code, text, took)) in enumerate(zip(todo, done), 1):
-        rows = text.rstrip().split("\n")
-        cut = [f"... {len(rows) - a.lines} earlier lines left out"] if len(rows) > a.lines else []
-        out.append("\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *rows[-a.lines:]]))
-    for p in a.read:
-        with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
-            out.append(f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
-    failed, skipped = [str(i) for i, d in enumerate(done, 1) if d[0]], len(todo) - len(done)
-    out.append(f"== {len(done) - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s")
-    if a.out:
-        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-            f.write("\n\n".join(out) + "\n")
-        print(out[-1] + f"  {a.out}")
-    else:
-        print("\n\n".join(out))
-    return 1 if failed else 0
+        with ThreadPoolExecutor(min(16, len(jobs) or 1)) as pool:
+            out = {pool.submit(run, c): (i, c) for i, c in jobs}
+            for f in as_completed(out):
+                show(*out[f], f.result())
+    failed, skipped = [str(i) for i, d in sorted(done.items()) if d[0]], len(jobs) - len(done) + sum(d[0] is None for d in done.values())
+    ran = sum(d[0] is not None for d in done.values())
+    end = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s"
+    print(end + (f"  {a.out}" if a.out else ""))
+    return 1 if failed or skipped else 0
 
 
 if __name__ == "__main__":

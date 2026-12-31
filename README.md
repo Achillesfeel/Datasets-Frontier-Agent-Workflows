@@ -44,21 +44,38 @@ Add `--read "*.md"` and haiku reads every line of those files first, in big pack
 
 [How each one was tested, and its limits](docs/proof.md)
 
-## The nine scripts
+## Two ways to save, and both together
 
-| | |
+**Prefetch** is free and for anyone, at any stage. One command reads the project off the drive into RAM and holds it, puts search on the graphics card, runs your commands side by side, and hands back a full packet of what the job needs.
+
+```sh
+python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/prefetch.py PROJECT "what the job is" --run "npm test"
+```
+
+**Bare Agents** are cheap workers for the small things. One call sends them to find it, read it, check it and bring it back.
+
+```sh
+python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/trace.py PROJECT "where is the late fee worked out?" "is old_export still used?"
+```
+
+**Together** they do the huge runs, with `loop.py`: the picture above.
+
+| Prefetch | |
 |---|---|
-| **`batch`** | Many commands in one go, instead of one model turn each |
-| **`lane`** | Holds a project warm: indexed once, searched by words and meaning |
-| **`pack`** | One file with everything a job needs |
+| **`prefetch`** | Start here: all of the ones below at once |
+| `batch` | Many commands in one go, instead of one model turn each |
+| `lane` | Holds a project in memory: ask in plain words, find exact text, read lines |
+| `pack` | One file with everything a job needs, or whole folders in big packets |
 | `gh` | Many GitHub reads at once |
 | `files` | What is in a folder, and what is there twice |
 | `db` | Search what was measured and learnt, and your own runs |
-| **`loop`** | The whole picture above |
+
+| Bare Agents | |
+|---|---|
+| **`trace`** | Tracers: small questions answered in seconds, for about a cent |
+| **`loop`** | A small fix that climbs from haiku to opus, or the whole crew |
 | `send` | The first pass alone: one question to many files, for sorting and counting |
 | `doers` | Workers with hands, each in its own copy |
-
-The first six are the **Prefetch** plugin and never start a model. The last three are **Bare Agents**.
 
 ## Install in Claude Code
 
@@ -68,6 +85,10 @@ The first six are the **Prefetch** plugin and never start a model. The last thre
 /plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
-Python 3.10 or later, and Git. Meaning search also wants `pip install onnxruntime tokenizers numpy` and a small model such as `bge-small-en-v1.5` (its `model.onnx` and `tokenizer.json`) in `~/.cache/prefetch/bge-small-en-v1.5`. Without it the lane searches by words.
+Python 3.10 or later, and Git. Without the next line the lane searches by words. With it, by meaning too, on your graphics card. Once for each computer:
+
+```sh
+python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/lane.py setup .
+```
 
 [MIT licence](LICENSE)

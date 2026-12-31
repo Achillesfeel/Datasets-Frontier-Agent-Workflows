@@ -15,6 +15,8 @@ One round:
   check      a script writes the files into a copy and runs your command
   fable      picks the best one, and passes it or sends it back with reasons
   adversary  knows only your first ask. Says whether this is still that
+With --root and --check there is a quick way first: haiku tries alone, then sonnet, then opus. The first that passes your command goes to fable and
+the adversary. The crew goes out only when none does.
 Not passed, or drifted: the open points become the next plan, and the best one so far is kept.
 
 Workers have no tools and start at about 650 tokens. They ask for what they want to see (LOOK, FIND, OPEN) and the script
@@ -35,7 +37,8 @@ import sqlite3
 from pathlib import Path
 
 TIERS = ("haiku", "sonnet", "opus", "fable")
-PACKET = 60_000                   # characters each reader gets with --read
+PACKET = 60_000                   # characters each reader gets with --read. More when that keeps it to one wave
+WAIT = {"haiku": 90, "sonnet": 180, "opus": 600, "fable": 900}      # seconds for one answer. 99 in 100 come well inside these
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 KEEP_ENV = {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMDATA", "TEMP", "TMP", "COMSPEC", "PATHEXT", "LANG", "LC_ALL",
             "USER", "USERNAME", "LOGNAME", "SHELL", "TERM", "XDG_CONFIG_HOME", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "CLAUDE_CONFIG_DIR",
@@ -172,19 +175,21 @@ class Crew:
     """Loaded workers. One answers, is wiped and takes the next job, so nobody waits for a start twice."""
 
     def __init__(self, a, out):
-        self.a, self.idle, self.all, self.spent, self.stats = a, {t: [] for t in TIERS}, [], 0.0, {}
+        self.a, self.idle, self.all, self.spent, self.stats = a, {t + k: [] for t in TIERS for k in ("", " once")}, [], 0.0, {}
         self.exe = shutil.which("claude") or sys.exit("loop: Claude Code (claude) is not on PATH")
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
         self.empty = out / "empty"
         self.empty.mkdir()
-        self.room = asyncio.Semaphore(a.at_once)
+        self.room, self.jobs = asyncio.Semaphore(a.at_once), set()
 
-    async def start(self, tier):
+    async def start(self, kind):
+        """kind is a model, or "haiku once" for one that answers once and goes: without the cache it costs half."""
+        tier, once = kind.split()[0], " " in kind
         effort = [] if tier in ("opus", "fable") else ["--effort", "low"]
         p = await asyncio.create_subprocess_exec(
             self.exe, "-p", "--system-prompt", "Do exactly what is asked. No preamble.", "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--setting-sources", "",
             "--no-session-persistence", "--model", tier, *effort, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, env=self.env, cwd=self.empty, limit=1 << 26, **quiet())
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, env=self.env | ({"DISABLE_PROMPT_CACHING": "1"} if once else {}), cwd=self.empty, limit=1 << 26, **quiet())
         self.all.append(p)
         return p
 
@@ -202,16 +207,32 @@ class Crew:
         raise OSError("the worker ended")
 
     async def ask(self, tier, text, look=None):
+        """The answer goes on at once. The worker is wiped behind it."""
+        got = asyncio.get_running_loop().create_future()
+        t = asyncio.ensure_future(self.work(tier, text, look, got))
+        self.jobs.add(t)
+        t.add_done_callback(self.jobs.discard)
+        try:
+            await asyncio.wait({t, got}, return_when=asyncio.FIRST_COMPLETED)
+        except asyncio.CancelledError:
+            t.cancel()
+            raise
+        return got.result() if got.done() else t.result()
+
+    async def work(self, tier, text, look, got):
         """A worker's final answer. look(reply, rounds left) gives what it asked to see, or None when the reply is final."""
         async with self.room:
             if self.spent >= self.a.cap_usd:
                 raise Stop(f"the cap of US${self.a.cap_usd:.2f} is reached", 1)
-            p = self.idle[tier].pop() if self.idle[tier] else await self.start(tier)
+            kind = tier if look else f"{tier} once"
+            while self.idle[kind] and self.idle[kind][-1].returncode is not None:
+                self.idle[kind].pop()                 # it ended while it waited
+            p = self.idle[kind].pop() if self.idle[kind] else await self.start(kind)
             s, paid, said = self.stats.setdefault(tier, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0)), 0.0, None
             s["workers"] += 1
             try:
                 for left in range(self.a.turns if look else 0, -1, -1):
-                    row = await asyncio.wait_for(self.turn(p, text), self.a.timeout)
+                    row = await asyncio.wait_for(self.turn(p, text), min(self.a.timeout, WAIT[tier]))
                     use, total = row.get("usage") or {}, float(row.get("total_cost_usd") or 0)
                     self.spent += max(0, total - paid)
                     s["usd"] += max(0, total - paid)
@@ -226,11 +247,15 @@ class Crew:
                     text = await look(said, left) if look and left else None
                     if text is None:
                         break
+                got.set_result(said)
                 if (await asyncio.wait_for(self.turn(p, "/clear"), 5)).get("result"):
                     raise OSError("not wiped")
-                self.idle[tier].append(p)
+                self.idle[kind].append(p)
             except (OSError, ValueError, asyncio.TimeoutError):
                 p.kill()                              # it still holds that job, so it goes
+            except asyncio.CancelledError:
+                p.kill()
+                raise
             return said
 
     def close(self):
@@ -254,18 +279,21 @@ class Lane:
 
     def __init__(self, root, model):
         self.root, self.model, self.state, self.files, self.looks = Path(root).resolve(), model, "text search", {}, 0
-        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **quiet())
-        names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
-        self.git, self.names = r.returncode == 0, sorted(n for n in names if n and not SKIP.search(n))
+        self.refresh()
         here = Path(__file__).resolve()
         places = [here.parents[4] / "prefetch", *(here.parents[5].glob("datasets-frontier-prefetch/*") if len(here.parents) > 5 else [])]
         self.tool, self.post = next((t for p in places for t in p.glob("skills/*/scripts/lane.py")), None), None
+
+    def refresh(self):
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **quiet())
+        names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
+        self.git, self.names = r.returncode == 0, sorted(n for n in names if n and not SKIP.search(n))
 
     async def open(self):
         """Prefetch holds the project. It is left open, so the next run starts warm."""
         if self.tool:
             p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(self.tool), "open", str(self.root), *(["--model", self.model] if self.model else []),
-                                                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, **quiet(True))
+                                                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, **quiet())
             if await p.wait() == 0:
                 sys.path.append(str(self.tool.parent))
                 import lane
@@ -296,11 +324,12 @@ class Lane:
 
     def FIND(self, text):
         rows = self.grep([text])
-        return "\n".join(f"{p}:{n}  {t.strip()[:200]}" for p, n, t in rows[:30]) + (f"\n{len(rows)} in all" if len(rows) > 30 else "") if rows else "nowhere"
+        at = lambda t: max(0, t.lower().find(text.lower()) - 200)  # noqa: E731
+        return "\n".join(f"{p}:{n}  {t.strip()[at(t.strip()):][:500]}" for p, n, t in rows[:30]) + (f"\n{len(rows)} in all" if len(rows) > 30 else "") if rows else "nowhere"
 
     def LOOK(self, words):
         if self.post and (near := self.post(self.root, words=words, n=6)) is not None:
-            return "\n\n".join(f"{p}:{n}\n" + "\n".join(f"{n + i}  {t[:220]}" for i, t in enumerate(text.split("\n")[:24])) for p, n, text in near) or "nothing near that"
+            return "\n\n".join(f"{p}:{n}\n" + "\n".join(f"{n + i}  {t[:600]}" for i, t in enumerate(text.split("\n")[:24])) for p, n, text in near) or "nothing near that"
         terms, best = sorted({w for w in re.findall(r"[\w-]{4,}", words.lower())}, key=len, reverse=True)[:6], {}
         for p, n, t in self.grep(terms) if terms else []:
             hit = best.setdefault((p, n // 25), [set(), n, t])
@@ -314,7 +343,7 @@ class Lane:
             return "no such file"
         rows, first = self.text(at[0]), int(m[2] or 1)
         last = min(len(rows), int(m[3] or first + 80), first + 199)
-        return f"{at[0]}, {len(rows)} lines\n" + "\n".join(f"{i}  {rows[i - 1][:400]}" for i in range(first, last + 1))
+        return f"{at[0]}, {len(rows)} lines\n" + "\n".join(f"{i}  {rows[i - 1][:6000]}" for i in range(first, last + 1))
 
     async def look(self, said, left):
         asks = re.findall(r"(?m)^\s*(LOOK|FIND|OPEN)\s+(.+?)\s*$", said)[:6]
@@ -330,18 +359,19 @@ class Lane:
             folders.setdefault(n.rpartition("/")[0] or ".", []).append(n.rpartition("/")[2])
         return "\n\n# The project\n" + "\n".join(f"{d}/  {len(f)}: {', '.join(f[:12])}{' ...' if len(f) > 12 else ''}" for d, f in folders.items())[:8000]
 
-    def packets(self, globs):
-        """Every line of every matching file, packed full. A file goes over only when it is bigger than a packet."""
-        packs = [[]]
+    def packets(self, globs, at_once):
+        """Every line of every matching file, packed full, and all of it out in one wave."""
+        packs, size_all = [[]], sum(len(t) + 6 for n in self.names if any(fnmatch.fnmatch(n, g) for g in globs) for t in self.text(n))
+        most = min(400_000, max(PACKET, 2 * size_all // at_once))
         for n in self.names:
             if any(fnmatch.fnmatch(n, g) for g in globs):
                 rows = [f"{i}  {t}" for i, t in enumerate(self.text(n), 1) if t.strip()]
                 while rows:
                     size, k = 0, 0
-                    while k < len(rows) and (k == 0 or size + len(rows[k]) < PACKET):
+                    while k < len(rows) and (k == 0 or size + len(rows[k]) < most):
                         size += len(rows[k]) + 1
                         k += 1
-                    if packs[-1] and sum(map(len, packs[-1])) + size > PACKET:
+                    if packs[-1] and sum(map(len, packs[-1])) + size > most:
                         packs.append([])
                     packs[-1].append(f"=== {n}\n" + "\n".join(rows[:k]))
                     rows = rows[k:]
@@ -349,7 +379,7 @@ class Lane:
 
     def around(self, path, n, near=5):
         rows = self.text(path)
-        return "\n".join(f"{i}  {rows[i - 1][:300]}" for i in range(max(1, n - near), min(len(rows), n + near) + 1))
+        return "\n".join(f"{i}  {rows[i - 1][:3000]}" for i in range(max(1, n - near), min(len(rows), n + near) + 1))
 
     def cited(self, text):
         out = {}
@@ -450,8 +480,10 @@ class Loop:
         return wrong + ([] if touched else ["no files were given in the form asked for"]), sorted(set(touched))
 
     async def test(self, n, k, text):
+        """text None: the project as it is."""
         to = self.out / f"round{n}" / f"version{k}"
-        wrong, touched = await asyncio.to_thread(self.make, text, to)
+        wrong, touched = await asyncio.to_thread(self.make, text or "", to)
+        wrong = wrong if text is not None else []
         said = "Could not be put in place:\n" + "\n".join(wrong) if wrong else "Files put in place: " + ", ".join(touched)
         if self.a.check and not wrong:
             p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
@@ -473,26 +505,49 @@ class Loop:
         finished = finished.partition("FINISHED:")[2].strip() or a.ask
         finished += f"\nThis command has to pass where the finished files are: {a.check}" if a.check else ""
         threads = re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+(.{8,})$", threads)[:scouts] or [a.ask]
-        packs = self.lane.packets(a.read) if a.read and n == 1 else []
+        packs = self.lane.packets(a.read, a.at_once) if a.read and n == 1 else []
         self.say(f"round {n}: {len(threads)} scouts go out" + (f", and 2 readers for each of {len(packs)} packets" if packs else ""))
         reads = [self.ask("haiku", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs for _ in range(2)]
-        read = asyncio.gather(*reads, return_exceptions=True)       # every packet counts, so nobody is left behind
-        said = await self.crowd(self.ask("haiku", SCOUT.format(finished=finished, thread=t, rules=self.rules, form=self.form, map=self.map)) for t in threads)
-        got = await read
-        if bad := next((x for x in got if isinstance(x, Stop)), None):
-            raise bad
-        said += [x for x in got if isinstance(x, str)]
-        if lost := sum(not any(isinstance(x, str) and x for x in got[i:i + 2]) for i in range(0, len(got), 2)):
+        warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
+
+        async def scout(t):
+            near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(self.lane.LOOK, t) if self.lane else ""
+            return await self.ask("haiku", SCOUT.format(finished=finished, thread=t, rules=self.rules, form=self.form, map=self.map) + near)
+        # sonnet starts on the first findings while the rest are still out
+        t0, going, readers, slow = time.time(), [asyncio.ensure_future(scout(t)) for t in threads], [asyncio.ensure_future(r) for r in reads], None
+        waiting, seen, buf, checks, size, came = {*going, *readers}, set(), [], [], max(8, 6 * (len(going) + len(readers)) // max(checkers, 1)), 0
+
+        def hand_on(least):
+            while buf and len(buf) >= least:
+                part = sorted(buf[:size * 2 if least == 1 else size])
+                del buf[:len(part)]
+                checks.append(asyncio.ensure_future(self.ask("sonnet", CHECK.format(finished=finished, rules=self.rules, form=self.form, found=self.show(part)))) if checkers else part)
+        while waiting:
+            out = [g for g in going if g in waiting]
+            slow = slow or (time.time() + max(3, 0.5 * (time.time() - t0)) if len(going) > 4 and len(out) <= len(going) // 5 else None)
+            if out and slow and time.time() > slow:           # the last few scouts have had half as long again
+                for g in out:
+                    g.cancel()
+                waiting -= set(out)
+                continue
+            some, waiting = await asyncio.wait(waiting, timeout=max(0.1, slow - time.time()) if out and slow else None, return_when=asyncio.FIRST_COMPLETED)
+            for x in some:
+                if isinstance(x.exception(), Stop):
+                    raise x.exception()
+                for w, body in [] if x.exception() else self.findings(x.result()):
+                    came += 1
+                    if x in going or w not in seen:           # two readers often bring the same line
+                        buf.append((w, body))
+                    seen.add(w)
+            hand_on(size)
+        hand_on(1)
+        if lost := sum(not any(not r.exception() and r.result() for r in readers[i:i + 2]) for i in range(0, len(readers), 2)):
             self.say(f"  {lost} packet(s) were not read")
         if packs:
             finished += f"\nAlready done: every line of the files matching {', '.join(a.read)} was read by two readers, and what they brought is below" + (f", but {lost} of {len(packs)} packets were not read" if lost else "") + ". Nobody has to read them all again."
-        found = sorted({w: (w, b) for s in said for w, b in self.findings(s)}.values()) if packs else sorted(x for s in said for x in self.findings(s))
-        self.say(f"  {len(found)} findings" + (f", {self.lane.looks} looks so far, {self.lane.state}" if self.lane else ""))
-        if found and checkers:
-            size = max(4, -(-len(found) // checkers))
-            parts = [found[i:i + size] for i in range(0, len(found), size)]
-            said = await self.crowd(self.ask("sonnet", CHECK.format(finished=finished, rules=self.rules, form=self.form, found=self.show(p))) for p in parts)
-            found = [x for s in said for x in self.findings(s)] or found
+        self.say(f"  {came} findings" + (f", {self.lane.looks} looks so far, {self.lane.state}" if self.lane else ""))
+        found = sorted(x for s in await self.crowd(checks) for x in self.findings(s)) if checkers else [x for part in checks for x in part]
+        if checkers and came:
             self.say(f"  {len(found)} checked and kept")
         making = a.check is not None or a.files
         job = dict(ask=a.ask, finished=finished, carry=self.carry(True), rules=self.rules, how=FILES if making else TEXT, found=self.show(found) or "nothing")
@@ -501,6 +556,28 @@ class Loop:
             raise Stop("no finished thing came back")
         tests = await asyncio.gather(*(self.test(n, k, v) for k, v in enumerate(versions, 1))) if making else [(True, self.lane.cited(v) if self.lane else "", [], None) for v in versions]
         self.say(f"  {len(versions)} finished version(s)" + (f", {sum(t[0] for t in tests)} pass the check" if a.check else ""))
+        good = await self.judge(n, finished, versions, tests, making, threads, found)
+        await asyncio.gather(*warm, return_exceptions=True)
+        return good
+
+    async def ladder(self):
+        """A change with a check: haiku tries first, then sonnet, then opus, and fable judges what passes. Most small fixes end here."""
+        a, finished = self.a, f"{self.a.ask}\nThis command has to pass where the finished files are: {self.a.check}"
+        ok, before, _, _ = await self.test(0, 0, None)
+        if ok:
+            return self.say("the check passes before anything is changed, so it cannot prove this. The whole crew goes out")
+        near, carry = await asyncio.to_thread(self.lane.LOOK, a.ask + "\n" + before[-600:]), ""
+        for k, tier in enumerate(("haiku", "sonnet", "opus"), 1):
+            text = await self.ask(tier, BUILD.format(ask=a.ask, finished=finished, carry=carry, angle="", rules=self.rules, how=FILES, found=f"{near}\n\n# The check, before anything is changed\n{before}"))
+            test = await self.test(0, k, text)
+            self.say(f"{tier}: {'passes the check' if test[0] else 'does not pass'}")
+            if test[0]:
+                return await self.judge(0, finished, [text], [test], True, [], [])
+            carry = f"\n# The last try, which did not pass\n{text[:20_000]}\n\n{test[1][-4000:]}\n"
+            self.best, self.open = text, f"This did not pass the check:\n{test[1][-2000:]}"
+
+    async def judge(self, n, finished, versions, tests, making, threads, found):
+        a = self.a
         work = "\n\n".join(f"# Version {k}\n{v}\n\n# {'What happened when it was put in place' if making else 'The real lines it names'}\n{t[1]}" for k, (v, t) in enumerate(zip(versions, tests), 1))
         verdict = await self.ask("fable", JUDGE.format(ask=a.ask, finished=finished, count=f"are {len(versions)} versions of it" if len(versions) > 1 else "is the finished thing", rules=self.rules, work=work))
         m = re.search(r"BEST:\D*(\d+)", verdict)
@@ -529,11 +606,11 @@ class Loop:
                                                            usd=round(self.crew.spent, 4), looks=self.lane.looks if self.lane else 0, rounds=self.rounds, workers=self.crew.stats), indent=1), encoding="utf-8")
 
     async def run(self):
-        warm = [asyncio.ensure_future(self.crew.warm("haiku", self.a.shape[0]))] + ([asyncio.ensure_future(self.lane.open())] if self.lane else [])
+        warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("opus", 1), ("haiku", min(self.a.shape[0], self.a.at_once)))] + ([asyncio.ensure_future(self.lane.open())] if self.lane else [])
         code = 1
         try:
-            for n in range(1, self.a.rounds + 1):
-                if await self.round(n):
+            for n in range(0 if self.a.check and self.lane and not self.best and not self.a.whole else 1, self.a.rounds + 1):
+                if await (self.round(n) if n else self.ladder()):
                     code = 0
                     break
         except Stop as exc:
@@ -557,6 +634,7 @@ def main():
     ap.add_argument("--files", action="store_true", default=None, help="make files, not text")
     ap.add_argument("--check", metavar="COMMAND", help="make files, and this has to pass in the copy")
     ap.add_argument("--again", metavar="FOLDER", help="go on from this earlier run. The ask is then what is still not right")
+    ap.add_argument("--whole", action="store_true", help="with --check: the whole crew at once, not haiku, sonnet and opus in turn first")
     ap.add_argument("--shape", default="12,4,2,1", help="scouts, checkers, builders, judge (default 12,4,2,1). Wide: 100,50,10,1")
     ap.add_argument("--rounds", type=int, default=3, help="most times round (default 3)")
     ap.add_argument("--turns", type=int, default=4, help="rounds of looking each worker has (default 4)")

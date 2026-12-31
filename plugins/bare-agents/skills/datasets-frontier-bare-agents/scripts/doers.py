@@ -37,7 +37,10 @@ async def run(a):
                 shutil.which("claude"), "-p", "--model", a.model, "--tools", a.tools, "--allowedTools", a.tools, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
                 '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
-            ask = f"{task}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
+            known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
+            ask = (f"{task}{known}\n\nWork only inside this folder: {folder}. Send every read and search you need together, never one file a turn. Run the shell steps you already "
+                   "know in one call. Run only the tests that cover your change: the full suite is run once, afterwards. Finish with a short report: what you did, how you know it "
+                   "works, what is left.")
             try:
                 out, err = await asyncio.wait_for(p.communicate(ask.encode()), a.timeout)
                 row = json.loads(out)
@@ -63,6 +66,7 @@ async def run(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", help="what to do, or @FILE")
+    ap.add_argument("--packet", help="a file with what they need, from pack.py. It saves them looking")
     ap.add_argument("--folders", nargs="+", default=[])
     ap.add_argument("--copies", nargs=2, metavar=("PROJECT", "N"))
     ap.add_argument("--out", default="work", help="where --copies go (default work)")

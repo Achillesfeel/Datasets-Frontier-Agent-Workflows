@@ -1,53 +1,59 @@
 ---
 name: datasets-frontier-bare-agents
-description: "Turns one ask into one finished thing with a crew of cheap, nearly empty workers: haiku looks, sonnet checks, opus builds, fable judges, and it goes round until it is right. Use it when someone wants something made, fixed, planned or found out that is more than a few reads; when they say agents, swarm, one-shots, bare agents, hyperscale, second opinion or 'go wide'; when one question has to be put to many files, notes or records; or when several attempts at the same job should compete. It spends money, so it needs a budget. Not for something one chat can read and finish in a few turns."
+description: "Fire off cheap, nearly empty workers with one call. Use it all the time for small items: send haiku tracers to find, read, check and bring back something that would take you several look-ups or a script of your own ('where is X worked out', 'who still uses Y', 'what breaks if Z'), or a small fix with a command that proves it. Combined with Prefetch it does the huge runs: read every file, build the whole thing, haiku to sonnet to opus to fable, round again until it is right. Use it whenever someone says agents, tracers, scouts, swarm, one-shots, bare agents, hyperscale or 'go wide', wants one question put to many files, or wants several tries at one job. It spends money: under a cent for a fast tracer, dollars for a huge run."
 ---
 
 # Bare Agents
 
-You are the conductor. You hold what was asked and the picture of the finished thing. The digging happens in workers that start almost empty, so it costs little and never fills your own context. What comes back to you is small.
+Each look-up you do yourself reads your whole conversation again. A bare worker starts at about 650 tokens, does one job and is gone. So send them for the small things, and stay on the work yourself.
 
 The scripts are in `${CLAUDE_SKILL_DIR}/scripts`. Use `python3` where there is no `python`. Each one explains itself with `--help`.
 
-## The one road
+## Small items: `trace.py`, one call
+
+```sh
+python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT "where is the late fee worked out, and who calls it" "is old_export still used?"
+python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT --fast "which settings does the login read?"
+python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT
+```
+
+- Ask everything you can already think of in one call. Ten questions take about as long as one.
+- `--fast` is haiku alone, two to seven seconds, under a cent. Use it to find your way. Without it sonnet settles each answer from the real lines, about ten seconds and one to four cents. Use that when you will act on the answer.
+- With no question it loads the crew and opens the lane. Do that as a job starts. The crew stands by for 15 minutes, so each later call skips the start.
+- The places it names have been looked up and are there. Open the one or two you are about to change.
+
+## A small fix with a check: `loop.py --check`
+
+```sh
+python "${CLAUDE_SKILL_DIR}/scripts/loop.py" "WHAT IS WRONG, IN THEIR WORDS" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
+```
+
+Haiku tries first, then sonnet, then opus. The first that passes goes to fable and an adversary, and the crew goes out only when none does. The project is not touched: the changed files are in `files/`. Look, copy them in, run the check there once.
+
+## Huge runs: with Prefetch
 
 ```text
-you ─► HAIKU reads and looks ─► SONNET checks ─► OPUS builds ─► FABLE judges ─► back to you, round again until it is right
+you ─► PREFETCH holds it warm, packs it full ─► HAIKU reads ─► SONNET checks ─► OPUS builds ─► FABLE judges ─► back to you, round again until it is right
 ```
-
-Every job goes down this road, big or small. Only the width changes. Do not stop at haiku and use its answers: it is fast and misses things, and the levels after it are what make the result good.
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/scripts/loop.py" "WHAT THEY ASKED, AND WHAT A GOOD ONE LOOKS LIKE" --root PROJECT --cap-usd 5
+python "${CLAUDE_SKILL_DIR}/scripts/loop.py" "WHAT THEY ASKED, AND WHAT A GOOD ONE LOOKS LIKE" --root PROJECT --read "*.md" --shape 100,50,10,1 --cap-usd 50
 ```
 
-1. **Pass on their own words**, then add what you know: what it is for, what a good one has, what to leave alone. An adversary judges the result against exactly this text, and a precise ask gets about twice as much right as a vague one.
-2. **Choose what goes in.** `--root PROJECT` lets every worker roam the warm lane. `--read "*.md"` also has haiku read every line of the matching files, in big packets of 60,000 characters with two readers on each. Use it when nothing may be missed: all the notes, all the reports, every record. Leave out `--root` to make something from nothing.
-3. **Choose what comes out.** Plain: an answer or a plan. `--files`: files. `--check "COMMAND"`: files, and the command has to pass.
-4. **It takes two to five minutes a round.** Give the command a timeout of ten minutes, or run it in the background and wait for it to end. Do not start a second one because the first is quiet.
-5. **Read what it prints at the end**, not the workers' answers. The files are in `files/` in the folder it names. The project itself is untouched, so look at them, copy them in if the person asked for the change, and run the check there once.
-6. **Not right yet?** `loop.py --again FOLDER "what is still not right"`. It keeps the best one so far.
+1. **Pass on their own words**, then add what you know: what it is for, what a good one has, what to leave alone. An adversary judges against exactly this text, and a precise ask gets about twice as much right.
+2. **What goes in.** `--root` lets every worker roam the lane. `--read "*.md"` has haiku read every line of those files in big, full packets, two readers on each. No `--root` makes something from nothing.
+3. **What comes out.** Plain: an answer or a plan. `--files`: files. `--check "COMMAND"`: files, and the command has to pass. Add `--whole` to skip the haiku-first try.
+4. **Run it in the background.** Two to five minutes a round. The default shape is `12,4,2,1`: haiku, sonnet, opus, fable.
+5. **Read what it prints at the end**, not the workers' answers. Not right yet? `loop.py --again FOLDER "what is still not right"`.
+6. **Many separate things to make?** Plan them first, then start one loop for each, all at once, with `--shape 3,1,2,1 --at-once 4`. Twenty phone tools took three and a quarter minutes that way.
 
-| Size | Shape: haiku, sonnet, opus, fable |
-|---|---|
-| Small | `--shape 4,1,1,1` |
-| Usual | `12,4,2,1`, the default |
-| Big | `--shape 100,50,10,1`, with a cap to match |
+## The other two
 
-If you could read it all and finish it yourself in a few turns, and nobody asked for agents, just do it: that is quicker and just as good.
-
-## Workers with hands: `doers.py`
-
-```sh
-python "${CLAUDE_SKILL_DIR}/scripts/doers.py" "Make the tests in tests/test_pages.py pass. Change only src/." --copies PROJECT 3 --out WORK --budget-usd 2
-```
-
-Each works in its own copy and leaves `REPORT.md`. Three copies are three tries at one job: run the check in each yourself and take the best. They can run commands, so never point them at the real project.
-
-`send.py` is a first pass alone: one question to many files, haiku only, no judge. Use it to sort or count, not for a result someone will rely on.
+- `send.py "QUESTION" --packets FOLDER --out ANSWERS`: one question to many files, haiku only, no judge. For sorting and counting.
+- `doers.py "TASK" --copies PROJECT 3 --packet job.md --out WORK`: workers with hands, who run and edit, each in its own copy. Three copies are three tries: run the check in each yourself and take the best. Never point them at the real project.
 
 ## Money and care
 
-- `--cap-usd` is what the person approved. If they gave no figure, ask once, with your estimate: a small loop is about US$1, a hard question about US$4, about US$1 for every 700,000 characters read with `--read`.
+- Fast tracers cost less than a cent, so do not ask each time once the person has said agents are fine. `--cap-usd` is what they approved for a bigger run. If they gave no figure for one, ask once with your estimate: a small loop about US$1, a hard question about US$4.
 - Workers see parts of the project. If it is private, check that is all right.
 - Show the person the finished thing first, then the cost in a line. They do not need the machinery.

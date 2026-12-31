@@ -5,6 +5,7 @@
   pack.py PROJECT --each name_a name_b name_c --out FOLDER     one full packet for each, NAME.md
   pack.py PROJECT "the last page is missing" --out job.md      or say it in words. An open lane finds the places
   pack.py PROJECT --whole src/a.py src/b.py --out job.md       whole files
+  pack.py PROJECT --fill 60000 "*.md" --out FOLDER             whole files, packed into big packets
   pack.py PROJECT --cut 80 "*.py" --out FOLDER                 every line of every match, cut into one packet each
 """
 import argparse
@@ -28,12 +29,27 @@ def main():
     ap.add_argument("--each", action="store_true")
     ap.add_argument("--whole", nargs="+", default=[])
     ap.add_argument("--cut", type=int, metavar="LINES")
+    ap.add_argument("--fill", type=int, metavar="CHARACTERS")
     ap.add_argument("--out", required=True)
     ap.add_argument("--max", type=int, default=60_000, help="most characters (default 60000)")
     a = ap.parse_args()
     root, names = Path(a.project).resolve(), lane.listing(a.project)
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
     show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
+    if a.fill:
+        out, packs, seen = Path(a.out), [[]], set()
+        out.mkdir(parents=True)
+        for n in names:
+            data = (root / n).read_bytes() if any(fnmatch.fnmatch(n, g) for g in a.about or ["*"]) else b"\0"
+            if b"\0" in data[:4000] or data in seen:           # not text, or the same file again
+                continue
+            seen.add(data)
+            if packs[-1] and sum(map(len, packs[-1])) + len(data) > a.fill:
+                packs.append([])
+            packs[-1].append(show(n, 1, len(text(n))))
+        for k, p in enumerate(packs, 1):
+            (out / f"{k:05d}.md").write_text("\n\n".join(p), encoding="utf-8")
+        return print(f"{len(seen)} files in {len(packs)} packets in {out}")
     if a.cut:
         out, k = Path(a.out), 0
         out.mkdir(parents=True)
