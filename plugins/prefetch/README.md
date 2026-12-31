@@ -71,7 +71,7 @@ Keywords need no model. On twelve test questions, the small packet held the righ
 | When you need | Use |
 |---|---|
 | A known line or two | Read the file directly |
-| Everything for a fix: code, callers, tests, docs, history | [One command before you start](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs) |
+| A head start on a fix: code, callers, tests, docs, history | [One command before you start](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs) |
 | A file mentioned in a brief | [Code packet](skills/datasets-frontier-prefetch/references/packets.md) |
 | A complete set of files for a patch | [Whole files and a hash manifest](skills/datasets-frontier-prefetch/references/job-packets.md) |
 | Relevant code without knowing file names | [Meaning packets](skills/datasets-frontier-prefetch/references/meaning-packets.md) |
@@ -103,7 +103,7 @@ python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close ../../../de
 
 - `confirm` checks a quote against the file on disk now. Search alone can miss an edit that keeps a file's size and time.
 - `changed` lists the files that changed since the lane opened.
-- `close` frees the RAM. Close your own lane when its last reader has finished unless its owner wants it kept warm. Ending a single search leaves the holder running. The index on disk stays for reuse and holds source text, so keep it private.
+- `close` frees the RAM. Close your own lane when its last reader has finished, unless you were asked to keep it warm. Ending a single search leaves the holder running. The index on disk stays for reuse and holds source text, so keep it private.
 
 [Refresh, compare, close and limits](skills/datasets-frontier-prefetch/references/live-directory.md)
 

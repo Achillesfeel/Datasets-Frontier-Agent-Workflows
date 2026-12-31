@@ -94,7 +94,7 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 
 ### Raw records outside the dataset
 
-[trials/2026-12-31-loop/](trials/2026-12-31-loop/README.md) holds the raw records of four trials, each run once on 31 December 2026. [The findings](../docs/evidence.md#tried-once-on-31-december-2026) give the counts and limits. The records are kept byte for byte. One input, `live-loop/source/job-packets.md`, is a copy of a guide as the trial read it. Its link to the earlier Bare Agents address and its four links to a `packets.md` that is not beside it are part of that record and lead nowhere here.
+[trials/2026-12-31-loop/](trials/2026-12-31-loop/README.md) holds the raw records of four trials, each run once on 31 December 2026. [The findings](../docs/evidence.md#tried-once-on-31-december-2026) give the counts and limits. The records are kept byte for byte. One input, `live-loop/source/job-packets.md`, is a copy of a guide as the trial read it. Its link to the earlier Bare Agents address will stop working, and its four links to a `packets.md` that is not beside it lead nowhere here. Both are part of that record.
 
 | Folder | What is in it |
 |---|---|

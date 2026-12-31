@@ -1,6 +1,6 @@
 # Two small jobs to try
 
-Run the checkout commands below from the root of [Agent Workflows](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents#try-the-free-plan).
+Run the checkout commands below from the root of [Agent Workflows](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows).
 It contains both `plugins/bare-agents` and [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch).
 The examples create job folders beside the checkout.
 Use Python 3.10 or newer. If the `python` command is not found, type

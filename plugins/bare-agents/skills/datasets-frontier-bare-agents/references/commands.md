@@ -166,7 +166,7 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 - `--effort` is optional. `--max-turns` defaults to 100 and `--timeout` to 2,700 seconds. The probe gets the same limit, at most 300 seconds.
 - `--pulse-seconds` defaults to 120, accepts up to 3,600 and turns off at 0.
 - `--out` appends one row per worker. Create its parent folder first. The launcher opens it before copying skills, discovery or the paid probe.
-- `--pass-env NAME` passes one more variable. The session's own variables never pass.
+- `--pass-env NAME` passes one more variable. The session's own variables, such as `CLAUDECODE`, never pass.
 
 ### Keep the guards
 

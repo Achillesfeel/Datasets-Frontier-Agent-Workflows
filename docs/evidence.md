@@ -69,7 +69,7 @@ An earlier Prefetch 1.9.0 study repeated twelve questions over the same 58 files
 | Reload the model and index | 4.800 s | 9/12 | 11/12 |
 | Held index | 1.215 s | 10/12 | 11/12 |
 
-Opening the held index cost 5.525 seconds. At those medians two batches cost 7.955 seconds held versus 9.600 cold. Keywords still won on this small tree. [The recorded repeats](../plugins/prefetch/benchmarks/observations.json) are available. The original 1.7.0 input is outside this checkout.
+Opening the held index cost 5.525 seconds. At those medians two batches cost 7.955 seconds held versus 9.600 cold. Keywords still won on this small tree. [The recorded repeats](../plugins/prefetch/benchmarks/observations.json) are available. The 58 files are a fixed copy of Prefetch 1.7.0. That copy is outside this checkout.
 
 In a separate rebuilt set of 54 reports, preferring implementation files raised keyword hits from 37 to 48. Adding a small model with that preference enabled reached 49. On a different source snapshot, combining two models reached 47 at 24 kB and 51 at 60 kB. [Read the ranking notes](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md) before comparing snapshots.
 

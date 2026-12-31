@@ -21,7 +21,7 @@ The two standalone repositories are accounted for here: 155 files, 57 pull reque
 | Files brought | 2 | 2 |
 | Files missing | 0 | 0 |
 
-The files are those at the last standalone commits, `d0e8a08` for Prefetch and `2e4a154` for Bare Agents, compared with this repository on 31 December 2026. A file edited here later stays listed as it was that day. Commit ids in this page belong to the earlier repositories. Pull request descriptions, review comments, check logs and wiki pages were not read. They are not in the manifest and exist only on GitHub.
+The files are those at the last standalone commits, `d0e8a08` for Prefetch and `2e4a154` for Bare Agents, compared with this repository on 31 December 2026. A file edited here later stays listed as it was that day. Commit ids in this page belong to the earlier repositories. Every pull request description is kept in the JSON as `body`, and no pull request had a conversation comment. Review comments on lines of a diff, check logs and wiki pages were not read and are not here.
 
 The same record is kept as data in [prefetch.json](provenance/prefetch.json) and [bare-agents.json](provenance/bare-agents.json).
 

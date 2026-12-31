@@ -16,7 +16,7 @@ Tested versions: Bare Agents 2.8.13 and Prefetch 1.15.4, from the branch that ca
 - One run of each. No repeats, so no rate can be claimed.
 - Small samples: six changes, two edit lists, two short files.
 - Every planted cheat in `drift/` is visible in the change the reviewer was shown. A cheat hidden outside the shown change was not tried.
-- The drift prompt here has one line written for this job's arithmetic. The prompt shipped under `examples/loop/` generalises that line.
+- The drift prompt here has one line written for this job's arithmetic. The prompt shipped as `plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/drift-check-prompt.md` generalises that line.
 - Haiku matching Fable on `drift/` is a narrow arithmetic check with each cheat in plain sight. It is no guide to model choice for larger work: see the model guide.
 - No lost or incomplete answers, no model swap and no failed row in any of these runs.
 

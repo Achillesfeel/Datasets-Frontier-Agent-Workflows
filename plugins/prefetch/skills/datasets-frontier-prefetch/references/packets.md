@@ -10,7 +10,7 @@ Use this page to check a packet's rules, limits or omissions.
 
 ## Cost and authority
 
-- **Free steps** are building and inspecting packets. Both scripts run locally with no model calls or network requests.
+- **Free steps** are building and inspecting packets. Both scripts run locally with no paid model calls or network requests. `packet.py --for` uses a local model only when one is installed and the brief names nothing. `--keywords-only` skips it.
 - **Have the user's approval** to read the source and write to the output folder. A task that names both folders gives it; otherwise ask and wait.
 - **Get authority** before you send a packet to an agent or service. This shares its contents and may use paid allowance.
 - **Get authority** before you run any command copied into a packet. A code packet lists under **How to run** the commands you pass to `packet.py` with `--command` (repeat it for more), or with `commands` in a list line. The script copies them but never runs them. Without them the heading is absent, and a folder packet never has it.
@@ -34,7 +34,7 @@ python -I -B scripts/packet.py --root . --brief "WORK/brief.md" --out "WORK/PREF
 - Expect exit 0, `ok: true` and `scripts/packet.py` in `files`.
 - Open the packet and find lines 15-25 under **The code the brief names**.
 
-Fetch everything around that code with the same brief.
+Fetch what surrounds that code with the same brief.
 
 ```text
 python -I -B scripts/packet.py --root . --brief "WORK/brief.md" --out "WORK/JOB.md" --for job
@@ -163,7 +163,7 @@ python -I -B scripts/packet.py --list-file "WORK/briefs.jsonl" --jsonl
 - Exit 0 means every row succeeded.
 - Exit 1 means at least one row failed. Read its `error`, and keep the rows that succeeded.
 - Exit 2 means the script refused the input and built nothing.
-- An empty brief, a missing root or no readable named file fails that row.
+- An empty brief, a missing root or no readable named file fails that row. With `--for`, a brief that names no file is searched for instead, and the row fails only when nothing is found.
 - `packet.py` needs an existing output folder. `folder_packet.py` creates one.
 - Both scripts replace an earlier packet of their own type without asking. They refuse other existing files. `packet.py` also refuses to write over the brief itself.
 - A `note` appears when the files a brief names hold more than 60,000 bytes. It suggests handing the reading to [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) and blocks nothing.

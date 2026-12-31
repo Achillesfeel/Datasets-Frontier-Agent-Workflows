@@ -97,7 +97,7 @@ The [data dictionary](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Wo
 
 ### A commit id that leads nowhere
 
-A test comment in `plugins/prefetch/tests/test_questions.py` names "Bare Agents from a89d57b". That commit is in none of the three repositories: the two earlier standalone ones and the combined one. It was work written and never published. Bare Agents 2.8.13 replaced it, and is the first release to write those receipt fields. The comment stays as it is.
+A test comment in `plugins/prefetch/tests/test_questions.py` names "Bare Agents from a89d57b". That commit is in none of the three repositories: the two earlier standalone ones and the combined one. It was work written and never published. Bare Agents 2.8.13 replaced it, and is the first version to write those receipt fields. The comment stays as it is.
 
 ### The loop, drift check and gate were each tried once
 
