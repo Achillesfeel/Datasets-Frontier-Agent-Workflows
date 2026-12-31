@@ -112,7 +112,8 @@ Look again wherever something matters and is not proven yet.
 {found}"""
 TEXT = """Then write it, complete, in plain words, with nothing about how it was made. Give (file:LINE) for each fact that rests on the project, and say
 plainly what could not be settled."""
-FILES = """Then give it as files. For a new file, or to replace one whole:
+FILES = """Then give it as files. A script puts them in place and runs the check. Name each by its path inside the finished folder, like app.js or
+src/app.js, never a full path from the computer. For a new file, or to replace one whole:
 === FILE path/of/file
 the complete content, no code fence around it
 To change part of a file that is there:
