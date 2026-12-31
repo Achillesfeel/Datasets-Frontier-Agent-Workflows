@@ -105,6 +105,7 @@ def test_a_small_fix_climbs_the_ladder(shop):
     r = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--shape", "2,1,1,1", "--out", shop.tmp / "out")
     assert "Passed" in r and "x // 5" in (shop.tmp / "out/files/tax.py").read_text()
     assert "changed" in shop("loop", "--apply", shop.tmp / "out") and "x // 5" in (shop.root / "tax.py").read_text()
+    assert "put back" in shop("loop", "--apply", shop.tmp / "out", "--undo") and "x // 10" in (shop.root / "tax.py").read_text()
 
 
 def test_send_and_doers(shop):

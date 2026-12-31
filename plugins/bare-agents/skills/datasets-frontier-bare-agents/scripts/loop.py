@@ -5,7 +5,7 @@
   loop.py "what you want" --root PROJECT --check "COMMAND"    files, made in a copy where COMMAND has to pass
   loop.py "what you want" --root PROJECT --read "*.md"        read every line of these first, in big packets
   loop.py "what you want"                                     something new, from nothing
-  loop.py --apply FOLDER                                      put a finished run's files into its project
+  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo takes them out again
   loop.py --again FOLDER "what is still not right"            another go at a finished run
 
 One round:
@@ -640,6 +640,7 @@ def main():
     ap = argparse.ArgumentParser(prog="loop.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ask", nargs="?", default="", help="what you want, in your own words, or @FILE")
     ap.add_argument("--apply", metavar="FOLDER")
+    ap.add_argument("--undo", action="store_true")
     ap.add_argument("--root", help="the project it is about")
     ap.add_argument("--read", action="append", metavar="GLOB", help="read every line of the files that match, before anything else")
     ap.add_argument("--files", action="store_true", default=None, help="make files, not text")
@@ -660,8 +661,16 @@ def main():
         run, to = Path(a.apply), Path(a.root or json.loads((Path(a.apply) / "run.json").read_text(encoding="utf-8"))["root"] or ".")
         for f in sorted(p for p in (run / "files").rglob("*") if p.is_file()):
             at = to / f.relative_to(run / "files")
-            at.parent.mkdir(parents=True, exist_ok=True)
+            old = run / "before" / f.relative_to(run / "files")
+            if a.undo:
+                print("put back " + str(at) if old.is_file() else "taken out " + str(at))
+                shutil.copy2(old, at) if old.is_file() else at.unlink(missing_ok=True)
+                continue
             print(("changed  " if at.is_file() else "new      ") + str(at))
+            if at.is_file() and not old.is_file():
+                old.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(at, old)
+            at.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, at)
         return 0
     if not a.ask:

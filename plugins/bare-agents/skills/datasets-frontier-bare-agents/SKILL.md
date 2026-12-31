@@ -29,7 +29,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT
 python "${CLAUDE_SKILL_DIR}/scripts/loop.py" "WHAT IS WRONG, IN THEIR WORDS" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
 ```
 
-Haiku tries first, then sonnet, then opus. The first that passes goes to fable and an adversary, and the crew goes out only when none does. With a strong check, `--quick` ends it there with no judge, for about a cent. The project is not touched: the changed files are in `files/`. Look at them, then `loop.py --apply FOLDER` puts them in. Run the check there once.
+Haiku tries first, then sonnet, then opus. The first that passes goes to fable and an adversary, and the crew goes out only when none does. With a strong check, `--quick` ends it there with no judge, for about a cent. The project is not touched: the changed files are in `files/`. Look at them, then `loop.py --apply FOLDER` puts them in, and `--undo` with it takes them out again. Run the check there once.
 
 ## Huge runs: with Prefetch
 
