@@ -28,7 +28,7 @@ The work spreads wide. The judgement comes back in. The lane never goes cold.
 python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/loop.py "what you want" --root PROJECT
 ```
 
-It can answer a question, write a plan, fix a fault or build something from nothing. Your project is never changed: the result lands in a folder of its own.
+Add `--read "*.md"` and haiku reads every line of those files first, in big packets, two readers on each. It can answer a question, write a plan, fix a fault or build something from nothing. Your project is never changed: the result lands in a folder of its own.
 
 ## Does it work?
 
@@ -39,6 +39,7 @@ It can answer a question, write a plan, fix a fault or build something from noth
 | Starting a worker | about 43,000 tokens | **about 650** |
 | A loaded worker's first answer | 1.4 s | **0.5 to 1 s** |
 | 8 bad changes that had passed their test | all 8 got through | **68 of 72 reviews caught them** |
+| Reading 366 reports for 34 hidden facts, sonnet | 24,000 characters a worker: 33 found, US$1.31 | **60,000 a worker: all 34, 17 s, US$1.20** |
 | 1,000 drafts at once, four models | | **112 s, US$2.37** |
 
 [How each one was tested, and its limits](docs/proof.md)
@@ -54,7 +55,7 @@ It can answer a question, write a plan, fix a fault or build something from noth
 | `files` | What is in a folder, and what is there twice |
 | `db` | Search what was measured and learnt, and your own runs |
 | **`loop`** | The whole picture above |
-| `send` | One precise question to many packets |
+| `send` | The first pass alone: one question to many files, for sorting and counting |
 | `doers` | Workers with hands, each in its own copy |
 
 The first six are the **Prefetch** plugin and never start a model. The last three are **Bare Agents**.

@@ -89,6 +89,21 @@ The same six checks, five pairs in alternating order.
 
 *Limits: Local time only, no model.*
 
+## Big packets
+
+**Before:** 24,000 characters a worker, sonnet: 33 of 34 found, 20 s, US$1.31  
+**After:** 60,000 characters a worker, sonnet: 34 of 34 found, none wrong, 17 s, US$1.20
+
+366 made-up visit reports, 725,000 characters, with 34 hidden sentences and hundreds of near misses, all in different words. Haiku alone, tried twice at most sizes, found 26 to 33 of them for 3 to 17 cents, whatever the packet size, so its reading needs the levels after it. The whole crew, `loop --read`, had all 34 and nothing wrong after its first round, in 95 s for US$1.73. Its judge still sent that round back, because nobody had told it every line had been read. It is told now.
+
+*Limits: one set of made-up reports. Each sonnet size ran once, so 33 against 34 could be luck. Time and cost are the safer part.*
+
+## The skills themselves
+
+Tested with Anthropic's skill-creator method: the same request to a fresh sonnet chat, with and without the skills. Five handover files from one library: 49 to 63 s with Prefetch's fuller packets (three runs), 73 to 166 s without (six runs), every file complete both ways. On jobs one chat can hold, the skills gave no better marks and cost the same or more: a one-page app took a crew 133 s and US$0.45, one chat 37 s and US$0.15.
+
+*Limits: few runs, on one library, with other work on the same computer. The small jobs ran once each way.*
+
 ## What it taught us
 
 - **Start from the finished thing and work backwards.** A crew sent out with 'find bugs' brings back a list. One that knows what the finished thing looks like brings back parts of it.

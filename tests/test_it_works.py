@@ -22,6 +22,7 @@ for line in sys.stdin:
     held += 1
     fixed = "x // 5" in ask
     if ask == "/clear": text, held = "", 0
+    elif "Others read the other files" in ask: text = "=== tax.py:2\nthe rate is set here" if "2      return x // 10" in ask else "a line is missing"
     elif "You run this job" in ask: text = "FINISHED: the right rate\nTHREADS:\n- find where the rate is set\n- find who uses the rate"
     elif "# Your thread" in ask: text = "FIND def tax"
     elif "tax.py:1" in ask and held == 2: text = "=== tax.py:2\nthe rate is set here\n=== nowhere.py:9\nmade up"
@@ -30,6 +31,7 @@ for line in sys.stdin:
         text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
     elif "You are the last judge" in ask: text = "BEST: 1\nPASS" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
     elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
+    elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
     else: text = "answered"
     print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 * held, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
 '''
@@ -83,7 +85,7 @@ def test_lane_and_pack(shop):
 
 
 def test_the_loop_goes_round_until_it_is_right(shop):
-    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--shape", "2,1,1,1", "--out", shop.tmp / "out")
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--read", "*.py", "--shape", "2,1,1,1", "--out", shop.tmp / "out")
     assert "Passed after 2 round(s)" in out and "The rate is right now." in out
     assert "x // 5" in (shop.tmp / "out/files/tax.py").read_text() and "x // 10" in (shop.root / "tax.py").read_text()     # the project is not touched
     assert "passed" in shop("db", "--runs")

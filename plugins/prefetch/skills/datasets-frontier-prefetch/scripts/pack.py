@@ -2,6 +2,7 @@
 """Everything one job needs, in one file a worker can read: the code, who uses it, its tests, its docs and its last changes.
 
   pack.py PROJECT src/a.py:120 other_function --out job.md     places and names you know
+  pack.py PROJECT --each name_a name_b name_c --out FOLDER     one full packet for each, NAME.md
   pack.py PROJECT "the last page is missing" --out job.md      or say it in words. An open lane finds the places
   pack.py PROJECT --whole src/a.py src/b.py --out job.md       whole files
   pack.py PROJECT --cut 80 "*.py" --out FOLDER                 every line of every match, cut into one packet each
@@ -24,6 +25,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
     ap.add_argument("about", nargs="*")
+    ap.add_argument("--each", action="store_true")
     ap.add_argument("--whole", nargs="+", default=[])
     ap.add_argument("--cut", type=int, metavar="LINES")
     ap.add_argument("--out", required=True)
@@ -32,7 +34,6 @@ def main():
     root, names = Path(a.project).resolve(), lane.listing(a.project)
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
     show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
-    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout  # noqa: E731
     if a.cut:
         out, k = Path(a.out), 0
         out.mkdir(parents=True)
@@ -43,8 +44,20 @@ def main():
                     k += 1
                     (out / f"{k:05d}.md").write_text(show(n, i, min(len(rows), i + a.cut - 1)), encoding="utf-8")
         return print(f"{k} packets in {out}")
+    if a.each:
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        for x in a.about:
+            build(a, [x], Path(a.out) / (re.sub(r"[^\w.-]+", "-", x).strip("-")[:60] + ".md"), root, names)
+    else:
+        build(a, a.about, a.out, root, names)
+
+
+def build(a, about, out, root, names):
+    text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
+    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
+    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout  # noqa: E731
     places, words = [], []
-    for x in a.about:
+    for x in about:
         m = re.match(r"(.+?):(\d+)$", x)
         hit = [n for n in names if n == (m[1] if m else x) or n.endswith("/" + (m[1] if m else x))]
         if hit:
@@ -58,23 +71,71 @@ def main():
         if found is None:
             sys.exit("pack: to find a place from words, open a lane first: lane.py open PROJECT")
         places += [(p, f) for p, f, _ in found]
-    parts, called = [f"# Whole files\n" + "\n\n".join(show(n, 1, len(text(n))) for n in a.whole)] if a.whole else [], []
-    code = []
-    for n, i in dict.fromkeys(places):
+    parts = ["# Whole files\n" + "\n\n".join(show(n, 1, len(text(n))) for n in a.whole)] if a.whole else []
+
+    def block(n, i):
+        """The whole function or class that line i of n is in: (first, last, its name)."""
         rows = text(n)
         first = next((k for k in range(min(i, len(rows)), 0, -1) if NAME.match(rows[k - 1])), max(1, i - 20))
-        deep = len(rows[first - 1]) - len(rows[first - 1].lstrip())
-        last = next((k for k in range(first + 1, len(rows) + 1) if rows[k - 1].strip() and len(rows[k - 1]) - len(rows[k - 1].lstrip()) <= deep and rows[k - 1].strip()[0] not in ")]}"), len(rows) + 1) - 1
-        code.append(show(n, first, max(min(last, first + 250), min(len(rows), i + 20))))
-        if g := NAME.match(rows[first - 1]):
-            called.append(g[1] or g[2])
+        deep = lambda k: len(rows[k - 1]) - len(rows[k - 1].lstrip())  # noqa: E731
+        last = next((k for k in range(first + 1, len(rows) + 1) if rows[k - 1].strip() and deep(k) <= deep(first) and rows[k - 1].strip()[0] not in ")]}"), len(rows) + 1) - 1
+        g = NAME.match(rows[first - 1]) if rows else None
+        while last > first and not rows[last - 1].strip():
+            last -= 1
+        while first > 1 and rows[first - 2].strip()[:1] in ("@", ")") and deep(first - 1) == deep(first):     # its decorators
+            first = next((k for k in range(first - 1, 0, -1) if rows[k - 1].strip()[:1] == "@"), first)
+        return first, min(last, first + 250), g and (g[1] or g[2])
+    code, seen = {}, set()
+    for n, i in dict.fromkeys(places):
+        code[n, i] = block(n, i)
+        seen.add((n, code[n, i][0]))
     if code:
-        parts.append("# The code\n" + "\n\n".join(dict.fromkeys(code)))
-    uses = {"Who uses it": [], "Its tests": [], "Docs that mention it": []}
-    for c in dict.fromkeys(called):
-        for row in git("grep", "-nIw", "-e", c).splitlines()[:60]:
-            n = row.split(":", 1)[0]
-            uses["Its tests" if TEST.search(n) else "Docs that mention it" if n.endswith((".md", ".txt", ".rst")) else "Who uses it"].append(row[:240])
+        parts.append("# The code\n" + "\n\n".join(show(n, f, t) for (n, _), (f, t, _) in code.items()))
+    # what it relies on: names in it that are defined in one place in the project
+    body = "\n".join("\n".join(text(n)[f - 1:t]) for (n, _), (f, t, _) in code.items())
+    where = {}
+    for row in git("grep", "-nIE", r"^\s*(async +)?(def|class|function|func|fn|interface|struct) +\w+").splitlines():
+        n, i, t = row.split(":", 2)
+        if (g := NAME.match(t)) and not TEST.search(n) and not n.endswith(".pyi"):
+            where.setdefault(g[1] or g[2], []).append((n, int(i)))
+    needs, look = {}, body
+    for _ in range(2):      # what it uses, and what that uses
+        new = [where[w][0] for w in dict.fromkeys(re.findall(r"(?<![.\w])[A-Za-z_]\w{2,}(?=\()|\b[A-Z]\w{2,}\b", look)) if len(where.get(w, [])) == 1]
+        new = [(n, *block(n, i)[:2]) for n, i in new if (n, block(n, i)[0]) not in seen and (n, i) not in needs][:8]
+        for n, f, t in new:
+            if not any(m == n and x <= f and t <= y for (m, x), y in [*needs.items(), *(((m, x), y) for (m, _), (x, y, _) in code.items())]):
+                needs[n, f] = t
+        look = "\n".join("\n".join(text(n)[f - 1:t]) for n, f, t in new)
+    if needs:
+        parts.append("# What it relies on\n" + "\n\n".join(show(n, f, min(t, f + 120)) for (n, f), t in needs.items()))
+    tops = []       # the imports and constants those lines use
+    for n in dict.fromkeys(n for n, _ in [*code, *needs]):
+        used, rows, k = set(re.findall(r"\w+", "\n".join("\n".join(text(n)[f - 1:t]) for (m, _), (f, t, _) in code.items() if m == n) + "\n".join("\n".join(text(n)[f - 1:t]) for (m, f), t in needs.items() if m == n))), text(n), 0
+        while k < len(rows):
+            g = re.match(r"(?:from\s+\S+\s+)?import\s+(.+)|([A-Za-z_]\w*)\s*(?::[^=]+)?=[^=]", rows[k])
+            e = k
+            while g and "".join(rows[k:e + 1]).count("(") + "".join(rows[k:e + 1]).count("[") + "".join(rows[k:e + 1]).count("{") > sum("".join(rows[k:e + 1]).count(c) for c in ")]}") and e < min(k + 40, len(rows) - 1):
+                e += 1
+            if g and (g[2] in used if g[2] else set(re.findall(r"\w+", g[1] + " ".join(rows[k + 1:e + 1]))) & used):
+                tops.append(f"{n}:{k + 1}  " + "\n".join(rows[k:e + 1]))
+            k = e + 1
+    if tops:
+        parts.append("# Imports and constants it uses\n" + "\n".join(tops))
+    called = dict.fromkeys(name for _, _, name in code.values() if name)
+    uses, tests = {"Who uses it": [], "Docs that mention it": []}, {}
+    for c in called:
+        for row in git("grep", "-nIw", "-e", c).splitlines()[:80]:
+            n, i, _ = row.split(":", 2)
+            if TEST.search(n):
+                f, t, name = block(n, int(i))
+                if name and NAME.match(text(n)[int(i) - 1]) is None or name and "test" in name.lower():
+                    if len(tests) >= 8:
+                        continue
+                    tests[n, f] = t
+            elif (n, int(i)) not in seen:
+                uses["Docs that mention it" if n.endswith((".md", ".txt", ".rst")) else "Who uses it"].append(row[:240])
+    if tests:
+        parts.append("# Its tests\n" + "\n\n".join(show(n, f, min(t, f + 60)) for (n, f), t in tests.items()))
     parts += [f"# {k}\n" + "\n".join(v[:30]) for k, v in uses.items() if v]
     changed = git("log", "-8", "--date=short", "--format=%h %ad %s", "--", *dict.fromkeys(n for n, _ in places), *a.whole) if places or a.whole else ""
     if changed:
@@ -82,8 +143,8 @@ def main():
     if not parts:
         sys.exit("pack: nothing in the project matches that")
     packet = "\n\n".join(parts)
-    Path(a.out).write_text(packet[:a.max] + ("\n\n(cut here: it was longer)" if len(packet) > a.max else "") + "\n", encoding="utf-8")
-    print(f"{a.out}: {min(len(packet), a.max):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
+    Path(out).write_text(packet[:a.max] + ("\n\n(cut here: it was longer)" if len(packet) > a.max else "") + "\n", encoding="utf-8")
+    print(f"{out}: {min(len(packet), a.max):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
 
 
 if __name__ == "__main__":
