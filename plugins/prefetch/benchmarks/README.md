@@ -1,6 +1,8 @@
 # Twelve code questions
 
-This benchmark asks one thing: is the expected line in the evidence? It puts twelve questions to a fixed copy of [Prefetch 1.7.0](https://github.com/Achillesfeel/prefetch/tree/aa5040fb8cb668f6bb3499e2491892052063fe65), 58 text files. A hit means the packet holds the right file, line number and full text of the line. It does not mean an answer is correct.
+[Development history](../docs/HISTORY.md) · [Study guide](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/README.md) · [Download the shared data](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json)
+
+This benchmark asks one thing: is the expected line in the evidence? It puts twelve questions to a fixed copy of Prefetch 1.7.0, 58 text files. That copy is commit `aa5040fb8cb668f6bb3499e2491892052063fe65` of the predecessor repository, `prefetch`. It is history and is not in this repository. A hit means the packet holds the right file, line number and full text of the line. It does not mean an answer is correct.
 
 Measured on version 1.9.0 and not run again since, so later speed-ups are not in it. Three runs for each method.
 
@@ -14,7 +16,7 @@ On a tree this small, keywords only was fastest and needs no model. The live ind
 
 ## Run it
 
-The historical input is separate from this repository. The benchmark needs a clean copy of the predecessor at commit `aa5040fb8cb668f6bb3499e2491892052063fe65`, including its original `skills/prefetch/scripts` paths. The current plugin has different paths and cannot serve as that input.
+The historical input is separate from this repository and not in its Git history. The benchmark needs a clean copy of the predecessor at commit `aa5040fb8cb668f6bb3499e2491892052063fe65`, including its original `skills/prefetch/scripts` paths. The current plugin has different paths and cannot serve as that input.
 
 If you have the pinned source, run this from `plugins/prefetch` and replace `INPUT` with the full path to that copy. This measures the current scripts on the historical input. If you lack the source, inspect the [recorded runs](observations.json) or [replay your own commits](#replay-your-own-commits).
 

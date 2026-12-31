@@ -1,3 +1,4 @@
+# Kept for a copy of this folder used as its own repository. In Agent Workflows, GitHub runs only the root .github/workflows/check.yml.
 name: check
 
 on:

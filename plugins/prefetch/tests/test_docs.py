@@ -1,5 +1,9 @@
-"""Every link in the guides leads somewhere: the file exists, and so does the heading."""
+"""Every link in the guides leads somewhere: the file exists, and so does the heading.
+
+The plugin also stands alone: its local links stay inside it and its code imports nothing from Bare Agents."""
+import ast
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +42,55 @@ def test_every_link_in_the_guides_leads_somewhere():
     assert [b for page in PAGES for b in broken(page)] == []
 
 
+def test_local_links_stay_with_the_plugin_or_copied_skill():
+    skill = ROOT / "skills/datasets-frontier-prefetch"
+    for page in PAGES:
+        boundary = skill if page.is_relative_to(skill) else ROOT
+        text = re.sub(r"```.*?```", "", page.read_text(encoding="utf-8"), flags=re.S)
+        for link in LINK.findall(text):
+            target = next(part for part in link if part).split("#")[0]
+            if target and not re.match(r"https?:|mailto:|data:", target):
+                assert (page.parent / target).resolve().is_relative_to(boundary), (page, target)
+
+
+SIBLING = "bare" + "-agents"
+
+
+def imported(node):
+    """Module names a node imports: an import statement, or import_module or __import__ called with a fixed name."""
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    if isinstance(node, ast.ImportFrom):
+        return [node.module or "."]
+    if (isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in ("import_module", "__import__")
+            and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+        return [node.args[0].value]
+    return []
+
+
+def test_no_code_here_imports_from_bare_agents():
+    code = [p for folder in ("skills/*/scripts", "tests", "benchmarks") for p in ROOT.glob(folder + "/*.py")]
+    assert len(code) > 30
+    allowed = sys.stdlib_module_names | {"numpy", "pytest", "onnxruntime", "tokenizers"} | {p.stem for p in code}
+    outside = []
+    for path in code:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            outside += [f"{path.name}: {name}" for name in imported(node) if name.split(".")[0] not in allowed]
+        outside += [f"{path.name}: names the other plugin's folder"
+                    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str) and SIBLING in re.split(r"[\\/]", node.value)]
+    assert outside == []
+
+
+def test_an_import_by_name_is_seen():
+    """A test once reached the other plugin with importlib.import_module and a sys.path entry, which import statements
+    alone do not show."""
+    seen = [name for node in ast.walk(ast.parse(
+        "import a.b\nfrom c import d\nimportlib.import_module('e')\n__import__('f')\nimport_module(name)\n"))
+        for name in imported(node)]
+    assert sorted(seen) == ["a.b", "c", "e", "f"]
+
+
 def test_a_broken_link_is_found(tmp_path, monkeypatch):
     monkeypatch.setitem(globals(), "ROOT", tmp_path)
     page = tmp_path / "a.md"
@@ -62,6 +115,8 @@ LESSONS = {
         "Check each quote against the current file on disk",
         "Before calling anything missing, say where you looked",
         "A reader can only judge what the packet holds",
+        "Prefetch writes files and starts no agents.",
+        "Either plugin can be developed and tested without the other.",
     ],
     "references/full-guide.md": [
         "Write one script that does the whole read",

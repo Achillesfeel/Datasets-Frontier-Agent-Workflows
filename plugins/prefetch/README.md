@@ -11,6 +11,8 @@ Start from a file, a function or a description of the problem. Prefetch includes
 
 [Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents)
 
+[Development history](docs/HISTORY.md) · [Claude project notes](.claude/CLAUDE.md) · [How the two plugins fit together](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md)
+
 ## Install in Claude Code
 
 Add the Agent Workflows marketplace once, then install Prefetch.
@@ -20,7 +22,7 @@ Add the Agent Workflows marketplace once, then install Prefetch.
 /plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
 ```
 
-If you already use Prefetch, check the source of your installed plugin before switching. Keep one enabled copy, including any earlier `prefetch` installation. The commands and job format are unchanged.
+If you already use Prefetch, check the source of your installed plugin before switching. The earlier standalone repository was its own marketplace, so a copy from there is listed as `datasets-frontier-prefetch@datasets-frontier-prefetch`. Keep one enabled copy, counting that one and any older `prefetch` installation. [How to switch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation). The commands and job format are unchanged.
 
 In Claude Code, try `/datasets-frontier-prefetch:datasets-frontier-prefetch Find where this project handles a rate limit.` The plugin and skill share a name.
 
@@ -48,7 +50,7 @@ python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brie
 
 Open `../../../demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
 
-The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root.
+The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
 
 On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs)
 
@@ -83,7 +85,7 @@ Prefetch never launches an agent. Read each packet before you share it: exclusio
 
 ## Keep a project in RAM
 
-For repeat searches of one project, a lane keeps its index in RAM. Install the [optional local model and runtime](skills/datasets-frontier-prefetch/references/meaning-packets.md#add-meaning-ranking) first and put its folder in place of `MODEL`. Keep the lane folder outside the project it indexes.
+For repeat searches of one project, a lane keeps its index in RAM. The process that keeps it there is the holder. This part is not free to try as typed: it needs a local model. Install the [optional local model and runtime](skills/datasets-frontier-prefetch/references/meaning-packets.md#add-meaning-ranking) first and put its folder in place of `MODEL`. Keep the lane folder outside the project it indexes.
 
 ```sh
 python -I -B skills/datasets-frontier-prefetch/scripts/lane.py open skills/datasets-frontier-prefetch/scripts ../../../demo-lane --model MODEL --gpu-idle 30
@@ -101,9 +103,15 @@ python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close ../../../de
 
 - `confirm` checks a quote against the file on disk now. Search alone can miss an edit that keeps a file's size and time.
 - `changed` lists the files that changed since the lane opened.
-- `close` frees the RAM. Close your own lane when its last reader has finished unless its owner wants it kept warm. The index on disk stays for reuse and holds source text, so keep it private.
+- `close` frees the RAM. Close your own lane when its last reader has finished unless its owner wants it kept warm. Ending a single search leaves the holder running. The index on disk stays for reuse and holds source text, so keep it private.
 
 [Refresh, compare, close and limits](skills/datasets-frontier-prefetch/references/live-directory.md)
+
+## When to use it
+
+For one known line, open the file. If a report gives you a symptom and no filename, search by question. On a set of 54 bug reports with 24,000-byte packets, preferring implementation files (`--code-first`) raised keyword hits from 37 to 48. Adding a small local model brought that to 49. A hit means the faulty line appeared in the packet. These are reported results: some of the source trees are private, so they cannot be rerun from here. [The full comparison](skills/datasets-frontier-prefetch/references/meaning-packets.md#what-ranking-found)
+
+For repeated queries, compare the cost of opening a saved index with the cost of building it. On a smaller 12-question fixture, reusing an open index took 1.215 s per batch after a 5.525 s open. Keywords alone took 0.151 s. Each batch time is the median of three. [The recorded runs](benchmarks/observations.json) and [the benchmark limits](benchmarks/README.md)
 
 ## Run the tests
 
@@ -114,6 +122,6 @@ python -m pip install pytest numpy
 python -m pytest -q -rs tests
 ```
 
-There is one test file for each script, and one each for shared rules, the replay benchmark and the links in the guides. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
+There is one test file for each script, and one each for shared rules, the replay benchmark and the guides. They need nothing from the rest of the repository. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/deda53b596e8a40a501a53f97aededf629657fe0/docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
