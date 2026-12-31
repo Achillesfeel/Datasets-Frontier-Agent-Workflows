@@ -99,6 +99,27 @@ Python 3.10 or later, and Git. Without the next line the lane searches by words.
 python plugins/frontier-loadout/scripts/lane.py setup .
 ```
 
+## Make every chat use it
+
+Put this in your `CLAUDE.md`. Without it a new chat picked the right skill for 24 of 26 requests. With it, all 26 jobs that needed the plugin used it, and 28 of 30 requests got exactly the right skill.
+
+```md
+## How a run is done
+
+Use the Frontier Loadout plugin for every job. Before the first command or file read, load the skill that fits with the Skill tool, then use its script. This is not optional, and small jobs count.
+
+- If there are two or more commands, reads or searches to run: `frontier-loadout:burst`
+- If a job is starting in a project, or something in it is broken: `frontier-loadout:preload`
+- If there is something small to write, such as tests, a page or a note: `frontier-loadout:one-shot`
+- If there are questions about a project: `frontier-loadout:tracers`
+- If there is something to fix and a command can prove it: `frontier-loadout:escalate`
+- If someone else has to do it or see it: `frontier-loadout:payload`
+- If it is too big for one chat, or everything has to be read: `frontier-loadout:pipeline`
+- If it is a whole thing to make: `frontier-loadout:builder`
+
+If two fit, take the lower one. When one is done, load the next one the job needs. Skip it only for a one-line edit or a plain question.
+```
+
 ## Run it by hand
 
 Each script explains itself with `--help`.

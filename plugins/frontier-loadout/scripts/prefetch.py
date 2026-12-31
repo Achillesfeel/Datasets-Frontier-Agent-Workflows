@@ -63,10 +63,9 @@ def main():
             near = spot.read_text(encoding="utf-8") if got.returncode == 0 else got.stderr.strip()
         done = batch.result() if batch else None
         cards = cards.result()
-    on = str(at.get("search", ""))
-    gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
-    slow = at.get("loading")
-    head = "\n".join(["# Prefetch", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
+    on, slow = str(at.get("search", "")), at.get("loading")
+    gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else "loading the search now. It says which card when it is done" if slow or on.startswith("words now") else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
+    head = "\n".join(["# Preload", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
                       f"GPU    {gpu}", f"search {on or 'none'}", *([f"next   {size(at)}"] if at else []), f"ready in {time.time() - t0:.1f} s"])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)
