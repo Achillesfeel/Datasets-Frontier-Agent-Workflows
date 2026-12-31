@@ -11,6 +11,8 @@ import sys
 import threading
 import time
 import types
+from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -880,3 +882,209 @@ def test_model_swaps_reads_both_spellings_and_skips_other_lines():
     assert bare.model_swaps(stdout) == [{"from": "a-2", "to": "a-1", "why": "cyber"}, {"from": "b-2", "to": "b-1", "why": "bio"}]
     assert bare.model_swaps("") == [] and bare.model_swaps(json.dumps(said)) == []
     assert "a-2 was swapped for a-1 (cyber)" in bare.swap_error(bare.model_swaps(stdout))
+
+
+# a signal that lands just after a lock was taken inside Event.wait left that lock taken: the helper and the main
+# thread then waited for each other for ever. Bare locks have no such moment, so neither may come back.
+def test_the_helper_wait_uses_no_event_and_no_thread_object(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("an Event or a Thread is used while a signal can raise")
+
+    trees = {FakeTree(), FakeTree()}
+    monkeypatch.setattr(bare, "LIVE_TREES", trees)
+    monkeypatch.setattr(bare, "STOPPING", SimpleNamespace(set=lambda: None))
+    monkeypatch.setattr(bare.threading, "Event", refuse)
+    monkeypatch.setattr(bare.threading, "Thread", refuse)
+    bare.kill_all_trees()
+    assert all(tree.killed for tree in trees)
+    monkeypatch.setattr(bare, "WorkerTree", lambda args, cwd, env: "a tree")
+    assert bare._start_tree(["x"], None, {}) == "a tree"
+
+
+def test_the_helper_runs_its_work_once_and_hands_back_what_a_signal_raised():
+    ran = []
+
+    def work():
+        ran.append(threading.current_thread() is threading.main_thread())
+        for _ in range(3):
+            _thread.interrupt_main()
+            time.sleep(0.02)
+
+    assert isinstance(bare._in_helper(work), KeyboardInterrupt)
+    assert ran == [False]
+    assert bare._in_helper(lambda: None) is None
+
+
+def test_the_helper_works_here_when_no_thread_can_start(monkeypatch):
+    def full(*args):
+        raise RuntimeError("can't start new thread")
+
+    ran = []
+    monkeypatch.setattr(bare._thread, "start_new_thread", full)
+    assert bare._in_helper(lambda: ran.append(1)) is None
+    assert ran == [1]
+
+
+def test_validate_launch_accepts_what_the_launchers_accept():
+    bare.validate_launch(model="haiku", effort=None, jobs=1, budget_usd=0.05)
+    bare.validate_launch(model="claude-opus-5-6", effort="max", jobs=bare.MAX_JOBS, budget_usd=Decimal("2"))
+    bare.validate_launch()   # nothing given, nothing checked
+
+
+@pytest.mark.parametrize("bad, word", [
+    ({"model": "haku"}, "model"), ({"model": None}, "model"), ({"model": 5}, "model"), ({"model": ["haiku"]}, "model"),
+    ({"effort": "hihg"}, "effort"), ({"effort": ["low"]}, "effort"),
+    ({"jobs": 0}, "jobs"), ({"jobs": 17}, "jobs"), ({"jobs": True}, "jobs"), ({"jobs": 2.0}, "jobs"), ({"jobs": None}, "jobs"),
+    ({"budget_usd": 0}, "budget_usd"), ({"budget_usd": -1}, "budget_usd"), ({"budget_usd": float("nan")}, "budget_usd"),
+    ({"budget_usd": float("inf")}, "budget_usd"), ({"budget_usd": True}, "budget_usd"), ({"budget_usd": "1"}, "budget_usd"),
+    ({"budget_usd": Decimal("NaN")}, "budget_usd"), ({"budget_usd": None}, "budget_usd"),
+])
+def test_validate_launch_refuses(bad, word):
+    with pytest.raises(ValueError, match=f"^{word} must be"):
+        bare.validate_launch(**bad)
+
+
+def test_validate_launch_names_the_place_and_every_fault():
+    with pytest.raises(ValueError) as caught:
+        bare.validate_launch(model="haku", effort="x", jobs=17, budget_usd=0, where="tiers.readers")
+    said = str(caught.value)
+    assert said.startswith("tiers.readers: model must be") and all(w in said for w in ("effort", "1 to 16", "budget_usd"))
+
+
+def test_unasked_model_reads_families_and_full_ids(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_DEFAULT_HAIKU_MODEL", raising=False)
+    same = (("haiku", "claude-haiku-5-5"), ("haiku", "us.anthropic.claude-haiku-5-5-20260101-v1:0"),
+            ("claude-haiku-5-5", "claude-haiku-5-5-20260101"), ("claude-haiku-5-5", "claude-haiku-5-5@20260101"),
+            ("claude-opus-5-6", "claude-opus-5-6[1m]"))
+    for asked, came in same:
+        assert bare.unasked_model(asked, [came]) is None, (asked, came)
+    for asked, came in (("haiku", "claude-sonnet-5-6"), ("claude-opus-5-6", "claude-opus-5-5")):
+        assert bare.unasked_model(asked, [came]) == came
+    assert bare.unasked_model("haiku", ["<synthetic>"]) is None
+    assert bare.unasked_model("haiku", ["my-deployment"]) == "my-deployment"
+    monkeypatch.setenv("ANTHROPIC_DEFAULT_HAIKU_MODEL", "my-deployment")
+    assert bare.unasked_model("haiku", ["my-deployment"]) is None
+
+
+def test_answer_swaps_uses_the_event_then_the_replies():
+    event = json.dumps({"type": "system", "subtype": "model_refusal_fallback", "original_model": "a", "fallback_model": "b",
+                        "trigger": "refusal"})
+    assert bare.answer_swaps("fable", ["claude-fable-5-2", "claude-opus-5-6"], event) == [{"from": "a", "to": "b", "why": "refusal"}]
+    two = bare.answer_swaps("fable", ["claude-fable-5-2", "<synthetic>", "claude-opus-5-6"], "")
+    assert two == [{"from": "claude-fable-5-2", "to": "claude-opus-5-6", "why": "not recorded"}]
+    assert bare.answer_swaps("haiku", ["claude-opus-5-6"], "")[0]["from"] == "haiku"
+    assert bare.answer_swaps("haiku", ["claude-haiku-5-5", "claude-haiku-5-5"], "") == []
+
+
+NOW = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("text, kind, at", [
+    ("Claude AI usage limit reached|1766400000", "usage", "2025-12-22T10:40:00Z"),
+    ("You've hit your session limit · resets 3pm (UTC)", "usage", "2026-12-31T15:00:00Z"),
+    ("You've hit your weekly limit, resets Jan 2, 9:30am (UTC)", "usage", "2027-01-02T09:30:00Z"),
+    ("You've hit your session limit. It resets at 11am (UTC)", "usage", "2027-01-01T11:00:00Z"),
+    ("You've hit your session limit · resets 3pm", "usage", None),   # no zone: only the words
+    ("You've hit your session limit · resets 3pm (Nowhere/Land)", "usage", None),
+    ("quota exceeded", "usage", None),
+    ("API Error: 429 Too Many Requests", "rate", None),
+    ("429 rate_limit_error, retry-after: 30", "rate", "2026-12-31T12:00:30Z"),
+    ("rate limit reached, try again in 1h 5m", "rate", "2026-12-31T13:05:00Z"),
+    ("You've hit your rate limit", "rate", None),
+    ('{"type":"rate_limit_error","message":"You\'ve hit your weekly limit","resetsAt":1798761600000}', "usage", "2027-01-01T00:00:00Z"),
+    ("API Error: 529 Overloaded", "overloaded", None),
+    ("overloaded_error: Overloaded. Try again in 20 seconds", "overloaded", "2026-12-31T12:00:20Z"),
+])
+def test_limit_facts_say_the_kind_and_the_reset(text, kind, at):
+    for got in (bare.limit_facts(text, "", now=NOW), bare.limit_facts("", json.dumps({"is_error": True, "result": text}), now=NOW),
+                bare.limit_facts("", "", text, now=NOW)):
+        assert (got["limit_hit"], got["limit_kind"], got["limit_resets_at"]) == (True, kind, at)
+    if "resets 3pm" in text:
+        assert got["limit_resets"].startswith("3pm")
+
+
+def test_limit_facts_take_the_reset_from_the_stream_only_when_a_limit_was_hit():
+    event = json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 1798761600}})
+    failed = json.dumps({"type": "result", "is_error": True, "result": "You've hit your session limit"})
+    fine = json.dumps({"type": "result", "result": "the code handles a usage limit"})
+    assert bare.limit_facts("", event + "\n" + failed)["limit_resets_at"] == "2027-01-01T00:00:00Z"
+    assert bare.limit_facts("", event + "\n" + fine) == {"limit_hit": False}
+    assert bare.limit_facts(None, None) == {"limit_hit": False}
+    for odd in ('{"rate_limit_info": 5, "x": "rate_limit_event"}', '"rate_limit_event"', "rate_limit_event"):
+        assert bare.limit_facts("usage limit", odd)["limit_resets_at"] is None
+
+
+def test_estimate_tokens_is_a_little_high_for_measured_prompts():
+    # prompt_bytes and input_tokens less the load check, from real one-turn receipts of 31 December 2026
+    for size, tokens, kind in ((11900, 4451, "code"), (18093, 7322, "code"), (17619, 7998, "mixed")):
+        assert bare.estimate_tokens(size, kind) >= tokens * 0.95
+    assert bare.estimate_tokens(10) == 4 and bare.estimate_tokens(11) == 5 and bare.estimate_tokens(0) == 0
+    assert bare.estimate_tokens(1000, "dense") > bare.estimate_tokens(1000, "mixed") > bare.estimate_tokens(1000)
+    with pytest.raises(ValueError, match="kind must be one of code, mixed, dense"):
+        bare.estimate_tokens(10, "prose")
+
+
+def test_the_lock_says_who_holds_it(tmp_path):
+    out = tmp_path / "answers"
+    with bare.only_run(out) as mine:
+        assert mine is True
+        with bare.only_run(out) as second:
+            assert second is False
+        said = bare.lock_holder(out)
+        assert f"process {os.getpid()}, since 20" in said and said.startswith(Path(sys.argv[0]).name)
+    assert bare.lock_holder(out) == "another run"
+    with bare.only_run(out) as again:
+        assert again is True
+    assert [p.name for p in out.iterdir()] == ["run.lock"]
+    assert bare.lock_holder(tmp_path / "none") == "another run"
+
+
+def test_a_lock_that_is_a_link_is_refused(tmp_path):
+    out, elsewhere = tmp_path / "answers", tmp_path / "elsewhere"
+    out.mkdir()
+    try:
+        (out / "run.lock").symlink_to(elsewhere)
+    except OSError:
+        pytest.skip("this account may not make links")
+    with pytest.raises(OSError, match="run.lock is a link"):
+        with bare.only_run(out):
+            pass
+    assert not elsewhere.exists()
+
+
+def test_a_cloud_provider_gets_no_billing_warning(monkeypatch, capsys):
+    for name in list(os.environ):
+        if name.startswith("CLAUDE_CODE_USE_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    for switch, warned in ((None, True), ("CLAUDE_CODE_USE_FOUNDRY", False), ("CLAUDE_CODE_USE_BEDROCK", False)):
+        monkeypatch.setattr(bare, "_WARNED", set())
+        with monkeypatch.context() as m:
+            if switch:
+                m.setenv(switch, "1")
+            bare.worker_env()
+        assert ("calls are billed to it" in capsys.readouterr().err) is warned, switch
+
+
+@pytest.mark.parametrize("code, warned", [(0, False), (128, False), (1, True)])
+def test_a_taskkill_that_was_refused_is_said(monkeypatch, capsys, code, warned):
+    monkeypatch.setattr(bare.subprocess, "run", lambda args, **kwargs: SimpleNamespace(returncode=code))
+    monkeypatch.setattr(bare, "_WARNED", set())
+    bare._taskkill(4242)
+    assert ("may still be running" in capsys.readouterr().err) is warned
+
+
+# without a job object, a child that holds a finished worker's pipes must be stopped by kill(), or the paid answer
+# waits out the whole timeout and is lost.
+def test_kill_stops_the_leftovers_of_a_worker_that_ended(monkeypatch):
+    seen = []
+    monkeypatch.setattr(bare, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(bare, "_stop_leftovers", seen.append)
+    monkeypatch.setattr(bare, "_taskkill", lambda pid: seen.append(pid))
+    tree = bare.WorkerTree.__new__(bare.WorkerTree)
+    tree.lock, tree.job, tree.proc = threading.Lock(), None, FakeProc()
+    tree.kill()
+    assert seen == [4242]
+    tree.proc.poll = lambda: 0
+    tree.kill()
+    assert seen == [4242, tree.proc]

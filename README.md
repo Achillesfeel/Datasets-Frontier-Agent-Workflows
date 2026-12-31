@@ -81,7 +81,7 @@ I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-ev
 
 | Guides | Project files |
 |---|---|
-| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 26 tools. |
+| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 36 tools. |
 | [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 139 tables across 35 study groups. Several tables describe the same runs. |
 | [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
 

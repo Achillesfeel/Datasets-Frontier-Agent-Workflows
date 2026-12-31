@@ -115,6 +115,12 @@ The plan warns that `brief.md` looks like a brief. Here it is the packet on purp
 - [The Playbook](skills/datasets-frontier-bare-agents/references/playbook.md) keeps one dated line for each run that proved useful and quotes a cost for the next one. The file is yours and lives outside the plugin. A [seed](skills/datasets-frontier-bare-agents/references/playbook-seed.md) holds the first recorded runs, as reported.
 - [One system](skills/datasets-frontier-bare-agents/references/one-system.md): `frontier.py` reaches every script of both plugins from one command and can carry one job through one folder.
 - [Synthesis checks](skills/datasets-frontier-bare-agents/references/synthesis.md) compare claims with evidence rows.
+- [Row checks](skills/datasets-frontier-bare-agents/references/rows-check.md) hold a batch's answers against the documents it was given and list the ones to ask again.
+- [Run checks](skills/datasets-frontier-bare-agents/references/verify-run.md) say which model and effort served each worker of a Claude Code workflow run.
+- [Hash lists](skills/datasets-frontier-bare-agents/references/proof.md) show whether a worker changed anything outside the places you allowed.
+- [Apply reviewed files](skills/datasets-frontier-bare-agents/references/apply-reviewed.md) copies files over their live copies only when every hash is the one reviewed. It is a dry run until `--write`, and keeps a backup and a receipt.
+- [Spend counts](skills/datasets-frontier-bare-agents/references/spend.md) read cost back from transcripts and receipts and keep a ledger with a limit. The price table is dated, so check it before you rely on it.
+- [Is it still running](skills/datasets-frontier-bare-agents/references/alive.md) asks the operating system about one long job, or waits for it to end.
 
 Before running a job, confirm approval covers the account, data, tools and spend. Use trusted checkers and fresh, isolated worker folders. Tools can reach beyond a working copy. With `--skill`, the launcher replaces same-name skill copies and can change local project settings. `--only-skills` copies nothing and changes the same settings. [Allow for discovery](skills/datasets-frontier-bare-agents/references/skilled-agents.md#get-approval) in addition to the printed estimate. Review a patch before applying it within the agreed scope.
 

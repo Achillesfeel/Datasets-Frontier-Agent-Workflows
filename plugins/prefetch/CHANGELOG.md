@@ -58,6 +58,16 @@ This release restores capabilities lost in earlier rewrites and adds new ones. T
 - The guide on grouping known local steps into few tool calls is brought in from the Claude Boost tooling, with its two helpers under their original MIT notice (`scripts/LICENSE-claude-boost.txt`).
 - `stage.py width [--jobs N]` reads the local CPU limits and prints a suggested pool width of 1 to 8 as one line of JSON. `LocalProcessPool`, which can be imported from `stage.py`, keeps one bounded set of worker processes for many short jobs. `frontier_capacity.py` and `local_pool.py` keep the helpers' earlier names and use the same code.
 
+**New: whole documents, folder comparison, pull request table and page checks**
+
+- `doc_packets.py` ([guide](skills/datasets-frontier-prefetch/references/doc-packets.md)) packs every text file of a folder or repository once, whole, under an id. It keeps a folder's files together up to a byte cap and writes an `ids.tsv` to check readers' answers against. Bare Agents' `rows_check.py` reads that list.
+- It drops identical texts and shows an older near-copy as only the lines the newer file lacks. It masks common secret shapes, and names every file it did not show, apart from those in package and cache folders.
+- `index_compare.py` ([guide](skills/datasets-frontier-prefetch/references/index-compare.md)) works from `count.py` indexes. It says which files of one folder have an identical copy in another folder (`--b`), in a local Git clone by blob hash (`--git`), or on every branch head (`--heads`). It exits 0, 1 or 2, and never fetches, moves or deletes.
+- `index_compare.py --near` lists near-copies with what differs, true/false flips first. Lines that look like they hold a password or token are not printed.
+- `pr_table.py` ([guide](skills/datasets-frontier-prefetch/references/pr-table.md)) puts every open pull request of the named owners or repositories in one table, with draft, merge state, head commit and checks. It reads only, through `prefetch.py`. `--cache DIR` saves good replies, so a run stopped by a rate limit can continue.
+- `check_pages.py` ([guide](skills/datasets-frontier-prefetch/references/check-pages.md)) checks that every file and folder a page names in code marks exists. With `--source`, `--quotes-from` or `--check quotes` it also checks each quoted phrase against the source the page names. It prints line numbers, never the quote, and writes nothing.
+- The chunk packets guide says when to use the Bare Agents script of the same name.
+
 **Restored: Codex files**
 
 - `.codex-plugin/plugin.json` and the skill's `agents/openai.yaml` are back from the early batching helper, with today's name, version and description. A test holds them equal to the Claude manifest. Nobody has loaded the plugin in Codex: [docs/CODEX.md](docs/CODEX.md) says what is untested.

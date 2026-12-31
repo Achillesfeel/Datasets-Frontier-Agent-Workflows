@@ -133,7 +133,11 @@
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md",
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/chunk-packets.md",
         "plugins/prefetch/skills/datasets-frontier-prefetch/references/staged-commands.md",
-        "plugins/prefetch/skills/datasets-frontier-prefetch/references/batch-local-work.md"
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/batch-local-work.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/doc-packets.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/index-compare.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/check-pages.md",
+        "plugins/prefetch/skills/datasets-frontier-prefetch/references/pr-table.md"
       ],
       "tests": "plugins/prefetch/tests",
       "examples": [
@@ -606,6 +610,135 @@
           ],
           "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/batch-local-work.md",
           "test": "plugins/prefetch/tests/test_frontier_capacity.py"
+        },
+        {
+          "name": "doc_packets.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/doc_packets.py",
+          "use": "Pack every text file of a folder or repository into reader packets once, whole, under an id, with an ids.tsv to check the answers against.",
+          "capabilities": [
+            "whole-document packets",
+            "near-copy folding",
+            "evidence packets"
+          ],
+          "inputs": [
+            "Folder to read",
+            "New --out folder outside it, not needed with --plan",
+            "Optional --tracked or --index INDEX, --include GLOB, --max-bytes (default 170,000), --max-packets, --area-depth, --name, --no-mask and --json"
+          ],
+          "outputs": [
+            "Markdown packets NAME--p1.md and on, each with a table of files and its documents",
+            "ids.tsv with id, path, bytes, sha256, packet and shown, and not-shown.tsv when the table is long",
+            "Exit 0 when written, 1 when written but a file or folder could not be read, 2 when refused"
+          ],
+          "requires": [
+            "Git, only for --tracked"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "--plan": "Report the packets and sizes and write nothing.",
+            "--tracked": "Read only the files Git tracks, dated by their last commit.",
+            "--index": "Read the file list from a count.py index."
+          },
+          "side_effects": [
+            "Reads only inside the folder. Creates the new --out folder and writes packets there. No network. Packets hold source text, with common secret shapes masked."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/doc-packets.md",
+          "test": "plugins/prefetch/tests/test_doc_packets.py"
+        },
+        {
+          "name": "index_compare.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/index_compare.py",
+          "use": "Say which files of one counted folder have an identical copy in another folder or in a local Git clone, and list near-copies with what differs.",
+          "capabilities": [
+            "cross-folder duplicate detection",
+            "git blob comparison",
+            "near-copy detection"
+          ],
+          "inputs": [
+            "--a ROOT INDEX, with an index from count.py build",
+            "One of --b ROOT INDEX or --git CLONE, each repeatable, or --near alone",
+            "Optional --skip, --names, --heads, --refs, --crlf-ok, --threshold, --top, --out, --rows and --near-out"
+          ],
+          "outputs": [
+            "Printed answer, counts by verdict and near-copy pairs",
+            "Optional new TSV files at --out and --near-out",
+            "Exit 0 when every file has a copy (or --near alone finished), 1 when at least one has none, 2 when undecided or refused"
+          ],
+          "requires": [
+            "git, only for --git"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "--b": "Compare bytes with other counted folders.",
+            "--git": "Look for each file's git blob hash in a clone's history, or on every branch head with --heads.",
+            "--near": "List near-copies beside B, or inside A when used alone."
+          },
+          "side_effects": [
+            "Reads the listed files, indexes and clones, and reads each match back. Writes only new files named by --out and --near-out, plus temporary files it removes. No network and no fetch. Near-copy output can show changed lines of source text."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/index-compare.md",
+          "test": "plugins/prefetch/tests/test_index_compare.py"
+        },
+        {
+          "name": "check_pages.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/check_pages.py",
+          "use": "Check a finished page: every file and folder it names exists, and every phrase it quotes is in the source it names.",
+          "capabilities": [
+            "path checks",
+            "citation checks"
+          ],
+          "inputs": [
+            "One or more Markdown or text pages",
+            "Optional places to look: --root FOLDER, --index FOLDER INDEX from count.py build, --list FILE from git ls-files",
+            "Optional quote sources: --source KEY=FILE and --quotes-from FILE"
+          ],
+          "outputs": [
+            "Printed counts for each page, with each missing path or quote by page line number. No quote or source text.",
+            "Exit 0 all found, 1 something not found, 2 cannot decide"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "--check paths": "The default. Check the paths a page names in code marks.",
+            "--check quotes": "Check quoted phrases against the sources the page names.",
+            "--check both": "Check paths and quotes. The default when a quote source is given."
+          },
+          "side_effects": [
+            "Reads only. Opens the pages, lists, index and quote sources. Writes nothing and uses no network."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/check-pages.md",
+          "test": "plugins/prefetch/tests/test_check_pages.py"
+        },
+        {
+          "name": "pr_table.py",
+          "path": "plugins/prefetch/skills/datasets-frontier-prefetch/scripts/pr_table.py",
+          "use": "List the open pull requests of named owners or repositories in one table, with merge state and checks.",
+          "capabilities": [
+            "GitHub reads",
+            "pull request status"
+          ],
+          "inputs": [
+            "OWNER or OWNER/REPO names",
+            "Optional repository names, cache folder, output file and deadline"
+          ],
+          "outputs": [
+            "Printed table",
+            "Optional new tab-separated file"
+          ],
+          "requires": [
+            "GitHub CLI (gh) with existing authorised access",
+            "Network access to GitHub"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Sends GET requests through prefetch.py and gh and consumes API quota. Writes only the --out file, never over an existing one, and saved replies in the --cache folder, which it makes if it is missing. Both can contain private data."
+          ],
+          "guide": "plugins/prefetch/skills/datasets-frontier-prefetch/references/pr-table.md",
+          "test": "plugins/prefetch/tests/test_pr_table.py"
         }
       ],
       "helpers": [
@@ -698,7 +831,13 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/playbook.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/playbook-seed.md",
-        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md"
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/rows-check.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/apply-reviewed.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/proof.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/verify-run.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/alive.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/spend.md"
       ],
       "tests": "plugins/bare-agents/tests",
       "examples": [
@@ -1119,6 +1258,184 @@
           ],
           "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md",
           "test": "plugins/bare-agents/tests/test_frontier.py"
+        },
+        {
+          "name": "rows_check.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/rows_check.py",
+          "use": "Check the rows or quoted items a batch of agents handed back against the documents they were given.",
+          "capabilities": [
+            "answer validation",
+            "quote checks",
+            "retry lists"
+          ],
+          "inputs": [
+            "Answer files or a folder of them",
+            "An ids.tsv list with id and path, and sha256 when known",
+            "Or a project root for ITEM lines"
+          ],
+          "outputs": [
+            "Printed problems and a status code",
+            "Optional tables of the rows or items that hold, the rejected items and the ids to retry"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads the answers and the documents they cite. Writes only the new files named by --out, --retry and --rejects, and never over an existing file."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/rows-check.md",
+          "test": "plugins/bare-agents/tests/test_rows_check.py"
+        },
+        {
+          "name": "apply_reviewed.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/apply_reviewed.py",
+          "use": "Copy reviewed candidate files over their live copies only when every sha256 is the one reviewed.",
+          "capabilities": [
+            "hash-pinned apply",
+            "backup",
+            "receipt"
+          ],
+          "inputs": [
+            "Folder of candidate files and one or more live folders",
+            "Optional manifest table of reviewed hashes, or --file names",
+            "Optional --head with the reviewed Git commit",
+            "PLAN.json for check and apply"
+          ],
+          "outputs": [
+            "PLAN.json",
+            "With --write: the live files, a backup folder and a JSON receipt"
+          ],
+          "requires": [
+            "Git when --head is used",
+            "Separate approval for apply --write"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "modes": {
+            "plan": "Write PLAN.json and check it. Live files are only read.",
+            "check": "Compare a plan with the disk. Writes nothing.",
+            "apply": "Dry run unless --write. With --write, back up, replace, read back and write a receipt."
+          },
+          "side_effects": [
+            "apply --write replaces the listed live files and makes folders for new ones. It never deletes, commits or pushes.",
+            "Runs read-only Git commands in the target. With --head, git status can run a clean filter that repository sets up."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/apply-reviewed.md",
+          "test": "plugins/bare-agents/tests/test_apply_reviewed.py"
+        },
+        {
+          "name": "proof.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/proof.py",
+          "use": "Take a hash list before a worker runs and check afterwards that nothing else changed.",
+          "capabilities": [
+            "change detection",
+            "copy verification"
+          ],
+          "inputs": [
+            "Files and folders to list, and optional --git repositories",
+            "A saved list for check, with optional --allow places or an --at folder"
+          ],
+          "outputs": [
+            "A new TSV hash list",
+            "Printed changes and a status code"
+          ],
+          "requires": [
+            "Git when --git is used"
+          ],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads and hashes the listed files. take writes one new list and never overwrites. Names that usually hold secrets are listed, not opened."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/proof.md",
+          "test": "plugins/bare-agents/tests/test_proof.py"
+        },
+        {
+          "name": "verify_run.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/verify_run.py",
+          "use": "Check which model and effort each worker of a Claude Code workflow run asked for against what served it.",
+          "capabilities": [
+            "run records",
+            "model checks",
+            "hash checks"
+          ],
+          "inputs": [
+            "Transcript folder of one workflow run",
+            "Optional --require PHASE=MODEL[:EFFORT] rules",
+            "Optional --shard FOLDER with a TESTS.md, and --tests FILE or --steps N"
+          ],
+          "outputs": [
+            "One printed line for each worker and a status code: 0 match, 1 mismatch or missing record, 2 bad usage"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads the run's records and, with --shard, the files TESTS.md names inside that folder. Prints phase names and worker labels, never message text. Writes nothing."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/verify-run.md",
+          "test": "plugins/bare-agents/tests/test_verify_run.py"
+        },
+        {
+          "name": "alive.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/alive.py",
+          "use": "Say whether a long job is still running, show its last output line, or wait for it to end.",
+          "capabilities": [
+            "process checks",
+            "waiting"
+          ],
+          "inputs": [
+            "Process id",
+            "Optional --output FILE",
+            "Optional --wait and --every SECONDS"
+          ],
+          "outputs": [
+            "One printed answer, the masked last output line and a status code: 0 running or ended after --wait, 1 not found, 2 cannot decide"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Asks the operating system about one process and reads the end of the named file. Never stops a process. Writes nothing."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/alive.md",
+          "test": "plugins/bare-agents/tests/test_alive.py"
+        },
+        {
+          "name": "spend.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/spend.py",
+          "use": "Count what runs spent from local transcripts and receipts, see which skill files workers used, and keep a spend ledger with a limit.",
+          "capabilities": [
+            "spend tracking",
+            "skill use measurement",
+            "spend ledger"
+          ],
+          "inputs": [
+            "Claude Code transcripts from one config folder",
+            "Worker folders",
+            "results.jsonl, probes.jsonl or a doer's --out file",
+            "Dated price table, references/spend-prices.json or your own copy with --prices"
+          ],
+          "outputs": [
+            "Token counts and list-price cost per model",
+            "Skill files used and never used",
+            "Append-only JSONL ledger, its total and a refusal over a limit"
+          ],
+          "requires": [],
+          "model_calls": "none",
+          "launches_agents": false,
+          "side_effects": [
+            "Reads transcripts on this machine and prints counts only. add and settle append to the ledger file named."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/spend.md",
+          "test": "plugins/bare-agents/tests/test_spend.py",
+          "modes": {
+            "tokens": "Token counts and list-price cost per model.",
+            "skills": "Which skill files the workers used.",
+            "add": "Append a run's receipts to the ledger.",
+            "settle": "Enter a cost that was unknown.",
+            "total": "Add up the ledger, against a limit if given."
+          }
         }
       ],
       "helpers": [

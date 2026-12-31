@@ -645,16 +645,106 @@ def fake_gh(tmp_path, monkeypatch):
     return answer, calls
 
 
+@pytest.fixture
+def fake_gh_beside_git(tmp_path, monkeypatch):
+    """The same stand-in for gh, with git still real."""
+    answer, real = tmp_path / "answer.txt", subprocess.Popen
+
+    def popen(argv, **kwargs):
+        reply = py("import sys; sys.stdout.write(open(sys.argv[1], encoding='utf-8').read())", str(answer))
+        return real(reply if argv[0] == "the-gh" else argv, **kwargs)
+    monkeypatch.setattr(stage, "find_gh", lambda: "the-gh")
+    monkeypatch.setattr(stage.subprocess, "Popen", popen)
+    return answer
+
+
 def test_a_gh_item_is_one_get_request(tmp_path, capsys, fake_gh):
     answer, calls = fake_gh
     answer.write_text(json.dumps({"title": "one", "body": "x" * 200, "labels": ["a", "b"]}), encoding="utf-8")
     code, rows, err, text = run(tmp_path, [{"name": "pull", "gh": "repos/OWNER/REPO/pulls/1"}], capsys=capsys)
     assert code == 0 and calls == [["api", "--method", "GET", "--", "repos/OWNER/REPO/pulls/1"]]
     assert '    2   "title": "one"' in text, "one long line of JSON is laid out over several"
+    assert '    2   "title": "one",' in text and '    5    "a",' in text
     answer.write_text("1.10\n", encoding="utf-8")
     code, rows, err, text = run(tmp_path, [{"name": "pull", "gh": "/repos/OWNER/REPO/pulls/1", "jq": ".v"}], capsys=capsys)
     assert calls[-1] == ["api", "--method", "GET", "--jq", ".v", "--", "repos/OWNER/REPO/pulls/1"]
     assert code == 0 and "    1  1.10" in text
+
+
+def test_laying_out_json_changes_no_value(tmp_path, capsys, fake_gh):
+    answer, _ = fake_gh
+    long = '{"v":1.10,"id":12345678901234567890.5,"b":1,"b":2,"e":1e400,"n":[],"o":{ },"s":"a, {b}: \\" \\u0000","w":"' + "x" * 200
+    answer.write_text(long + '"}', encoding="utf-8")
+    code, rows, err, text = run(tmp_path, [{"name": "big", "gh": "big"}], capsys=capsys)
+    lines = ['{', ' "v": 1.10,', ' "id": 12345678901234567890.5,', ' "b": 1,', ' "b": 2,', ' "e": 1e400,', ' "n": [],',
+             ' "o": {},', ' "s": "a, {b}: \\" \\u0000",']
+    assert code == 0 and "\n".join(f"{n:5}  {line}" for n, line in enumerate(lines, 1)) in text
+    answer.write_text('{"a":  1.10,\n    "b": 2}\n', encoding="utf-8")
+    code, rows, err, text = run(tmp_path, [{"name": "short", "gh": "short"}], capsys=capsys)
+    assert '    1  {"a":  1.10,\n    2      "b": 2}' in text, "lines that can be shown stay as they were"
+
+
+def test_a_slow_gh_item_is_stopped_at_its_own_timeout(tmp_path, capsys, monkeypatch):
+    real = subprocess.Popen
+    monkeypatch.setattr(stage, "find_gh", lambda: "the-gh")
+    monkeypatch.setattr(stage.subprocess, "Popen", lambda argv, **kw: real(py("import time; time.sleep(8)"), **kw))
+    code, rows, err, text = run(tmp_path, [{"name": "ask", "gh": "x"}], "--per-command-timeout", "0.5", "--deadline", "5",
+                                capsys=capsys)
+    assert rows[0]["exit"] == 124 and rows[0]["error"] == "timed out after 0.5 seconds"
+
+
+def test_a_slow_subjects_item_is_stopped_at_its_own_timeout(tmp_path, capsys, monkeypatch):
+    real = subprocess.Popen
+    monkeypatch.setattr(stage, "git_version_text", lambda *args: "git version 2.45.0")
+    monkeypatch.setattr(stage.subprocess, "Popen", lambda argv, **kw: real(py("import time; time.sleep(8)"), **kw))
+    code, rows, err, text = run(tmp_path, [{"name": "s", "subjects": ["a" * 40]}], "--per-command-timeout", "0.5",
+                                "--deadline", "5", capsys=capsys)
+    assert rows[0]["exit"] == 124 and rows[0]["error"] == "timed out after 0.5 seconds"
+
+
+def test_long_subjects_output_is_cut_to_the_limit_for_one_item(tmp_path, capsys, repo):
+    folder, first, second, *_ = repo
+    code, rows, err, text = run(tmp_path, [{"name": "s", "subjects": [first] * 20 + [second], "repo": str(folder)}],
+                                "--max-bytes-each", "150", capsys=capsys)
+    assert code == 0 and rows[0]["clipped"] is True and "    1  " + first in text and "second subject" not in text
+    result = stage.read_subjects({"subjects": [first] * 20, "repo": str(folder)}, tmp_path, 60, 150, time.monotonic() + 60,
+                                 stage.Running())
+    assert len(result["out"]) == 150 and result["bytes"] > 1000
+
+
+def test_subjects_ignore_a_replaced_commit(tmp_path, capsys, repo):
+    folder, first, second, *_ = repo
+    subprocess.run(["git", "-C", str(folder), "replace", first, second], check=True, capture_output=True)
+    code, rows, err, text = run(tmp_path, [{"name": "s", "subjects": [first], "repo": str(folder)}], capsys=capsys)
+    assert code == 0 and f"{first}\tfirst caf\u00e9\tsubject" in text and "second subject" not in text
+
+
+@posix_only
+def test_subjects_never_start_the_signature_program(tmp_path, capsys, repo):
+    folder, first, *_ = repo
+    mark, checker = tmp_path / "ran", tmp_path / "gpg"
+    checker.write_text(f"#!/bin/sh\ntouch '{mark}'\n", encoding="utf-8")
+    checker.chmod(0o755)
+
+    def git(*args, feed=None):
+        return subprocess.run(["git", "-C", str(folder), *args], check=True, capture_output=True, text=True, input=feed).stdout
+    git("config", "log.showSignature", "true")
+    git("config", "gpg.program", str(checker))
+    head, body = git("cat-file", "commit", first).split("\n\n", 1)
+    seal = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n abc\n -----END PGP SIGNATURE-----"
+    signed = git("hash-object", "-t", "commit", "-w", "--stdin", feed=f"{head}\n{seal}\n\n{body}").strip()
+    git("show", "--no-patch", signed)
+    assert mark.exists(), "a plain git show starts it, so the check below means something"
+    mark.unlink()
+    code, rows, err, text = run(tmp_path, [{"name": "s", "subjects": [signed], "repo": str(folder)}], capsys=capsys)
+    assert code == 0 and "first caf" in text and not mark.exists()
+
+
+def test_a_list_over_the_item_limit_is_refused(tmp_path, capsys):
+    items = [{"name": str(i), "argv": ["a"]} for i in range(stage.MAX_COMMANDS + 1)]
+    code, rows, err, text = run(tmp_path, items, "--plan", capsys=capsys)
+    assert code == 2 and "the most is 200" in err
+    assert run(tmp_path, items[:-1], "--plan", capsys=capsys)[0] == 0
 
 
 @pytest.mark.parametrize("path", ["https://api.github.com/user", "//host/x", "--method", "-X", "repos/{owner}/{repo}",
@@ -806,6 +896,123 @@ def test_a_signal_during_steps_stops_the_step_and_keeps_what_finished(tmp_path):
             proc.kill()
 
 
+@posix_only
+@pytest.mark.parametrize("name, code", [("SIGTERM", 143), ("SIGINT", 130)])
+def test_a_signal_that_lands_while_a_step_starts_still_stops_it(tmp_path, name, code):
+    """The signal is sent from inside Popen, after the child exists and before stage.py has recorded it."""
+    pid_file, out = tmp_path / "pid.txt", tmp_path / "P.md"
+    commands = tmp_path / "commands.json"
+    commands.write_text(json.dumps([{"name": "sleeper", "argv": ["sleep", "40"]}]), encoding="utf-8")
+    wrapper = textwrap.dedent("""
+        import os, signal, subprocess, sys
+        sys.path.insert(0, sys.argv[1])
+        import stage
+        real = subprocess.Popen
+        def popen(*args, **kwargs):
+            proc = real(*args, **kwargs)
+            open(sys.argv[2], "w").write(str(proc.pid))
+            os.kill(os.getpid(), getattr(signal, sys.argv[3]))
+            return proc
+        stage.subprocess.Popen = popen
+        sys.exit(stage.main(sys.argv[4:]))
+    """)
+    done = subprocess.run([sys.executable, "-B", "-c", wrapper, str(script.parent), str(pid_file), name, "steps", "--commands",
+                           str(commands), "--out", str(out), "--cwd", str(tmp_path)], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, timeout=30)
+    pid = read_pid(pid_file)
+    try:
+        assert done.returncode == code and "stopped" in done.stderr and "Traceback" not in done.stderr
+        assert wait_until(lambda: gone(pid)), f"the step outlived stage.py after {name}"
+    finally:
+        if not gone(pid):
+            os.kill(pid, stage.signal.SIGKILL)
+
+
+@posix_only
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGINT"])
+def test_a_signal_in_the_first_step_leaves_no_older_packet(tmp_path, capsys, name):
+    out, pid_file = tmp_path / "PACKET.md", tmp_path / "pid.txt"
+    assert "OLD RUN" in stage_main(tmp_path, [{"name": "old", "argv": py("print('OLD RUN')")}], "steps", capsys=capsys)[3]
+    commands = tmp_path / "commands.json"
+    commands.write_text(json.dumps([{"name": "slow", "argv": py(WRITE_PID_AND_SLEEP, str(pid_file))}]), encoding="utf-8")
+    proc = subprocess.Popen([sys.executable, "-I", "-B", str(script), "steps", "--commands", str(commands), "--out", str(out),
+                             "--cwd", str(tmp_path)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+    pid = None
+    try:
+        pid = read_pid(pid_file)
+        proc.send_signal(getattr(stage.signal, name))
+        stderr = proc.communicate(timeout=20)[1]
+        text = out.read_text(encoding="utf-8")
+        assert "OLD RUN" not in text and "Not run yet: slow." in text
+        assert "holds only the steps that had finished" in stderr
+        assert wait_until(lambda: gone(pid)), "the running step outlived stage.py"
+    finally:
+        proc.kill()
+        if pid and not gone(pid):
+            os.kill(pid, stage.signal.SIGKILL)
+
+
+def test_ctrl_c_in_steps_stops_the_running_step(tmp_path, capsys, monkeypatch):
+    stopped = []
+
+    def interrupted(*args):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(stage, "run_one", interrupted)
+    monkeypatch.setattr(stage.Running, "stop_all", lambda self: stopped.append(True))
+    assert stage_main(tmp_path, [ok("a")], "steps", capsys=capsys)[0] == 130 and stopped
+
+
+def test_steps_keep_the_end_of_subjects_and_gh_output(tmp_path, capsys, repo, fake_gh_beside_git):
+    folder, first, second, *_ = repo
+    items = [{"name": "subjects", "subjects": [first] * 20 + [second], "repo": str(folder)}, {"name": "ask", "gh": "x"}]
+    fake_gh_beside_git.write_text("".join(f"row {i}\n" for i in range(1, 9001)), encoding="utf-8")
+    code, out, err, text = stage_main(tmp_path, items, "steps", "--max-bytes-each", "150", "--tail", "2", capsys=capsys)
+    assert code == 0
+    assert [line for line in out.splitlines() if "\t" in line or "row " in line] == [
+        f"  {first}\tfirst caf\u00e9\tsubject", f"  {second}\tsecond subject", "  row 8999", "  row 9000"]
+    assert f"   21  {second}\tsecond subject\n```" in text and " 9000  row 9000\n" in text and "  row 1\n" not in text
+    assert text.count("Output clipped: yes (the end is kept)") == 2
+
+
+def test_the_last_lines_of_a_clipped_step_leave_out_half_a_line(tmp_path, capsys):
+    items = [{"name": "wordy", "argv": py("for i in range(1000, 1100): print('line', i)")}]
+    code, out, err, text = stage_main(tmp_path, items, "steps", "--max-bytes-each", "25", capsys=capsys)
+    assert code == 0 and out.splitlines()[1:3] == ["  line 1098", "  line 1099"]
+
+
+@posix_only
+def test_a_deadline_that_passes_between_two_steps_is_named(tmp_path, capsys, monkeypatch):
+    def slow(*args, **kwargs):
+        time.sleep(1.1)
+        return stage.outcome(0, "")
+    monkeypatch.setattr(stage, "run_one", slow)
+    code, out, err, text = stage_main(tmp_path, [ok("a"), ok("b")], "steps", "--deadline", "1", capsys=capsys)
+    assert code == 1
+    assert out.splitlines()[-1] == "1 of 2 steps passed: a. The --deadline of 1 seconds passed. Never ran: b."
+    assert "The --deadline of 1 seconds passed.\nNever ran: b." in text
+
+
+@posix_only
+def test_a_helper_left_in_the_background_is_stopped_with_its_step(tmp_path, capsys):
+    pid_file = tmp_path / "helper.txt"
+    parent = ("import os, subprocess, sys, time; subprocess.Popen([sys.executable, '-c', sys.argv[1], sys.argv[2]])\n"
+              "while not (os.path.exists(sys.argv[2]) and os.path.getsize(sys.argv[2])): time.sleep(0.02)")
+    code, rows, err, text = run(tmp_path, [{"name": "a", "argv": py(parent, WRITE_PID_AND_SLEEP, str(pid_file))}], capsys=capsys)
+    pid = read_pid(pid_file)
+    try:
+        assert code == 0 and "error" not in rows[0] and rows[0]["clipped"] is False
+        assert wait_until(lambda: gone(pid)), "the helper outlived its step"
+    finally:
+        if not gone(pid):
+            os.kill(pid, stage.signal.SIGKILL)
+
+
+def test_a_negative_tail_is_refused(tmp_path, capsys):
+    code, out, err, text = stage_main(tmp_path, [ok("a")], "steps", "--tail", "-1", capsys=capsys)
+    assert code == 2 and "--tail" in err and out == ""
+
+
 # --- the guard on steps that are hard to undo ---
 
 REFUSED_ARGV = [
@@ -855,6 +1062,85 @@ def test_a_plain_hard_to_undo_command_is_seen(argv):
 ], ids=" ".join)
 def test_an_ordinary_command_is_left_alone(argv):
     assert stage.hard_to_undo({"name": "x", "argv": argv}) == ""
+
+
+def sh(script):
+    return ["bash", "-c", script]
+
+
+@pytest.mark.parametrize("argv", [
+    # escaped brackets and semicolons are arguments
+    sh(r"find a \( -name x.pyc -o -name y.pyo \) -delete"), sh(r"find a -name z.log -exec ls {} \; -exec rm {} \;"),
+    sh(r"find . -name '*.log' -exec gzip {} \; -delete"), sh("find . -name x -exec gzip {} ';' -delete"),
+    # joined lines, comments and here-documents
+    sh("find a -name w.pyc \\\n  -delete"), sh("git -C repo \\\n push origin main"),
+    sh("# don't keep the old build\nrm -rf build\n# it's rebuilt later"), sh("echo a#b; rm x"), sh("echo '#'; rm x"),
+    sh("cat > n <<'EOF'\nI don't\nEOF\nrm x\ncat <<EOF\nit's\nEOF"), sh("bash <<EOF\nrm x\nEOF"),
+    sh("cat <<EOF | sh\nrm x\nEOF"), sh("cat 2>/dev/null <<A; rm x\nrm\nA"),
+    # commands inside others
+    sh('echo "$(git -C g push ../b.git $(git -C g branch --show-current) 2>&1)"'), sh('echo "$(echo ")" "$(rm x)")"'),
+    sh('echo "`rm x`"'), sh("echo $(rm x"), sh('git commit -m "$(cat <<\'EOF\'\nit\'s in\nEOF\n)" && git push'),
+    sh("git push # already tried with --dry-run"), sh("npm publish # checked with --dry-run"), sh("echo it's; rm x"),
+    sh("echo \\' ; rm x ; echo \\'"), sh('echo "a\\"" ; rm x ; echo "b"'), sh(">log rm x"), sh("yarn > log 2>&1"),
+    ["pwsh", "-c", "ls | % {Remove-Item $_}"], ["pwsh", "-c", "git `\n push"], ["cmd", "/c", "echo it's & del x & echo it's"],
+    ["cmd", "/c", "cd C:\\a\\& del x"],
+    # gh api
+    sh("gh api repos/o/graphql-tools/issues -f title=x"), sh("gh api repos/o/r/issues -f title='graphql is slow'"),
+    sh("gh api -H 'A: graphql' repos/o/r/issues -f title=x"),
+    ["gh", "api", "graphql", "-f", "query=mutation { a }"], ["gh", "api", "-f", "query=mutation { a }", "/graphql"],
+    # checkout and switch
+    *[["git", *line.split()] for line in (
+        "checkout -qf main", "checkout -f", "checkout HEAD f", "checkout -q HEAD~1 a b", "checkout ./src", "checkout ../x",
+        "checkout .", "checkout -p main f", "switch -fq main", "switch -f main", "remote remove origin", "remote rm origin",
+        "branch -f main HEAD~3", "branch -M main", "branch --sort -committerdate -D x", "tag -f v1", "branch -rd o/x")],
+    # options, prefixes and extra words before the subcommand
+    *[line.split() for line in (
+        "npm --registry https://r publish", "npm --loglevel error install", "cargo +nightly publish", "yarn global add x",
+        "yarn workspace web add x", "yarn npm publish", "uv run twine upload x", "uv run --with twine python -m twine upload x",
+        "uvx twine upload x", "uv tool run twine upload x", "poetry run twine upload x", "pdm run rm x",
+        "conda run -n e rm x", "docker image push x", "docker compose down -v", "docker compose -f a.yml down --volumes",
+        "docker-compose -p x down -v", "gh release delete-asset v1 a.zip -y", "gh pr -R o/r merge 5",
+        "gh secret remove X", "conda env remove -n x")],
+    # cmd
+    ["cmd", "/c", "if exist build rmdir /s /q build"], ["cmd", "/c", "if /i not exist a.txt del b"],
+    ["cmd", "/c", "if defined X rd x"], ["cmd", "/c", 'if "%A%"=="b c" del x'], ["cmd", "/c", "if %A% equ 1 (del x)"],
+    ["cmd", "/c", "rd/s/q build"], ["cmd", "/c", "DEL/q x"],
+    # a preview option that is not one
+    ["make", "-C", "n", "clean"], ["make", "-Cbin", "clean"], ["git", "merge", "-n", "x"], ["xargs", "rm", "-v"],
+    ["git", "push", "--no-verify"], ["rsync", "-a", "--delete", "a/", "b/"], ["npm", "install", "--", "--dry-run"],
+    ["rm", "--", "--help"], ["conda", "install", "-n", "x", "y"],
+], ids=" ".join)
+def test_a_hard_to_undo_command_is_seen_in_its_other_forms(argv):
+    assert stage.hard_to_undo({"name": "x", "argv": argv})
+
+
+@pytest.mark.parametrize("argv", [
+    ["yarn", "--version"], ["yarn", "-v"], sh("command -v yarn"), sh("command -V rm"), ["rm", "--version"],
+    ["pip", "install", "--help"], ["git", "push", "--help"],
+    *[line.split() for line in (
+        "git branch --sort -committerdate", "git tag -l --sort -creatordate", "git checkout main", "git checkout -q main",
+        "git checkout -b new main", "git checkout -qb fix main", "git checkout --orphan new main", "git checkout --track o/fix",
+        "git checkout -t o/fix", "git checkout HEAD~1", "git switch -c fix main", "git remote -v", "git branch -r",
+        "make -n clean", "make clean -Bn", "rsync -avn --delete a/ b/", "git push -n", "git worktree prune -nv",
+        "uv sync --dry-run", "brew install --dry-run x", "gh pr create --dry-run", "apt-get -s install x",
+        "cargo install --list", "conda install -d x", "uv run pytest", "poetry run python x.py", "docker compose down",
+        "gh pr -R o/r view 5", "cargo +nightly test", "gh api graphql -f owner=x")],
+    sh("grep -rn '`git push`' docs"), sh("echo '$(rm x)'"), sh("echo a # rm x; git push"), sh("git checkout main 2>&1"),
+    sh("git checkout main > log"), sh("cat > n <<EOF\nrm x\nEOF\nls"), sh("echo \\`git push\\`"), sh("echo a\\;rm b"),
+    ["cmd", "/c", "if exist build dir build"], ["cmd", "/c", 'echo "a & del b"'],
+], ids=" ".join)
+def test_an_ordinary_command_in_those_forms_is_left_alone(argv):
+    assert stage.hard_to_undo({"name": "x", "argv": argv}) == ""
+
+
+@posix_only
+def test_a_delete_with_escaped_brackets_is_refused_and_deletes_nothing(tmp_path, capsys):
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "x.pyc").touch()
+    for item in ({"shell": r"find . \( -name x.pyc -o -name y \) -delete"},
+                 {"argv": sh("# don't\nfind . -name x.pyc \\\n -delete\n# it's")}):
+        code, out, err, text = stage_main(tmp_path, [{"name": "a", **item}], "run", "--allow-shell", capsys=capsys)
+        assert code == 2 and "deletes: find" in err and (tmp_path / "work" / "x.pyc").exists()
 
 
 @pytest.mark.parametrize("command", ["run", "steps"])

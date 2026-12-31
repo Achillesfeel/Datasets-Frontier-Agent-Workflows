@@ -40,9 +40,11 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
 - Group code questions with `questions.py pack`, then run `questions.py check` on the answers. See [grouped questions](references/meaning-packets.md#grouped-questions).
 - Survey a folder with [`folder_packet.py`](references/full-guide.md#folder-packet). It shows only the start of each file.
 - Cut a whole tree into packets that together hold every line, or pack one exact line range, with `chunk_packets.py`. See [chunk packets](references/chunk-packets.md).
+- Pack every text file of a folder or repository whole and once, with an id list that answers can be checked against, with `doc_packets.py`. See [whole documents](references/doc-packets.md).
 - Do several known local reads in one call with `stage.py run`: commands, whole files, commit subjects or GitHub requests, written as one packet that a reader with no tools can use. `stage.py steps` runs known steps in order and stops at the first failure. See [staged commands](references/staged-commands.md). It refuses a list that plainly deletes, pushes or installs, but it is not a sandbox. In `run`, list only commands that read. Run `--plan` first, and read the packet before you share it.
 - Group known local steps into few tool calls with [batch local work](references/batch-local-work.md). Hard-to-undo steps keep a call of their own. `stage.py width` suggests how many Python workers to run at once.
 - Count a big tree with `count.py build`, then `count.py report`. See [live directory](references/live-directory.md) for the arguments. The report also says which files have a copy. While it prints `unverified` or a `still to hash` above 0, report copy status as unverified.
+- Say which files of one counted folder have an identical copy in another folder or in a local Git clone, or list near-copies, with `index_compare.py`. See [compare folders](references/index-compare.md).
 - For repeat searches, use a lane: a folder outside the project that holds a count, a saved index and logs. Its holder is the process that keeps the index in RAM. Read [live directory](references/live-directory.md) first.
   - Follow [work a lane from open to close](references/live-directory.md#work-a-lane-from-open-to-close). It covers who may open, share and close one, and running both `changed` and `check` before you use a finding.
   - The index and the GPU are local and free, so opening a lane needs no approval. Say that you opened it.
@@ -53,6 +55,7 @@ If a slice misses related work, fetch again with `--for job`. [What it finds and
 - Before a long index on a new machine, time it with [`index.py tune`](references/live-directory.md#tune-the-index).
 - Use [local Git](references/local-git.md) for commit subjects in a clone.
 - Batch [independent GitHub reads](references/github-reads.md) with `prefetch.py` when there are three or more. Run the batch directly. If every row fails, stop and run `gh auth status` to check for a login error before retrying. Keep sign-in decisions with the user.
+- List the open pull requests of named owners or repositories in one table, with merge state and checks, with `pr_table.py`. See [pull request table](references/pr-table.md).
 
 ## Run
 
@@ -152,6 +155,7 @@ One reader [without Bare Agents](references/full-guide.md#without-bare-agents), 
 - Remove private material from the packet output, not from the project. For a `job_packet.py` packet, take the file off `files.json` and rebuild into a new folder, so the manifest still matches. For other packets, edit the packet file. [Secret screening](references/packets.md) checks names, not contents, so read each packet for keys, tokens and personal data.
 - If you report a cost, copy it from a receipt. If there is no receipt, say the cost is unknown.
 - Check each quote against the current file on disk, with `bridge.py confirm` or by opening the file. Then, for a claim about what the code does, run an existing test or command that exercises it and report the result. If none exists, report the behaviour as untested.
+- Before you hand over a guide, plan or report, run `check_pages.py` on it. It checks that every file the page names exists and, when asked, that every quote is in the source it names. See [check pages](references/check-pages.md).
 - Before calling anything missing, say where you looked. Read every page of a listing, every branch and a packet's last line. See [GitHub reads](references/github-reads.md#before-calling-anything-missing).
 - Read errors before retrying.
 - Ask only for missing facts that block the job.

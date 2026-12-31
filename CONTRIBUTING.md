@@ -82,7 +82,7 @@ Each inventory should show one skill. These local checks use the Claude Code CLI
 
 This is the one list of places a plugin's version is written. Other pages point here. Change them all in one commit, for the plugin you release.
 
-1. `plugins/<name>/.claude-plugin/plugin.json`, the manifest.
+1. `plugins/<name>/.claude-plugin/plugin.json`, the manifest, and `plugins/<name>/.codex-plugin/plugin.json`, the Codex manifest.
 2. `plugins/<name>/.claude-plugin/marketplace.json`, the plugin's own marketplace.
 3. `.claude-plugin/marketplace.json`, the root marketplace.
 4. `catalog.json`, the `version` of that skill. Leave `source` alone.
@@ -91,4 +91,4 @@ This is the one list of places a plugin's version is written. Other pages point 
 7. `plugins/<name>/CHANGELOG.md`, a new `## x.y.z` heading at the top.
 8. The installed pair. `INSTALLED_PAIRS` in the Bare Agents `examples/prepare.py`, the two version lines in `examples/README.md` beside it, and the pair in `plugins/bare-agents/tests/test_examples.py` name a Bare Agents version with the Prefetch version it expects. The pair for the current Bare Agents version must name the current Prefetch version. A Prefetch release therefore changes a file Bare Agents ships, so release Bare Agents in the same commit: bump it through this list too and add its new pair. Keep the old pairs.
 
-Then run `tests/test_one_repo.py`. It compares all eight places and fails on the first one left behind. Do not edit `docs/provenance.md`, `docs/provenance/*.json` or `source` in the catalogue. They record the earlier repositories as they were on 31 December 2026 and stay at 1.15.4 and 2.8.13.
+Then run `tests/test_one_repo.py`, and `tests/test_codex_files.py` in the plugin's folder. The first compares these places, apart from the Codex manifest. The second holds the Codex manifest to the Claude one. Do not edit `docs/provenance.md`, `docs/provenance/*.json` or `source` in the catalogue. They record the earlier repositories as they were on 31 December 2026 and stay at 1.15.4 and 2.8.13.

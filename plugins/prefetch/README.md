@@ -99,12 +99,16 @@ Read `../../../demo-staged.md` before you share it: command output can hold priv
 | A file mentioned in a brief | [Code packet](skills/datasets-frontier-prefetch/references/packets.md) |
 | A complete set of files for a patch | [Whole files and a hash manifest](skills/datasets-frontier-prefetch/references/job-packets.md) |
 | Every line of a tree, or one exact line range | [Chunk packets](skills/datasets-frontier-prefetch/references/chunk-packets.md) |
+| Every document of a folder whole, under ids to check answers against | [Whole documents](skills/datasets-frontier-prefetch/references/doc-packets.md) |
 | The output of read-only commands for a reader with no tools | [Staged commands](skills/datasets-frontier-prefetch/references/staged-commands.md) |
 | Relevant code without knowing file names | [Meaning packets](skills/datasets-frontier-prefetch/references/meaning-packets.md) |
 | Many searches of one project | [An index kept in RAM](#keep-a-project-in-ram) |
 | One question of a saved index, with no holder running | [`index.py query`](skills/datasets-frontier-prefetch/references/live-directory.md#search-a-saved-index-once) |
 | A large tree and its likely copies | [Count and inspect the gaps](skills/datasets-frontier-prefetch/references/live-directory.md#count-first) |
+| Which files of one folder are also in another, or in a Git clone | [Compare folders](skills/datasets-frontier-prefetch/references/index-compare.md) |
 | Several independent GitHub reads | [Batch read-only requests](skills/datasets-frontier-prefetch/references/github-reads.md) |
+| Every open pull request, with merge state and checks | [Pull request table](skills/datasets-frontier-prefetch/references/pr-table.md) |
+| A finished page checked for missing files and wrong quotes | [Check pages](skills/datasets-frontier-prefetch/references/check-pages.md) |
 | Commit subjects already on disk | [Local Git](skills/datasets-frontier-prefetch/references/local-git.md) |
 | Several known local steps in few tool calls | [Batch local work](skills/datasets-frontier-prefetch/references/batch-local-work.md) |
 | Short questions answered by several agents | [Grouped questions](skills/datasets-frontier-prefetch/references/meaning-packets.md#grouped-questions) for [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) |

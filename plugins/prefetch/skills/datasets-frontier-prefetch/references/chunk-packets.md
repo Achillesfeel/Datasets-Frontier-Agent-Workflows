@@ -4,7 +4,13 @@ Use `chunk_packets.py` when every line of a tree must reach some reader, or when
 
 - Use it for a mass read of an extracted archive or a whole project, where each reader gets one part.
 - Use `folder_packet.py` instead for an overview. It shows only the start of each file. See [packets in detail](packets.md).
+- Use [`doc_packets.py`](doc-packets.md) instead when each document should arrive whole, under an id you can check answers against.
 - Use [whole-file packets](job-packets.md) when listed files must arrive complete for a checked job.
+
+Bare Agents has a different script with the same name, `chunk_packets.py`. The options differ, so check which one a command means by its folder.
+
+- Use this one for a whole-tree read. It counts coverage and links each part to the next, but it clips any line over 240 characters.
+- Use the Bare Agents one for many packets from a `--spec` file, for JSON packets, or when long lines must stay whole. See [slice packets](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/skills/datasets-frontier-bare-agents/references/slice-packet.md).
 
 Each command gives its script as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it runs from any folder. Claude Code fills that name in on the skill page only. When you run it by hand, substitute the skill folder's full path, or set a shell variable of that name first. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. Use `python3` instead of `python` on Linux and macOS.
 

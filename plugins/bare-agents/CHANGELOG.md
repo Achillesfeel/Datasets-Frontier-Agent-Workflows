@@ -52,6 +52,17 @@ This release restores capabilities lost in earlier rewrites, most of them on 4 D
 - An estimate says how many past agents are behind it, leaves out runs that cost nothing and names runs that mixed models. `add` refuses a run already recorded, a file that is not UTF-8, and a path inside the plugin or a Git checkout unless `--allow-inside` is given.
 - The [seed](skills/datasets-frontier-bare-agents/references/playbook-seed.md) holds the runs the skill page carried from 27 November to 3 December 2026, dated and marked as reported.
 
+**Checks, applying and spend.** Six new scripts. None calls a model.
+
+- `rows_check.py` ([guide](skills/datasets-frontier-bare-agents/references/rows-check.md)) checks `TAG | id | cell` rows against the id list their packets were built from: each document answered once, quotes really in an unchanged document, allowed values and time marks. `--out` keeps the rows that hold and `--retry` lists the ids to ask again.
+- `rows_check.py --items` confirms `ITEM | path:line | exact words` lines against the real file, within two lines of the cited one, and gives a reason for each one it rejects.
+- `verify_run.py` ([guide](skills/datasets-frontier-bare-agents/references/verify-run.md)) reads the transcript folder of a Claude Code workflow run and compares the model and effort each worker asked for with what served it. `--require` sets what each phase must have run on. `--shard` hashes the files named in a `TESTS.md` again.
+- `proof.py` ([guide](skills/datasets-frontier-bare-agents/references/proof.md)) takes a hash list before a run and names every file that changed, went or appeared afterwards, apart from the places you allow.
+- `apply_reviewed.py` ([guide](skills/datasets-frontier-bare-agents/references/apply-reviewed.md)) plans, checks and applies reviewed files over live ones only when every sha256 matches. It is a dry run until `--write`, can pin the Git head with `--head`, and keeps a backup and a receipt.
+- `spend.py` ([guide](skills/datasets-frontier-bare-agents/references/spend.md)) counts tokens and list-price cost per model from local transcripts, each API call once. It also shows which skill files workers used. `add`, `settle` and `total --limit` keep an append-only ledger from launcher receipts, and `total` exits 2 when the limit is reached or a cost is unknown.
+- **Check the prices.** `spend.py` uses `references/spend-prices.json`, a table copied by hand and dated 10 December 2026. It was not compared with the live price page for this release.
+- `alive.py` ([guide](skills/datasets-frontier-bare-agents/references/alive.md)) says whether a long job is still running and shows the last line of its output with likely secrets hidden. With `--wait` it returns when the job ends.
+
 **One front door, `frontier.py`.** [Guide](skills/datasets-frontier-bare-agents/references/one-system.md)
 
 - New: one command that reaches every script of both plugins. `list` shows the verbs by stage, `help VERB` shows a tool's own help and `doctor` says what is missing. A verb passes its arguments, output and exit code through.

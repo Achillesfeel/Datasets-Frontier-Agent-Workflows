@@ -31,7 +31,6 @@ import multiprocessing
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shlex
 import signal
 import stat
 import subprocess
@@ -370,7 +369,7 @@ def read_items(path, allow_shell, steps=False):
 
 # Each row is a pattern for the start of a command, and what that command does. A command is matched with its program
 # in lower case and without its folder or .exe, options before a subcommand dropped, and blanks inside an argument
-# written as "_". Add a row here to refuse more.
+# written as "_". A request to the GraphQL endpoint is written "gh graphql". Add a row here to refuse more.
 HARD_TO_UNDO = (
     (r"(rm|rmdir|rd|del|erase|unlink|shred|srm|trash|ri|remove-item(property)?|clear-recyclebin)", "deletes"),
     (r"find .*-delete", "deletes"),
@@ -379,30 +378,38 @@ HARD_TO_UNDO = (
     (r"git (merge|pull|rebase)", "merges or rewrites commits"),
     (r"git reset (.* )?--hard", "throws away changes"),
     (r"git (clean|rm|filter-branch|filter-repo)", "deletes"),
-    (r"git (branch|tag) (.* )?(-[a-zA-Z]*[dD][a-zA-Z]*|--delete)", "deletes"),
-    (r"git checkout (.* )?(--|-f|--force|\.)", "throws away changes"),
-    (r"git switch (.* )?(-f|--force|--discard-changes)", "throws away changes"),
+    (r"git (branch|tag) (.* )?(-[rfqav]*[dD][rfqav]*|--delete)", "deletes"),  # not a sort key such as -creatordate
+    (r"git (branch (.* )?-[rqav]*[fMC]|(branch|tag) (.* )?(-f|--force))", "moves a branch or tag"),
+    (r"git remote (remove|rm)", "deletes"),
+    (r"git (checkout|switch) (.* )?(-[dlmpqt]*f[a-zA-Z]*|--force|--discard-changes)", "throws away changes"),
+    (r"git checkout (.* )?(--|\.\.?(/\S*)?|:\S*)", "throws away changes"),
+    # Two names and no new branch: a commit, then a path that is overwritten.
+    (r"git checkout( (?!-[a-zA-Z]*[bB]|--orphan)-\S+)* [^-\s]\S* [^-\s]\S*", "throws away changes"),
     (r"git restore(?!.* (--staged|-S)( |$))", "throws away changes"),
     (r"git restore .*(--worktree|-W)", "throws away changes"),
     (r"git (stash (drop|clear)|worktree (remove|prune)|reflog (delete|expire)|update-ref (.* )?-d)", "deletes"),
     (r"gh (pr|issue) (merge|create|close|reopen|comment|review|edit|ready|delete|lock|transfer)", "changes GitHub"),
-    (r"gh (release|repo|gist|label|secret|variable) (create|delete|edit|upload|rename|archive|set|sync|fork)",
+    (r"gh (release|repo|gist|label|secret|variable|cache) (create|delete|delete-asset|remove|edit|upload|rename|archive|set|"
+     r"sync|fork)",
      "changes GitHub"),
     (r"gh (workflow|run) (run|rerun|cancel|delete|enable|disable)", "changes GitHub"),
     (r"gh extension (install|remove|upgrade)", "installs or removes software"),
     (r"gh api (.* )?(-X|--method)[ =]?(?i:post|put|patch|delete)", "changes GitHub"),
-    (r"gh api (?!.*(-X|--method)[ =]?(?i:get))(?!.*graphql)(.* )?(-f|-F|--field|--raw-field|--input)\S*", "changes GitHub"),
-    (r"gh api .*graphql.*mutation\S*", "changes GitHub"),
+    (r"gh api (?!.*(-X|--method)[ =]?(?i:get))(.* )?(-f|-F|--field|--raw-field|--input)\S*", "changes GitHub"),
+    (r"gh graphql .*mutation\S*", "changes GitHub"),
     (r"(npm|pnpm|yarn|bun) (install|i|ci|add|uninstall|un|remove|rm|update|up|upgrade|dedupe|prune)",
      "installs or removes software"),
     (r"yarn$", "installs or removes software"),
+    (r"yarn (global|workspace \S+) (add|remove|install|up|upgrade)", "installs or removes software"),
     (r"(npm|pnpm|yarn|bun|cargo|uv|poetry|pdm|hatch|flit|vsce) (publish|unpublish|yank)", "publishes"),
-    (r"(twine upload|gem push|(docker|podman) push|dotnet nuget push)", "publishes"),
+    (r"yarn (npm|workspace \S+( npm)?) publish", "publishes"),
+    (r"(twine upload|gem push|(docker|podman) ((image|manifest|compose) )?push|dotnet nuget push)", "publishes"),
     (r"uv (pip (install|uninstall|sync)|sync|tool (install|uninstall|upgrade)|python (install|uninstall))",
      "installs or removes software"),
     (r"(pip[\d.]*|pipx|uv|poetry|pdm|conda|mamba|micromamba|gem|cargo|go|apt|apt-get|aptitude|dnf|yum|zypper|apk|brew|"
      r"snap|flatpak|winget|choco|scoop) (install|reinstall|uninstall|remove|purge|autoremove|add|del|delete|"
      r"upgrade|full-upgrade|dist-upgrade)", "installs or removes software"),
+    (r"(conda|mamba|micromamba) env (remove|update)", "installs or removes software"),
     (r"pacman (-S(?!\S*[silg])|-U|-R)\S*", "installs or removes software"),
     (r"dpkg (-i|-r|-P|--install|--remove|--purge)", "installs or removes software"),
     (r"msiexec .*", "installs or removes software"),
@@ -411,16 +418,35 @@ HARD_TO_UNDO = (
     (r"make (.* )?(install|uninstall)", "installs or removes software"),
     (r"make (.* )?(clean|distclean)", "deletes"),
     (r"(docker|podman) ((system|image|container|volume|network|builder) )?(rm|rmi|prune)", "deletes"),
+    (r"(docker|podman)[ -]compose (rm|down (.* )?(-v|--volumes))", "deletes"),
     (r"reg (add|delete|import)", "changes the registry"),
 )
 # Programs whose subcommand can follow options, and the options there that take a value.
 BEFORE_SUBCOMMAND = {
-    "git": ("-C", "-c", "--git-dir", "--work-tree", "--namespace"), "gh": ("-R", "--repo"),
-    "npm": ("--prefix", "-w", "--workspace"), "pnpm": ("-C", "--dir", "--filter", "-F"), "yarn": ("--cwd",), "bun": ("--cwd",),
-    "uv": ("--directory", "--project"), "docker": ("-H", "--host", "-c", "--context"), "podman": (), "cargo": (),
+    "git": ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"), "gh": ("-R", "--repo", "--hostname"),
+    "npm": ("--prefix", "-C", "-w", "--workspace", "--registry", "--loglevel", "--tag", "--otp", "--access", "--cache",
+            "--userconfig"),
+    "pnpm": ("-C", "--dir", "--filter", "-F", "--registry", "--loglevel"), "yarn": ("--cwd", "--registry", "--cache-folder"),
+    "bun": ("--cwd", "--registry"), "uv": ("--directory", "--project", "--config-file", "--cache-dir", "--color"),
+    "docker": ("-H", "--host", "-c", "--context", "--config", "-l", "--log-level", "-f", "--file", "-p", "--project-name",
+               "--project-directory", "--env-file", "--profile"),
+    "docker-compose": ("-f", "--file", "-p", "--project-name", "--project-directory", "--env-file", "--profile"),
+    "podman": ("--log-level", "--root", "-c", "--connection", "-f", "--file", "-p", "--project-name"),
+    "cargo": ("--color", "--config", "-Z", "-C"),
     "apt": ("-o", "-c", "-t"), "apt-get": ("-o", "-c", "-t"), "aptitude": (), "dnf": (), "yum": (), "zypper": (), "apk": (),
     "brew": (), "snap": (), "flatpak": (), "winget": (), "choco": (), "scoop": (), "conda": (), "mamba": (), "gem": (),
-    "poetry": ("-C", "--directory"), "pdm": (), "pipx": (), "pip": ("--python", "--log", "--proxy"),
+    "poetry": ("-C", "--directory", "-P", "--project"), "pdm": (), "pipx": (),
+    "pip": ("--python", "--log", "--proxy", "--cache-dir", "--retries", "--timeout"),
+}
+GH_API_VALUED = ("-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "-q", "--jq", "-t", "--template",
+                 "-p", "--preview", "--input", "--cache", "--hostname")
+UV_RUN_VALUED = ("--with", "--with-editable", "--with-requirements", "--from", "-p", "--python", "--extra", "--group",
+                 "--only-group", "--package", "--env-file", "--directory", "--project", "--index-url", "--index")
+# Programs that start another command after the word run, and their options there that take a value.
+RUNNERS = {
+    "uv": UV_RUN_VALUED, "poetry": ("-C", "--directory", "-P", "--project"), "pdm": ("-p", "--project", "--venv"),
+    "pipx": ("--spec", "--python", "--pip-args", "-i", "--index-url"),
+    "conda": ("-n", "--name", "-p", "--prefix", "--cwd"), "mamba": ("-n", "--name", "-p", "--prefix", "--cwd"),
 }
 # Programs that only start another command, and their options that take a value.
 STARTERS = {
@@ -428,9 +454,20 @@ STARTERS = {
     "nohup": (), "time": ("-f", "-o"), "nice": ("-n",), "ionice": ("-c", "-n", "-p"), "setsid": (), "command": (),
     "exec": ("-a",), "stdbuf": ("-i", "-o", "-e"), "timeout": ("-k", "-s"), "start": (), "call": (),
     "xargs": ("-I", "-n", "-P", "-L", "-d", "-s", "-a", "-E"), "wsl": ("-d", "-u", "--cd"),
+    "uvx": UV_RUN_VALUED, "npx": ("-p", "--package", "-w", "--workspace"),
 }
+SHELLS = ("bash", "sh", "zsh", "dash", "ksh", "fish")
 SHELL_WORDS = frozenset(("if", "then", "else", "elif", "while", "until", "do", "!", "&", "{", "}"))
-DRY_RUN = ("git", "npm", "pnpm", "cargo", "pip", "apt", "apt-get")  # --dry-run only prints with these
+# The options with which a program only prints what it would do. One that a subcommand does not know is an error there.
+PREVIEW = {
+    **dict.fromkeys(("git", "npm", "pnpm", "bun", "pip", "uv", "poetry", "pdm", "gh", "docker", "docker-compose"),
+                    "--dry-run"),
+    "cargo": "--dry-run|--list", "brew": "--dry-run|-n", "conda": "--dry-run|-d", "mamba": "--dry-run",
+    "apt": "--dry-run|--simulate|-[yqfmubV]*s[yqfmubV]*", "apt-get": "--dry-run|--simulate|-[yqfmubV]*s[yqfmubV]*",
+    "make": "--dry-run|--just-print|--recon|-[bBeikmpqrRsStw]*n[bBeikmpqrRsStw]*",
+    "rsync": r"--dry-run|-[^-efBTM@\s]*n\S*",
+}
+GIT_SHORT_PREVIEW = re.compile(r"(clean|push|rm|worktree prune) (.* )?-[^-eo\s]*n[a-zA-Z]*( |$)")  # elsewhere -n is another option
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 
 
@@ -447,19 +484,33 @@ def program_name(word):
     return re.sub(r"\.(exe|cmd|bat|com)\Z", "", name)
 
 
+def after_if(words):
+    """The words after the condition of a cmd if, such as "exist build". In other shells the condition is a command."""
+    while words and words[0].lower() in ("/i", "not"):
+        words = words[1:]
+    if words and words[0].lower() in ("exist", "defined", "errorlevel"):
+        return words[2:]
+    if len(words) > 1 and words[1].lower() in ("==", "equ", "neq", "lss", "leq", "gtr", "geq"):
+        return words[3:]
+    return words[1:] if words and "==" in words[0] else words
+
+
 def hard_words(words, depth=0):
     """What one command, given as its words, would do that is hard to undo, or an empty string."""
     while words and (words[0].lower() in SHELL_WORDS or ASSIGNMENT.match(words[0])):
-        words = words[1:]
+        words = after_if(words[1:]) if words[0].lower() == "if" else words[1:]
     if not words or depth > 20:
         return ""
-    program, rest = program_name(words[0]), words[1:]
+    joined = re.fullmatch(r"(?i)@?(rd|rmdir|del|erase)(/[a-z](:\S*)?)+", words[0])  # rd/s/q build, as cmd allows
+    program, rest = joined[1].lower() if joined else program_name(words[0]), words[1:]
+    if program == "command" and rest and re.fullmatch(r"-p?[vV]", rest[0]):
+        return ""  # it asks where a program is
     if program in STARTERS:
         rest = after_options(rest, STARTERS[program])
         return hard_words(rest[1:] if program == "timeout" else rest, depth + 1)
     if program == "eval":
         return hard_line(" ".join(rest), depth + 1)
-    if program in ("bash", "sh", "zsh", "dash", "ksh", "fish"):
+    if program in SHELLS:
         for i, word in enumerate(rest):
             if re.fullmatch(r"-[a-zA-Z]*c", word):
                 return hard_line(" ".join(rest[i + 1:i + 2]), depth + 1)
@@ -469,17 +520,17 @@ def hard_words(words, depth=0):
     if program == "cmd":
         for i, word in enumerate(rest):
             if word[:2].lower() in ("/c", "/k"):
-                return hard_line(" ".join([word[2:], *rest[i + 1:]]), depth + 1)
+                return hard_line(" ".join([word[2:], *rest[i + 1:]]), depth + 1, "cmd")
         return ""
     if program in ("pwsh", "powershell"):
         for i, word in enumerate(rest):
             low = word.lower()
             if len(low) > 1 and "-command".startswith(low):
-                return hard_line(" ".join(rest[i + 1:]), depth + 1)
+                return hard_line(" ".join(rest[i + 1:]), depth + 1, "pwsh")
             if low in ("-file", "-f"):
                 return ""
             if not word.startswith("-") and not (i and rest[i - 1].lower() in ("-executionpolicy", "-ep", "-ex", "-version")):
-                return hard_line(" ".join(rest[i:]), depth + 1)
+                return hard_line(" ".join(rest[i:]), depth + 1, "pwsh")
         return ""
     if re.fullmatch(r"(python|pypy|py)[\d.]*w?", program):
         for i, word in enumerate(rest):
@@ -491,15 +542,27 @@ def hard_words(words, depth=0):
     if program == "find":
         for i, word in enumerate(rest):
             if word in ("-exec", "-execdir", "-ok", "-okdir"):
-                found = hard_words(rest[i + 1:], depth + 1)
+                action = rest[i + 1:]
+                found = hard_words(action[:action.index(";")] if ";" in action else action, depth + 1)
                 if found:
                     return found
     base = "pip" if re.fullmatch(r"pip[\d.]*", program) else program
+    if rest in (["--version"], ["--help"]) or base in BEFORE_SUBCOMMAND and rest in (["-v"], ["-V"], ["-h"]):
+        return ""  # not for every program: rm -v deletes what xargs hands it
+    if base == "cargo" and rest and rest[0].startswith("+"):  # cargo +nightly publish
+        rest = rest[1:]
     if base in BEFORE_SUBCOMMAND:
         rest = after_options(rest, BEFORE_SUBCOMMAND[base])
-    if base in DRY_RUN and "--dry-run" in rest or base == "git" and rest[:1] == ["clean"] \
-            and any(re.fullmatch(r"-[a-zA-Z]*n[a-zA-Z]*", word) for word in rest):
+        if base in ("gh", "docker", "podman") and rest[:1] != ["api"]:  # gh pr -R o/r merge 5
+            rest = rest[:1] + after_options(rest[1:], BEFORE_SUBCOMMAND[base])
+    if base in RUNNERS and (rest[:1] == ["run"] or rest[:2] == ["tool", "run"]):
+        return hard_words(after_options(rest[rest.index("run") + 1:], RUNNERS[base]), depth + 1)
+    options = rest[:rest.index("--")] if "--" in rest else rest
+    if base in PREVIEW and any(re.fullmatch(PREVIEW[base], word) for word in options) \
+            or base in BEFORE_SUBCOMMAND and "--help" in options or base == "git" and GIT_SHORT_PREVIEW.match(" ".join(options)):
         return ""
+    if base == "gh" and rest[:1] == ["api"] and [w.strip("/") for w in after_options(rest[1:], GH_API_VALUED)[:1]] == ["graphql"]:
+        rest = ["graphql", *rest[1:]]
     line = " ".join(re.sub(r"\s", "_", word) for word in [program, *rest])
     for pattern, what in HARD_TO_UNDO:
         found = re.match(rf"(?:{pattern})(?= |$)", line)
@@ -508,26 +571,123 @@ def hard_words(words, depth=0):
     return ""
 
 
-def hard_line(line, depth=0):
-    """The same for a shell line: each command in it is looked at."""
+def end_of_inner(line, i, escape):
+    """Where the $( ) whose text starts at i closes: the index of its bracket, or the end of the line."""
+    depth, quote = 1, ""
+    while i < len(line):
+        ch = line[i]
+        if ch == escape and quote != "'":
+            i += 1
+        elif quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch in "()":
+            depth += 1 if ch == "(" else -1
+            if not depth:
+                return i
+        i += 1
+    return len(line)
+
+
+class ShellLine:
+    """The commands in a line or script, each as its words, read much as the shell itself reads them. commands: those in
+    the open. inner: the text of each one inside $( ) or backticks, or fed to a shell by a here-document."""
+    def __init__(self, line, shell):
+        self.commands, self.inner = [[]], []
+        self.word, self.target, self.waiting = None, "", []  # target: what the next word is, when it is no argument
+        line = line.replace("\r\n", "\n").replace("\r", "\n")
+        escape = {"sh": "\\", "pwsh": "`", "cmd": "^"}[shell]
+        quotes, breaks = '"' if shell == "cmd" else "'\"", ";&|(){}" if shell == "pwsh" else ";&|()"
+        quote, opened, i = "", 0, 0
+        while i < len(line):
+            ch, after = line[i], line[i + 1:i + 2]
+            if ch == escape and after and (not quote or quote == '"' and shell != "cmd" and after in f'$"\n{escape}`'):
+                if after != "\n":  # a line that ends in the escape goes on in the next one
+                    self.add(after)
+                i += 2
+            elif quote != "'" and shell != "cmd" and ch == "$" and after == "(":
+                end = end_of_inner(line, i + 2, escape)
+                self.inner.append(line[i + 2:end])
+                self.add("$()")
+                i = end + 1
+            elif quote != "'" and shell == "sh" and ch == "`":
+                text = re.match(r"(?:[^`\\]|\\.)*", line[i + 1:], re.DOTALL)[0]
+                self.inner.append(text)
+                self.add("$()")
+                i += len(text) + 2
+            elif quote:
+                if ch == quote:
+                    quote = ""
+                else:
+                    self.add(ch)
+                i += 1
+            elif ch in quotes:
+                quote, opened = ch, i
+                self.add("")
+                i += 1
+            elif ch == "#" and self.word is None and shell != "cmd":
+                while i < len(line) and line[i] != "\n":  # a comment, up to the end of its line
+                    i += 1
+            elif ch in "<>" or ch == "&" and after == ">":
+                if self.word and self.word.isdigit():  # the 2 of 2>
+                    self.word = None
+                self.end_word()
+                mark = re.match(r"&?(<<<|<<-?|[<>]+[&|]?)", line[i:])[0]
+                self.target = "here" if shell == "sh" and mark in ("<<", "<<-") else "file"
+                i += len(mark)
+            elif ch in breaks or ch == "\n":
+                self.end_word()
+                i += 1
+                if ch == "\n":
+                    i = self.skip_here(line, i)
+                self.commands.append([])
+                self.target = ""
+            elif ch.isspace():
+                self.end_word()
+                i += 1
+            else:
+                self.add(ch)
+                i += 1
+        self.end_word()
+        if quote:  # never closed: split what follows it roughly
+            self.commands += [part.split() for part in re.split(r"[;&|()\n]+", line[opened + 1:])]
+
+    def add(self, text):
+        self.word = (self.word or "") + text
+
+    def end_word(self):
+        word, self.word = self.word, None
+        if word is None:
+            return
+        if self.target:  # where output goes, or the word that ends a here-document
+            if self.target == "here":
+                self.waiting.append(word)
+            self.target = ""
+        elif word in ("{", "}"):
+            self.commands.append([])
+        else:
+            self.commands[-1].append(word)
+
+    def skip_here(self, line, i):
+        """The index after the here-documents that start at i. Their text is data, unless it is fed to a shell."""
+        for ending in self.waiting:
+            end = re.compile(rf"^[ \t]*{re.escape(ending)}[ \t]*$", re.MULTILINE).search(line, i)
+            if end:
+                if any(program_name(word) in SHELLS for word in self.commands[-1]):
+                    self.inner.append(line[i:end.start()])
+                i = end.end()
+        self.waiting = []
+        return i
+
+
+def hard_line(line, depth=0, shell="sh"):
+    """The same for a line or script that a shell runs: each command in it is looked at. shell: sh, cmd or pwsh."""
     if depth > 20:
         return ""
-    # A command inside $( ) or backticks runs even between double quotes, where the split below cannot see it.
-    inner = [a or b for a, b in re.findall(r"\$\(([^()]*)\)|`([^`]*)`", line)]
-    line = line.replace("\r", ";").replace("\n", ";")
-    try:
-        lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
-        lexer.whitespace_split, lexer.commenters, lexer.escape = True, "", ""  # a backslash is part of a Windows path
-        words = list(lexer)
-    except ValueError:  # a quote that is never closed: split it roughly
-        words = re.findall(r"[;&|()]+|[^\s;&|()]+", line)
-    commands = [[]]
-    for word in words:
-        if word in ("{", "}") or word and not word.strip(";&|()"):
-            commands.append([])
-        else:
-            commands[-1].append(word)
-    found = [hard_words(command, depth + 1) for command in commands] + [hard_line(part, depth + 1) for part in inner]
+    read = ShellLine(line, shell)
+    found = [hard_words(command, depth + 1) for command in read.commands]
+    found += [hard_line(part, depth + 1, shell) for part in read.inner]
     return next((what for what in found if what), "")
 
 
@@ -536,7 +696,7 @@ def hard_to_undo(item):
     It reads the command only. It does not look inside a script, a program or code passed to an interpreter."""
     if "argv" in item:
         return hard_words(item["argv"])
-    return hard_line(item["shell"]) if "shell" in item else ""
+    return hard_line(item["shell"], shell="cmd" if WINDOWS else "sh") if "shell" in item else ""
 
 
 def refuse_hard(items, allowed=()):
@@ -612,16 +772,31 @@ class Running:
     def __init__(self):
         # Re-entrant, because a signal handler can call stop_all while the main thread is already inside it.
         self.lock, self.procs, self.closed = threading.RLock(), set(), False
+        self.starter, self.late = None, None  # the thread that is starting a command, and what a signal left for it to do
 
     def start(self, make):
         """Start a command and record it, or None once stop_all has run. Under the lock, so that no command is
-        ever running without being recorded: stop_all would miss it."""
+        ever running without being recorded: stop_all would miss it. steps starts commands in the main thread, where a
+        signal handler runs too and the lock does not hold it back, so that handler waits by way of after_start."""
         with self.lock:
             if self.closed:
                 return None
-            proc = make()
-            self.procs.add(proc)
+            self.starter = threading.get_ident()
+            try:
+                proc = make()
+                self.procs.add(proc)
+            finally:
+                self.starter = None
+                if self.late:
+                    self.late()
             return proc
+
+    def after_start(self, action):
+        """Do this now, or once the command this same thread is starting has been recorded."""
+        if self.starter == threading.get_ident():
+            self.late = action
+        else:
+            action()
 
     def discard(self, proc):
         with self.lock:
@@ -650,7 +825,7 @@ class Kept:
             if chunk:
                 self.chunks.append(chunk)
                 self.size += len(chunk)
-            while self.from_end and self.size - len(self.chunks[0]) >= self.keep:
+            while self.from_end and self.chunks and self.size - len(self.chunks[0]) >= self.keep:
                 gone = self.chunks.popleft()
                 self.size -= len(gone)
                 self.lines_before += gone.count(b"\n")
@@ -663,6 +838,13 @@ class Kept:
                 before += data.count(b"\n", 0, len(data) - self.keep)
                 data = data[-self.keep:]
             return data, before, self.total > len(data)
+
+
+def part_kept(data, keep, from_end):
+    """The same for a stream that is already complete."""
+    kept = Kept(keep, from_end)
+    kept.add(data)
+    return kept.read()
 
 
 def outcome(exit_code=TIMED_OUT, error=DEADLINE_ERROR, **more):
@@ -782,7 +964,7 @@ def git_version_text(git, limit):
     return git(["--version"], limit)["out"].decode("utf-8", errors="replace")
 
 
-def read_subjects(item, cwd, timeout, keep, deadline_at, running):
+def read_subjects(item, cwd, timeout, keep, deadline_at, running, from_end=False):
     """The subject line of each commit, in input order with repeats kept, from the local objects only.
 
     git show drops repeats and fails as a whole for one missing id, so git cat-file --batch-check looks at every id first
@@ -832,40 +1014,65 @@ def read_subjects(item, cwd, timeout, keep, deadline_at, running):
                    for asked, words in zip(ids, found)).encode("utf-8", errors="replace")
     missing = [asked for asked, words in zip(ids, found) if words[1] != "commit"]
     error = f"{len(missing)} of {len(ids)} ids are not commits in this checkout: {', '.join(missing)}" if missing else ""
-    return outcome(1 if missing else 0, error[:MAX_ERROR_CHARS], seconds=time.monotonic() - started, out=text[:keep],
-                   out_more=len(text) > keep, bytes=len(text), **({"missing": missing} if missing else {}))
+    out, before, more = part_kept(text, keep, from_end)
+    return outcome(1 if missing else 0, error[:MAX_ERROR_CHARS], seconds=time.monotonic() - started, out=out, out_more=more,
+                   out_before=before, from_end=from_end, bytes=len(text), **({"missing": missing} if missing else {}))
 
 
 def gh_words(item):
     return ["api", "--method", "GET", *(["--jq", item["jq"]] if "jq" in item else []), "--", item["gh"]]
 
 
-def read_github(item, cwd, timeout, keep, deadline_at, running):
-    """One GET through the user's own gh login. JSON on one long line is laid out over several, so lines are not cut."""
+JSON_PIECE = re.compile(r'"(?:[^"\\]|\\.)*"|[][{},:]|[^][{},:"\s]+')
+
+
+def laid_out(text):
+    """JSON text over several lines. Only the blanks between its parts change, so each number and key stays as it was sent.
+    ValueError when it is not JSON."""
+    json.loads(text)
+    out, depth, last = [], 0, ""
+    for piece in JSON_PIECE.findall(text):
+        if piece in ("}", "]"):
+            depth -= 1
+            out.append(piece if last in ("{", "[") else "\n" + " " * depth + piece)
+        else:
+            out.append(("\n" + " " * depth if last in ("{", "[", ",") else "") + (": " if piece == ":" else piece))
+            depth += piece in ("{", "[")
+        last = piece
+    return "".join(out) + "\n"
+
+
+def read_github(item, cwd, timeout, keep, deadline_at, running, from_end=False):
+    """One GET through the user's own gh login. JSON with a line too long to show is laid out over several."""
     gh = find_gh()
     if gh is None:
         return outcome(NOT_STARTED, "could not start: the GitHub CLI (gh) is not on PATH", stopped=True)
-    result = run_process([gh, *gh_words(item)], False, cwd, timeout, WHOLE_BYTES, deadline_at, running)
-    out = result["out"]
-    if not result.get("out_more") and out.lstrip()[:1] in (b"{", b"["):
+    result = run_process([gh, *gh_words(item)], False, cwd, timeout, WHOLE_BYTES, deadline_at, running, from_end=from_end)
+    if not result.get("out_more") and result["out"].lstrip()[:1] in (b"{", b"["):
         try:
-            out = json.dumps(json.loads(out), indent=1, ensure_ascii=False).encode("utf-8", errors="replace") + b"\n"
+            text = result["out"].decode("utf-8")
+            if any(len(line) > MAX_LINE_CHARS for line in text_lines(text)):
+                result["out"] = laid_out(text).encode("utf-8")
         except (ValueError, RecursionError):
             pass
-    return {**result, "out": out[:keep], "out_more": result.get("out_more") or len(out) > keep,
-            "err": result["err"][:keep], "err_more": result.get("err_more") or len(result["err"]) > keep}
+    for key in ("out", "err"):
+        data, before, more = part_kept(result[key], keep, from_end)
+        result.update({key: data, f"{key}_before": result.get(f"{key}_before", 0) + before,
+                       f"{key}_more": result.get(f"{key}_more", False) or more})
+    return result
 
 
 def run_one(item, cwd, timeout, keep, deadline_at, running, from_end=False):
-    """Do one item, whatever its kind, and return its result. from_end: keep the end of a command's output."""
+    """Do one item, whatever its kind, and return its result. from_end: keep the end of what it
+    printed. A files item always keeps the start of each file."""
     if time.monotonic() >= deadline_at:
         return outcome(stopped=True)
     if "files" in item:
         return read_files(item, cwd, keep)
     if "subjects" in item:
-        return read_subjects(item, cwd, timeout, keep, deadline_at, running)
+        return read_subjects(item, cwd, timeout, keep, deadline_at, running, from_end)
     if "gh" in item:
-        return read_github(item, cwd, timeout, keep, deadline_at, running)
+        return read_github(item, cwd, timeout, keep, deadline_at, running, from_end)
     shell = "shell" in item
     return run_process(item["shell"] if shell else item["argv"], shell, cwd, timeout, keep, deadline_at, running,
                        from_end=from_end)
@@ -999,18 +1206,29 @@ def end_signals():
     return [getattr(signal, name) for name in ("SIGTERM", "SIGHUP", "SIGBREAK") if hasattr(signal, name)]
 
 
-def stop_on_signals(running, kept="no packet was written"):
+def stop_on_signals(running, kept=lambda: "no packet was written"):
     """Make a signal that ends this script stop the running commands first. They would otherwise run on, since
-    each has its own session. Returns the handlers that were there, for restore_signals."""
-    def ended(signum, frame):
+    each has its own session. kept: says what the packet holds. Returns the handlers that were there, for restore_signals."""
+    def end(signum):
         running.stop_all()
         try:
-            os.write(2, f"Stopped by signal {signum}. The running commands were stopped and {kept}.\n".encode())
+            os.write(2, f"Stopped by signal {signum}. The running commands were stopped and {kept()}.\n".encode())
         except OSError:
             pass
         os._exit(128 + signum)  # as a shell reports it; a normal exit would wait for the workers
 
+    def ended(signum, frame):
+        running.after_start(lambda: end(signum))
+
+    def interrupted(signum, frame):
+        running.after_start(lambda: signal.default_int_handler(signum, frame))
+
     before = {}
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        try:
+            before[signal.SIGINT] = signal.signal(signal.SIGINT, interrupted)
+        except ValueError:  # not the main thread
+            pass
     for signum in end_signals():
         try:
             if signal.getsignal(signum) is signal.SIG_IGN:  # nohup: the caller asked for this signal to be ignored
@@ -1173,20 +1391,23 @@ def last_lines(result, count):
     found = []
     for key in ("out", "err"):
         lines = text_lines(result[key].decode("utf-8", errors="replace"))
+        if result.get(f"{key}_more") and len(lines) > 1:
+            lines.pop(0)  # it may be half a line
         found += [f"  {clip(printable(line))}" for line in lines[max(0, len(lines) - count):]]
     return found
 
 
-def verdict(passed, failed, never, skipped):
-    """The last line that steps prints."""
+def verdict(passed, failed, never, skipped, why_never=""):
+    """The last line that steps prints. why_never: a sentence on why the rest never ran, when no failed step says it."""
     total = len(passed) + len(failed) + len(never)
     if len(passed) == total:
         text = f"{'The one step' if total == 1 else f'All {total} steps'} passed: {', '.join(passed)}."
     else:
         text = f"{len(passed)} of {total} steps passed" + (f": {', '.join(passed)}." if passed else ".")
-    for label, names in (("Failed", failed), ("Never ran", never), ("Skipped by --from", skipped)):
-        text += f" {label}: {', '.join(names)}." if names else ""
-    return text
+    text += f" Failed: {', '.join(failed)}." if failed else ""
+    text += f" {why_never}" if why_never else ""
+    text += f" Never ran: {', '.join(never)}." if never else ""
+    return text + (f" Skipped by --from: {', '.join(skipped)}." if skipped else "")
 
 
 def steps_main(argv, clock, prog):
@@ -1225,7 +1446,7 @@ def steps_main(argv, clock, prog):
 
     deadline_at = time.monotonic() + min(args.deadline, MAX_DEADLINE)
     done, results, passed, failed = [], [], [], []
-    wrote, message = False, ""
+    wrote, message, why_never = False, "", ""
 
     def never():
         return names[first + len(done):]
@@ -1233,6 +1454,7 @@ def steps_main(argv, clock, prog):
     def put_packet(over):
         nonlocal wrote, message
         waiting = f"{'Never ran' if over else 'Not run yet'}: {', '.join(never())}.\n" if never() else ""
+        waiting = f"{why_never}\n{waiting}" if why_never else waiting
         text, _, _ = fitted(done, results, clock().strftime("%Y-%m-%d %H:%M UTC"), args.cwd, args.max_bytes_each,
                             args.max_bytes, range(first + 1, len(items) + 1), waiting)
         data = text.encode("utf-8", errors="replace")
@@ -1243,11 +1465,16 @@ def steps_main(argv, clock, prog):
         except OSError as exc:
             wrote, message = False, f"The packet was NOT written: {exc}"
 
+    def packet_state():
+        return "the packet holds only the steps that had finished" if wrote else "the packet was not written"
+
     running = Running()
-    handlers = stop_on_signals(running, "the packet holds only the steps that had finished")
+    handlers = stop_on_signals(running, packet_state)
     try:
+        put_packet(over=False)  # before the first step, so that an older run's packet cannot be taken for this one's
         for number, item in enumerate(items[first:], first + 1):
             if time.monotonic() >= deadline_at:
+                why_never = f"The --deadline of {args.deadline:g} seconds passed."
                 break
             print(f"== {number}/{len(items)} {item['name']} ==", flush=True)
             result = run_one(item, args.cwd, item.get("timeout", timeout), args.max_bytes_each, deadline_at, running, True)
@@ -1268,14 +1495,13 @@ def steps_main(argv, clock, prog):
                 break
     except KeyboardInterrupt:
         running.stop_all()
-        print("Interrupted. The running step was stopped and the packet holds only the steps that had finished.",
-              file=sys.stderr, flush=True)
+        print(f"Interrupted. The running step was stopped and {packet_state()}.", file=sys.stderr, flush=True)
         return 130
     finally:
         restore_signals(handlers)
     put_packet(over=True)
     print(message, file=sys.stderr, flush=True)
-    print(verdict(passed, failed, never(), names[:first]), flush=True)
+    print(verdict(passed, failed, never(), names[:first], why_never), flush=True)
     return 0 if wrote and len(passed) == len(items) - first else 1
 
 

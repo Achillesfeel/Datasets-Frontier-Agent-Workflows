@@ -1,11 +1,15 @@
-"""The parts every bare-agents launcher shares: the worker environment, the model check, the limit pattern and
-where it may look, the token count, stopping a worker's whole process tree, the load-check probe and where an answer's
-JSON object is. Imported by run_oneshot.py and run_tool_worker.py; not run by itself."""
+"""The parts every bare-agents launcher shares: the worker environment, the check of launch settings, which model
+answered, what a usage limit looks like and when it resets, the token count and estimate, stopping a worker's whole
+process tree, the load-check probe, the lock on an output folder and where an answer's JSON object is. Imported by
+the launchers, run_chain.py and workflow.py; not run by itself. The shape of a result row is in receipts.py."""
 from __future__ import annotations
 
+import _thread
 import contextlib
 import ctypes
+import errno
 import json
+import math
 import os
 import re
 import signal
@@ -13,6 +17,8 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Callable
 
@@ -54,6 +60,10 @@ ENV_HINT = {"CLAUDE_CODE_USE_BEDROCK": re.compile(r"AWS_.+"),
             None: re.compile(r"HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS")}   # None: with any provider
 
 
+def _switched_on(name: str) -> bool:
+    return (os.environ.get(name) or "0").lower() not in ("0", "false", "no", "off")
+
+
 def worker_env(extra: list[str] | None = None) -> dict[str, str]:
     """The allow-listed part of os.environ, plus the names in extra (from --pass-env)."""
     wanted = {n.upper() for n in ENV_ALLOW} | {n.upper() for n in extra or []}
@@ -63,10 +73,10 @@ def worker_env(extra: list[str] | None = None) -> dict[str, str]:
     kept = {k.upper() for k in env}
     # claude -p uses an API credential ahead of a subscription sign-in, and says nothing. A cloud provider ignores it.
     paid = [n for n in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") if any(v for k, v in env.items() if k.upper() == n)]
-    if paid and not any((os.environ.get(s) or "0").lower() not in ("0", "false", "no", "off") for s in ENV_HINT if s):
+    if paid and not any(_switched_on(n) for n in ENV_ALLOW if n.startswith("CLAUDE_CODE_USE_")):
         warn_once(f"{', '.join(paid)} is set and passed to workers: their calls are billed to it, not to a subscription "
                   f"sign-in, and a worker's own shell commands can read it. Unset it to use the subscription")
-    switches = [s for s in ENV_HINT if s is None or (os.environ.get(s) or "0").lower() not in ("0", "false", "no", "off")]
+    switches = [s for s in ENV_HINT if s is None or _switched_on(s)]
     held = sorted({k.upper() for k in os.environ if any(ENV_HINT[s].fullmatch(k.upper()) for s in switches)} - kept)
     if held:   # names only: the values are secrets
         warn_once(f"not passed to workers: {', '.join(held)}. If workers cannot sign in or connect, "
@@ -80,6 +90,68 @@ def check_model(name: str) -> str:
     if name in MODELS or re.fullmatch(r"(?:[a-z0-9-]+\.)*claude(?:-[a-z0-9]+)+(?:[@:][a-z0-9.:-]+)?", name or "", re.ASCII):
         return name
     raise ValueError(f"choose a worker model: one of {', '.join(MODELS)}, or a full claude-* model ID (got {name!r})")
+
+
+_LEFT_OUT = object()
+
+
+def validate_launch(*, model=_LEFT_OUT, effort=None, jobs=_LEFT_OUT, budget_usd=_LEFT_OUT, where: str = "") -> None:
+    """Raise ValueError when a launcher would refuse these settings, with every fault in one message.
+
+    Call it before a folder is made, moved or emptied, and before anything is spent. A setting that is not passed is
+    not checked. One passed as None is a fault, except effort, where None means the model's own default.
+    where names the place in a config, such as "tiers.readers"."""
+    faults = []
+    if model is not _LEFT_OUT:
+        try:
+            check_model(model if isinstance(model, str) else "")
+        except ValueError:
+            faults.append(f"model must be one of {', '.join(MODELS)}, or a full claude-* model ID (got {model!r})")
+    if effort is not None and not (isinstance(effort, str) and effort in EFFORTS):
+        faults.append(f"effort must be one of {', '.join(EFFORTS)} (got {effort!r})")
+    if jobs is not _LEFT_OUT and not (type(jobs) is int and 1 <= jobs <= MAX_JOBS):
+        faults.append(f"jobs must be a whole number from 1 to {MAX_JOBS} (got {jobs!r})")
+    if budget_usd is not _LEFT_OUT and not (type(budget_usd) in (int, float, Decimal) and math.isfinite(budget_usd)
+                                            and budget_usd > 0):
+        faults.append(f"budget_usd must be an amount above zero (got {budget_usd!r})")
+    if faults:
+        raise ValueError((f"{where}: " if where else "") + "; ".join(faults))
+
+
+def bare_id(model: str) -> str:
+    """A full model ID without its provider prefix, version, date or alias ending, so that
+    us.anthropic.claude-haiku-5-5-20260101-v1:0, claude-haiku-5-5@20260101 and claude-haiku-5-5 are one model."""
+    name = re.split(r"[@:\[]", model.lower()[max(model.lower().find("claude"), 0):])[0]
+    return re.sub(r"-(?:latest|0)$", "", re.sub(r"-\d{8}$", "", re.sub(r"-v\d+$", "", name)))
+
+
+def unasked_model(model: str, answered: list[str]) -> str | None:
+    """The first model in answered that is not the one asked for, or None. A family name takes any model of that
+    family, and the ID the user's own ANTHROPIC_DEFAULT_<FAMILY>_MODEL setting gives it. The CLI's own messages
+    (<synthetic>) are not a model. Pass the models of the replies, not modelUsage, which can hold a helper's model."""
+    real = [m for m in answered if m != "<synthetic>"]
+    if model not in MODELS:
+        return next((m for m in real if bare_id(m) != bare_id(model)), None)
+    chosen = os.environ.get(f"ANTHROPIC_DEFAULT_{model.upper()}_MODEL")
+    return next((m for m in real if model not in m.lower() and not (chosen and bare_id(m) == bare_id(chosen))), None)
+
+
+# Bytes in one input token. See estimate_tokens for where each figure comes from.
+BYTES_PER_TOKEN = {"code": 2.5, "mixed": 2.3, "dense": 1.6}
+
+
+def estimate_tokens(size: int, kind: str = "code") -> int:
+    """Input tokens in a prompt of size bytes, rounded up. The one estimate for packers and launchers.
+
+    Set to be a little high: 19 of 20 measured prompts held no more tokens than this says. Measured on 31 December 2026
+    from 2,289 one-turn receipts of Haiku, Sonnet and Opus as prompt_bytes / (input_tokens - load-check tokens).
+    The three models counted alike.
+      code   numbered source code: 1,969 rows over 132 packets, median 2.68, 5th percentile 2.54, lowest 2.47
+      mixed  code with notes and JSON around it: 320 packets, median 2.57, 5th percentile 2.36, lowest 2.20
+      dense  tables, logs and lists: not in that sample. Earlier runs gave 1.6 to 1.8, and this is the low end"""
+    if kind not in BYTES_PER_TOKEN:
+        raise ValueError(f"kind must be one of {', '.join(BYTES_PER_TOKEN)} (got {kind!r})")
+    return math.ceil(size / BYTES_PER_TOKEN[kind])
 
 
 def load_tokens(outer: dict) -> int:
@@ -128,9 +200,8 @@ def error_text(stdout: str) -> str:
     return "\n".join(parts)
 
 
-
 def model_swaps(stdout: str) -> list[dict]:
-    """Every time Claude Code swapped the model in a stream-json run: [{"from", "to", "why"}], in order.
+    """Each different model swap Claude Code made in a stream-json run: [{"from", "to", "why"}], in order.
 
     After a safeguards stop the CLI retries on another model and can keep it for the rest of the session. It says so
     in one system event, subtype model_refusal_fallback, and nowhere a launcher used to look: the result still reads
@@ -154,6 +225,20 @@ def model_swaps(stdout: str) -> list[dict]:
     return found
 
 
+def answer_swaps(model: str, replied: list[str], stdout: str) -> list[dict]:
+    """The model swaps in the run of an agent that has no helpers, so every reply should come from the one model
+    asked for: the CLI's own swap events, else a second model among the replies, else a reply from another model
+    altogether. Empty when the model asked for did all the answering."""
+    swaps = model_swaps(stdout)
+    answered = list(dict.fromkeys(m for m in replied if m != "<synthetic>"))
+    if not swaps and len(answered) > 1:
+        swaps = [{"from": answered[0], "to": answered[-1], "why": "not recorded"}]
+    other = unasked_model(model, answered)
+    if not swaps and other:
+        swaps = [{"from": model, "to": other, "why": "not recorded"}]
+    return swaps
+
+
 def swap_error(swaps: list[dict]) -> str:
     """One line for a row's error: which model was swapped for which, and why."""
     said = "; ".join(f"{s['from']} was swapped for {s['to']} ({s['why']})" for s in swaps)
@@ -162,8 +247,96 @@ def swap_error(swaps: list[dict]) -> str:
 
 
 def limit_hit(stderr: str | None, stdout: str | None) -> bool:
-    """A usage limit, read only from stderr and the CLI's error channels in stdout."""
-    return bool(LIMIT_PATTERN.search(stderr or "") or LIMIT_PATTERN.search(error_text(stdout or "")))
+    """A usage limit, read only from stderr and the CLI's error channels in stdout. limit_facts says more."""
+    return limit_facts(stderr, stdout)["limit_hit"]
+
+
+def limit_facts(stderr: str | None, stdout: str | None, text: str | None = None, now: datetime | None = None) -> dict:
+    """What a result row says about a limit: {"limit_hit": False}, or with a limit also
+      limit_kind       "usage" (the plan or quota is used up), "rate" (too many requests) or "overloaded"
+      limit_resets_at  when it ends, as UTC ISO time, or None when the message gives no moment that can be worked out
+      limit_resets     the message's own words for that, or None
+    Wait out "rate" and "overloaded" for a moment; stop for "usage". text is an error message to search as well, such
+    as a failed result's: never pass a good answer. now is for tests."""
+    said = "\n".join((stderr or "", error_text(stdout or ""), text or ""))
+    hits = [m.group().lower() for m in LIMIT_PATTERN.finditer(said)]
+    if not hits:
+        return {"limit_hit": False}
+    kinds = {"overloaded" if hit == "overloaded" else
+             "rate" if re.search(r"rate.?limit|requests|429$", hit) and not hit.endswith("quota") else "usage" for hit in hits}
+    words, at = _reset_time(said, now or datetime.now(timezone.utc))
+    if at is None:
+        at = _stream_reset(stdout or "")
+    return {"limit_hit": True, "limit_kind": next(k for k in ("usage", "rate", "overloaded") if k in kinds),
+            "limit_resets_at": at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if at else None,
+            "limit_resets": words}
+
+
+_UNIT_SECONDS = {"m": 60, "h": 3600, "d": 86400, "s": 1}
+_DURATION = r"\d+(?:\.\d+)?\s*(?:ms|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b"
+_RESET_STAMP = re.compile(r"(?:\||\bresets?_?at\W{1,4})(\d{13}|\d{10}|\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))(?!\d)", re.I)
+_RESET_IN = re.compile(rf"(?:retry.after|try again in|resets? in)\W{{1,4}}((?:{_DURATION}(?:,? and |[, ])?)+|\d+(?![\d.]))", re.I)
+_RESET_CLOCK = re.compile(r"\bresets?(?: at| on)? ((?:([a-z]{3})[a-z]* (\d{1,2}),?(?: at)? )?(\d{1,2})(?::(\d\d))? ?([ap])m(?: \(([\w/+-]+)\))?)", re.I)
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def _moment(value) -> datetime | None:
+    """A time given as Unix seconds, Unix milliseconds or an ISO time; None when it is none of them."""
+    try:
+        if re.fullmatch(r"\d+", str(value)):
+            number = int(value)
+            return datetime.fromtimestamp(number / 1000 if number > 10**11 else number, timezone.utc)
+        at = datetime.fromisoformat(re.sub(r"\.\d+", "", str(value)).upper().replace("Z", "+00:00"))   # 3.10 reads no Z
+        return at if at.tzinfo else None
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _reset_time(said: str, now: datetime) -> tuple[str | None, datetime | None]:
+    """(the words that say when a limit ends, that moment). A clock time counts only with its zone in brackets."""
+    found = _RESET_STAMP.search(said)
+    if found and _moment(found[1]):
+        return found[1], _moment(found[1])
+    found = _RESET_IN.search(said)
+    if found:
+        parts = re.findall(r"(\d+(?:\.\d+)?)\s*(ms|[a-z])", found[1], re.I) or [(found[1], "s")]
+        seconds = sum(float(n) * (0.001 if u.lower() == "ms" else _UNIT_SECONDS[u.lower()]) for n, u in parts)
+        try:
+            return found[0].strip(" ,"), now + timedelta(seconds=math.ceil(seconds))
+        except OverflowError:
+            return found[0].strip(" ,"), None
+    found = _RESET_CLOCK.search(said)
+    if not found:
+        return None, None
+    words, month, day, hour, minute, half, zone = found.groups()
+    try:
+        from zoneinfo import ZoneInfo   # Windows may hold no time zone data: then only the words are given
+        here = now.astimezone(timezone.utc if (zone or "").upper() == "UTC" else ZoneInfo(zone or ""))
+        at = here.replace(hour=int(hour) % 12 + 12 * (half.lower() == "p"), minute=int(minute or 0), second=0, microsecond=0)
+        if month:
+            at = at.replace(month=_MONTHS.index(month.lower()) + 1, day=int(day))
+            if at < here - timedelta(days=180):   # said in December about January
+                at = at.replace(year=at.year + 1)
+        elif at <= here:
+            at += timedelta(days=1)
+        return words, at
+    except (ValueError, OSError, ImportError, KeyError):   # KeyError: the zone is not known here
+        return words, None
+
+
+def _stream_reset(stdout: str) -> datetime | None:
+    """The reset time in the stream's last rate_limit_event that refused a call. Used only once a limit is known."""
+    at = None
+    for line in stdout.split("\n"):
+        if "rate_limit_event" not in line:
+            continue
+        try:
+            info = json.loads(line)["rate_limit_info"]
+            if info.get("status") == "rejected":
+                at = _moment(info.get("resetsAt")) or at
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+    return at
 
 
 JSON_FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*)\n```", re.DOTALL | re.IGNORECASE)
@@ -393,6 +566,26 @@ LEFTOVER_GRACE = 0.5   # after the worker itself ended, the wait for its pipes t
 STOPPING = threading.Event()   # set by kill_all_trees: a worker that starts after it is stopped at once
 
 
+def _taskkill(pid: int) -> None:
+    """Without a job object: stop a Windows process and what hangs under it, and say so when that did not work."""
+    try:
+        done = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired) as exc:   # the worker itself is still stopped by the caller
+        warn_once(f"taskkill failed ({exc}); processes a worker started may still be running")
+        return
+    if done.returncode not in (0, 128):   # 128: it had already ended
+        warn_once(f"taskkill failed (exit {done.returncode}); processes a worker started may still be running")
+
+
+def _stop_leftovers(proc) -> None:
+    """Without a job object taskkill cannot walk from a worker that ended, so start at the children it left."""
+    for pid, handle in _windows_leftovers(proc):
+        try:
+            _taskkill(pid)
+        finally:
+            ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+
 class WorkerTree:
     """One worker process and every process it starts, so the whole tree can be stopped at once.
 
@@ -430,12 +623,10 @@ class WorkerTree:
                 self._killpg()
             elif self.job:
                 _kernel32.TerminateJobObject(self.job, 1)
-            elif self.proc.poll() is None:
-                # The worker still runs, so its pid is its own; taskkill walks its children from it.
-                try:
-                    subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True, timeout=15)
-                except (OSError, subprocess.TimeoutExpired) as exc:   # the worker itself is still stopped below
-                    warn_once(f"taskkill failed ({exc}); processes a worker started may still be running")
+            elif self.proc.poll() is None:   # the worker still runs, so its pid is its own
+                _taskkill(self.proc.pid)
+            else:   # what it left can hold its pipes open, and its finished answer would be lost to the timeout
+                _stop_leftovers(self.proc)
             try:
                 self.proc.kill()
             except OSError:
@@ -449,14 +640,8 @@ class WorkerTree:
             elif self.job:
                 _kernel32.CloseHandle(self.job)   # kill on close: whatever the worker left behind stops here
                 self.job = None
-            else:   # no job: taskkill cannot walk from a worker that ended, so start at the children it left
-                for pid, handle in _windows_leftovers(getattr(self, "proc", None)):
-                    try:
-                        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=15)
-                    except (OSError, subprocess.TimeoutExpired) as exc:
-                        warn_once(f"taskkill failed ({exc}); processes a worker started may still be running")
-                    finally:
-                        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(handle))
+            else:
+                _stop_leftovers(getattr(self, "proc", None))
         with _LIVE_LOCK:   # only now: a signal that breaks in above still finds the tree in kill_all_trees
             LIVE_TREES.discard(self)
 
@@ -482,14 +667,45 @@ def _exit_on_signal(signum, frame):
     raise _SignalExit(128 + signum)
 
 
+def _in_helper(work: Callable[[], None]) -> BaseException | None:
+    """Run work once in a helper thread while this one only waits, and return what a signal raised here meanwhile.
+    A signal raises only in the main thread, so it cannot break out of work, which must catch its own exceptions.
+
+    Bare locks on purpose, never threading.Event or Thread.start. Those are Python code around a lock: a signal that
+    lands just after such a lock was taken leaves it taken, the helper then waits for it for ever, and so does this
+    thread. That hung a launcher that got a second Ctrl+C. A bare lock is either taken or not when a signal raises."""
+    once, ended = _thread.allocate_lock(), _thread.allocate_lock()
+    finished: list[bool] = []
+    late: BaseException | None = None
+    ended.acquire()
+
+    def run() -> None:
+        if not once.acquire(blocking=False):   # an earlier attempt already does the work
+            return
+        try:
+            work()
+        finally:
+            finished.append(True)
+            ended.release()
+
+    while not finished:   # an interrupted start may not have started anything
+        try:
+            try:
+                _thread.start_new_thread(run, ())
+            except RuntimeError:   # no new thread can start, for example while Python shuts down
+                run()
+            ended.acquire()
+        except BaseException as exc:
+            late = exc
+    return late
+
+
 def kill_all_trees() -> None:
     """Stop every live worker tree (the launcher was interrupted or is exiting).
 
     A helper thread does it: a repeated signal or Ctrl+C raises only in the main thread, so it cannot leave trees
     running. What it raised is raised again once the trees are stopped."""
-    done = threading.Event()
-    failed: list[Exception] = []
-    late: BaseException | None = None
+    failed: list[BaseException] = []
 
     def stop() -> None:
         try:
@@ -499,21 +715,12 @@ def kill_all_trees() -> None:
             for tree in trees:
                 try:
                     tree.kill()
-                except Exception as exc:   # the other trees must still be stopped
+                except BaseException as exc:   # the other trees must still be stopped
                     failed.append(exc)
-        except Exception as exc:   # raised again below, by the caller's own thread
+        except BaseException as exc:   # raised again below, by the caller's own thread
             failed.append(exc)
-        finally:
-            done.set()
 
-    while not done.is_set():   # an interrupted start may not have started anything; stopping a tree twice is harmless
-        try:
-            threading.Thread(target=stop).start()
-            done.wait()
-        except RuntimeError:   # no new thread can start, for example while Python shuts down
-            stop()
-        except BaseException as exc:
-            late = exc
+    late = _in_helper(stop)
     if late is not None:
         raise late
     if failed:
@@ -525,29 +732,14 @@ def _start_tree(args: list[str], cwd: Path | None, env: dict) -> WorkerTree:
     main thread, so it cannot break out of Popen and leave a started worker that LIVE_TREES does not hold.
     What it raised is raised again once the worker is registered and stopped."""
     made: dict = {}
-    ready = threading.Event()
-    once = threading.Lock()
-    late: BaseException | None = None
 
     def start() -> None:
-        if not once.acquire(blocking=False):   # an earlier attempt already starts the worker
-            return
         try:
             made["tree"] = WorkerTree(args, cwd, env)
         except BaseException as exc:   # raised again below, by the caller's own thread
             made["failed"] = exc
-        finally:
-            ready.set()
 
-    while not ready.is_set():   # an interrupted start may not have started anything; the worker starts only once
-        try:
-            try:
-                threading.Thread(target=start).start()
-            except RuntimeError:   # no new thread can start, for example while Python shuts down
-                start()
-            ready.wait()
-        except BaseException as exc:
-            late = exc
+    late = _in_helper(start)
     tree = made.get("tree")
     if late is not None:
         if tree is not None:
@@ -660,25 +852,58 @@ def probe(cmd: list[str], *, env: dict, timeout: float, cwd: Path | None = None,
     return {"input_tokens": tokens, "cost_usd": outer.get("total_cost_usd")}
 
 
+LOCK_AT = 1 << 30   # the byte Windows locks: far past the text, which another process must still be able to read
+
+
 @contextlib.contextmanager
 def only_run(out):
-    """Hold an output folder for one run: True, or False when another run has it. The system drops the lock when the
-    process dies, so a crash never blocks the next run. run.lock itself stays and means nothing on its own."""
+    """Hold an output folder for one run: True, or False when another run has it (lock_holder says which). The system
+    drops the lock when the process dies, so a crash never blocks the next run. run.lock itself stays and means
+    nothing on its own. Raises OSError when run.lock is a link, which would create a file somewhere else."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    with open(out / "run.lock", "a", encoding="utf-8") as f:
+    path = out / "run.lock"
+    if path.is_symlink():
+        raise OSError(errno.ELOOP, "run.lock is a link, not a file of this folder; remove it", str(path))
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0), 0o666)
+    try:
         try:
             if os.name == "nt":
                 import msvcrt
-                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                os.lseek(fd, LOCK_AT, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
             else:
                 import fcntl
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except (BlockingIOError, PermissionError):
             yield False
             return
         try:
+            _note_holder(fd, {"pid": os.getpid(), "command": Path(sys.argv[0] or "python").name,
+                              "since": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())})
             yield True
         finally:
+            _note_holder(fd, None)
             if os.name == "nt":
-                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+                os.lseek(fd, LOCK_AT, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    finally:
+        os.close(fd)
+
+
+def _note_holder(fd: int, holder: dict | None) -> None:
+    with contextlib.suppress(OSError):   # only a help for the next caller: a full disk must not stop the run
+        os.ftruncate(fd, 0)
+        if holder:
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.write(fd, json.dumps(holder).encode("utf-8"))
+
+
+def lock_holder(out) -> str:
+    """Who holds an output folder that only_run said False for, to put in a message: "run_oneshot.py, process 1234,
+    since 2026-12-31 11:09:23 UTC", or "another run" when the holder left no name."""
+    try:
+        held = json.loads((Path(out) / "run.lock").read_text(encoding="utf-8"))
+        return f"{held['command']}, process {held['pid']}, since {held['since']}"
+    except (OSError, ValueError, KeyError, TypeError):
+        return "another run"
