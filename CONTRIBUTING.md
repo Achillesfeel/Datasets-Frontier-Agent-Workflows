@@ -25,7 +25,7 @@ cd ../bare-agents
 python -B -m pytest -q -rs -p no:cacheprovider tests
 ```
 
-The imported workflow files live under each plugin. GitHub looks for workflows at the repository root. Use the local commands above for this combined checkout. A local pass does not establish a hosted CI result.
+The imported workflow files live under each plugin, where GitHub does not run them. The root workflow, `.github/workflows/check.yml`, runs the offline checks and both plugin suites on a pull request and on `main`. A local pass does not establish a hosted CI result.
 
 ## Verify the Claude Code package
 

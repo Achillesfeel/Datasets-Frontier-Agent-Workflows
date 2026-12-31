@@ -1,0 +1,32 @@
+# GitHub runs only the workflows at the repository root, so the two under plugins/*/.github never run here.
+name: check
+on:
+  pull_request: { branches: [main] }
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, the pin both plugin workflows use
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -I -B benchmarks/check.py
+      - run: python -I -B benchmarks/chart.py
+      - run: python -I -B plugins/bare-agents/benchmarks/score.py
+      - run: python -I -B plugins/bare-agents/benchmarks/verify.py
+      - run: python -I -B demo.py ../frontier-demo
+  tests:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest], plugin: [prefetch, bare-agents] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -m pip install --quiet pytest==9.0.3 numpy
+      - run: python -B -m pytest -q -rs -p no:cacheprovider tests
+        working-directory: plugins/${{ matrix.plugin }}
