@@ -524,6 +524,7 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md"
@@ -533,7 +534,8 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/prepare.py",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice",
-        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging"
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/stand_in.py"
       ],
       "benchmarks": "plugins/bare-agents/benchmarks/README.md",
       "tools": [

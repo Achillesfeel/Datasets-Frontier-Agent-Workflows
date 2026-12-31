@@ -52,6 +52,8 @@ Those resources have different costs. On the [100 MB sample](evidence.md), build
 
 ## What is still experimental
 
+**What has been rehearsed.** A held lane with the four-tier chain repeated over it, the conductor reading only each cycle's `final/` folder, is now written up as [the complete loop](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md). On 31 December 2026 ten cycles of 54 stand-in agents gave 540 answers on one Windows laptop, with all 300 reader picks confirmed through a live lane and about one second of harness time a cycle. No model ran in that rehearsal. The same loop with live models at that size has not been conducted.
+
 The following return path is a design for repeated allocations. The shipped four-tier chain runs a bounded job. The surrounding autonomous loop, automatic switching and independent review at each return are proposals.
 
 ```text
