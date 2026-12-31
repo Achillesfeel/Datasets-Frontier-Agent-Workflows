@@ -100,17 +100,27 @@ If you already have a text packet, the one-shot launcher can plan a single reade
 python -I -B plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py --prompt-file plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice/request.txt --packet plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice/src/brief.md --out-dir ../oneshot-answers --model sonnet --budget-usd 0.70 --cap-usd 0.75 --plan
 ```
 
+Add `--max-input-tokens 10000` to that command to cap what one reader may be sent: the plan then lists any packet over the cap and exits 10. Add `--resume` to a stopped batch, with the same `--out-dir`, to run only the packets that have no good answer yet. A `NAME.task` file beside a packet gives that packet its own question, and `--system-file` replaces the one-line system prompt. [Every flag](skills/datasets-frontier-bare-agents/references/commands.md#limit-what-an-agent-starts-with)
+
 The plan warns that `brief.md` looks like a brief. Here it is the packet on purpose. `--out-dir` names a folder beside the checkout, because a launch without it writes `answers` beside the packet, inside this repository.
 
 ## Use only what you need
 
 - [One-shot readers](skills/datasets-frontier-bare-agents/references/commands.md#run-one-shot-agents) get one packet and no tools.
-- [Skilled workers](skills/datasets-frontier-bare-agents/references/skilled-agents.md) can use named tools in their own job copies.
-- [Wide waves](skills/datasets-frontier-bare-agents/references/wide-waves.md) cap parallel work and let you pause new starts.
-- [Chains](skills/datasets-frontier-bare-agents/references/chains.md) pass checked findings between models.
+- [Skilled workers](skills/datasets-frontier-bare-agents/references/skilled-agents.md) can use named tools in their own job copies. `--only-skills` keeps the skills you name and `--max-overhead-tokens` sets the start-up load limit for one run.
+- [Wide waves](skills/datasets-frontier-bare-agents/references/wide-waves.md) cap parallel work and let you pause new starts. `--stagger` spaces the starts from the first one.
+- [Chains](skills/datasets-frontier-bare-agents/references/chains.md) pass checked findings between models. `apply --skip` and `apply --only` choose which decided edits go in.
+- [Reader workers](skills/datasets-frontier-bare-agents/references/reader-workers.md) are the original launcher: one task and one packet for each reader, JSON slice packets or text, with every result as one JSON line. They have no free plan and no total cap.
+- [Slice packets](skills/datasets-frontier-bare-agents/references/slice-packet.md) hold one function and its callers or callees, cut from a call graph through `uv`, or the exact line ranges you name. The scripts start no agent.
+- [The Playbook](skills/datasets-frontier-bare-agents/references/playbook.md) keeps one dated line for each run that proved useful and quotes a cost for the next one. The file is yours and lives outside the plugin. A [seed](skills/datasets-frontier-bare-agents/references/playbook-seed.md) holds the first recorded runs, as reported.
+- [One system](skills/datasets-frontier-bare-agents/references/one-system.md): `frontier.py` reaches every script of both plugins from one command and can carry one job through one folder.
 - [Synthesis checks](skills/datasets-frontier-bare-agents/references/synthesis.md) compare claims with evidence rows.
 
-Before running a job, confirm approval covers the account, data, tools and spend. Use trusted checkers and fresh, isolated worker folders. Tools can reach beyond a working copy. With `--skill`, the launcher replaces same-name skill copies and can change local project settings. [Allow for discovery](skills/datasets-frontier-bare-agents/references/skilled-agents.md#get-approval) in addition to the printed estimate. Review a patch before applying it within the agreed scope.
+Before running a job, confirm approval covers the account, data, tools and spend. Use trusted checkers and fresh, isolated worker folders. Tools can reach beyond a working copy. With `--skill`, the launcher replaces same-name skill copies and can change local project settings. `--only-skills` copies nothing and changes the same settings. [Allow for discovery](skills/datasets-frontier-bare-agents/references/skilled-agents.md#get-approval) in addition to the printed estimate. Review a patch before applying it within the agreed scope.
+
+## Codex
+
+The plugin carries a Codex manifest and skill card. Nobody has loaded it in Codex, and the workers are still Claude Code. [What is untested](docs/CODEX.md)
 
 ## Run the tests
 
@@ -124,4 +134,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, worker limits, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**2.8.13** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**2.9.0** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

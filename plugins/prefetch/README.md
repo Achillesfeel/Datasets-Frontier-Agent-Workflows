@@ -7,9 +7,9 @@
 
 **Collect the code and tests behind a question in one file.**
 
-Start from a file, a function or a description of the problem. Prefetch includes the original paths and line numbers so you can check the result. Repeated searches can share a local index. The Python scripts make no paid model calls. A packet can still contain private text, so read it before sending it to a worker.
+Start from a file, a function or a description of the problem. Prefetch includes the original paths and line numbers so you can check the result. Repeated searches can share a local index. The Python scripts make no paid model calls. One script, `stage.py`, runs the commands you list for it. The others only read. A packet can still contain private text, so read it before sending it to a worker.
 
-[Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents)
+[Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Cut a whole tree](#cut-a-whole-tree-into-parts) · [Stage commands](#stage-the-output-of-commands) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents)
 
 [Development history](docs/HISTORY.md) · [Claude project notes](.claude/CLAUDE.md) · [How the two plugins fit together](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md)
 
@@ -50,6 +50,8 @@ python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brie
 
 Open `../../../demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
 
+A brief can also name an exact range, such as `skills/datasets-frontier-prefetch/scripts/prefetch.py:1-40`. The packet shows those lines as asked. Add `--depth 2` to a `--for` command to see who uses the users and what the called code calls. Each hop is matched by name, so treat it as where to look.
+
 The move into `plugins/prefetch` changed the file paths. To see earlier changes to `packet.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/packet.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
 
 On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files those changes went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job)
@@ -66,6 +68,28 @@ Expect one row with `"ok": true` and `"method": "keywords"`. The question in `be
 
 Keywords need no model. On twelve test questions, the small packet held the right line for 9 and the wide one for 11. [Method and results](benchmarks/README.md)
 
+### Cut a whole tree into parts
+
+When every line must reach some reader, cut the files by line count. The output folder must be new or empty, and outside the folder you cut.
+
+```sh
+python -I -B skills/datasets-frontier-prefetch/scripts/chunk_packets.py --root skills/datasets-frontier-prefetch/scripts --chunk-lines 300 --include "*.py" --out-dir ../../../demo-chunks
+```
+
+Expect one row per packet and a last row with `"summary": true` that counts the files, packets, lines and bytes. `--slice FILE:START-END --out FILE` packs one exact range instead. [Chunk packets](skills/datasets-frontier-prefetch/references/chunk-packets.md)
+
+### Stage the output of commands
+
+A reader with no tools cannot run `git log`. `stage.py run` runs a list of read-only commands once and writes what they printed as one packet. It refuses a list that plainly deletes, pushes or installs, but it is not a sandbox, so list only commands that read. `--plan` shows what would run and runs nothing.
+
+```sh
+echo '[{"name": "recent commits", "argv": ["git", "log", "-5", "--oneline"]}]' > ../../../demo-commands.json
+python -I -B skills/datasets-frontier-prefetch/scripts/stage.py run --commands ../../../demo-commands.json --cwd . --plan
+python -I -B skills/datasets-frontier-prefetch/scripts/stage.py run --commands ../../../demo-commands.json --cwd . --out ../../../demo-staged.md
+```
+
+Read `../../../demo-staged.md` before you share it: command output can hold private text. [Staged commands](skills/datasets-frontier-prefetch/references/staged-commands.md)
+
 ## Choose the shortest route
 
 | When you need | Use |
@@ -74,11 +98,15 @@ Keywords need no model. On twelve test questions, the small packet held the righ
 | A head start on a fix: code, callers, tests, docs, history | [One command before you start](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job) |
 | A file mentioned in a brief | [Code packet](skills/datasets-frontier-prefetch/references/packets.md) |
 | A complete set of files for a patch | [Whole files and a hash manifest](skills/datasets-frontier-prefetch/references/job-packets.md) |
+| Every line of a tree, or one exact line range | [Chunk packets](skills/datasets-frontier-prefetch/references/chunk-packets.md) |
+| The output of read-only commands for a reader with no tools | [Staged commands](skills/datasets-frontier-prefetch/references/staged-commands.md) |
 | Relevant code without knowing file names | [Meaning packets](skills/datasets-frontier-prefetch/references/meaning-packets.md) |
 | Many searches of one project | [An index kept in RAM](#keep-a-project-in-ram) |
+| One question of a saved index, with no holder running | [`index.py query`](skills/datasets-frontier-prefetch/references/live-directory.md#search-a-saved-index-once) |
 | A large tree and its likely copies | [Count and inspect the gaps](skills/datasets-frontier-prefetch/references/live-directory.md#count-first) |
 | Several independent GitHub reads | [Batch read-only requests](skills/datasets-frontier-prefetch/references/github-reads.md) |
 | Commit subjects already on disk | [Local Git](skills/datasets-frontier-prefetch/references/local-git.md) |
+| Several known local steps in few tool calls | [Batch local work](skills/datasets-frontier-prefetch/references/batch-local-work.md) |
 | Short questions answered by several agents | [Grouped questions](skills/datasets-frontier-prefetch/references/meaning-packets.md#grouped-questions) for [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) |
 
 Prefetch never launches an agent. Read each packet before you share it: exclusions check file names, so they can miss sensitive text inside an ordinary file.
@@ -105,6 +133,7 @@ python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close ../../../de
 
 - `confirm` checks a quote against the file on disk now. Search alone can miss an edit that keeps a file's size and time.
 - `changed` lists the files that changed since the lane opened.
+- After `close`, `index.py query ../../../demo-lane/index "plain words" --top 8 --model MODEL` still searches the saved index once. It prints ranked `path:first-last` pointers, not code.
 - `close` frees the RAM. Close your own lane when its last reader has finished, unless you were asked to keep it warm. Ending a single search leaves the holder running. The index on disk stays for reuse and holds source text, so keep it private.
 
 [Refresh, compare, close and limits](skills/datasets-frontier-prefetch/references/live-directory.md)
@@ -114,6 +143,10 @@ python -I -B skills/datasets-frontier-prefetch/scripts/lane.py close ../../../de
 For one known line, open the file. If a report gives you a symptom and no filename, search by question. On a set of 54 bug reports with 24,000-byte packets, preferring implementation files (`--code-first`) raised keyword hits from 37 to 48. Adding a small local model brought that to 49. A hit means the faulty line appeared in the packet. These are reported results: some of the source trees are private, so they cannot be rerun from here. [The full comparison](skills/datasets-frontier-prefetch/references/meaning-packets.md#what-ranking-found)
 
 For repeated queries, compare the cost of opening a saved index with the cost of building it. On a smaller 12-question fixture, reusing an open index took 1.215 s per batch after a 5.525 s open. Keywords alone took 0.151 s. Each batch time is the median of three. [The recorded runs](benchmarks/observations.json) and [the benchmark limits](benchmarks/README.md)
+
+## Codex
+
+The plugin carries a Codex manifest and skill card. Nobody has loaded it in Codex. [What is untested](docs/CODEX.md)
 
 ## Run the tests
 
@@ -126,4 +159,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the replay benchmark and the guides. They need nothing from the rest of the repository. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows#readme) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks)
+**1.16.0** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows#readme) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks)

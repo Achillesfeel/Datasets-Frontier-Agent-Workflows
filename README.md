@@ -6,7 +6,7 @@ I use these two Claude Code plugins to give several workers the same code to rev
 
 [Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
 
-| [Prefetch](plugins/prefetch/README.md) · 1.15.4 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.13 |
+| [Prefetch](plugins/prefetch/README.md) · 1.16.0 | [Bare Agents](plugins/bare-agents/README.md) · 2.9.0 |
 |---|---|
 | Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
 | [History](plugins/prefetch/docs/HISTORY.md) · [Provenance](docs/provenance/prefetch.json) | [History](plugins/bare-agents/docs/HISTORY.md) · [Provenance](docs/provenance/bare-agents.json) |
@@ -14,7 +14,7 @@ I use these two Claude Code plugins to give several workers the same code to rev
 
 This one repository is the home of both plugins. Each has its own folder, version, changelog and tests, and can be developed and tested without the other. They meet through files, set out in [the handover contract](docs/architecture.md#the-handover-contract). [Where the earlier repositories went](docs/architecture.md#where-the-earlier-repositories-went) covers the time before that.
 
-Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges.
+Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges. [`frontier.py`](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md) reaches every script of both plugins from one command. Each plugin also carries [Codex files](plugins/bare-agents/docs/CODEX.md) that nobody has loaded in Codex.
 
 ## Try it without a model
 
@@ -81,7 +81,7 @@ I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-ev
 
 | Guides | Project files |
 |---|---|
-| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 18 tools. |
+| [How the plugins work together](docs/architecture.md) | [catalog.json](catalog.json) lists the inputs, side effects and tests for 26 tools. |
 | [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 139 tables across 35 study groups. Several tables describe the same runs. |
 | [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
 

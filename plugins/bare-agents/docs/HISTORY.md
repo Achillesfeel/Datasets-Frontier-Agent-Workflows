@@ -120,6 +120,25 @@ Standalone 2.8.13 was prepared at `2e4a154` as pull request #28 of the earlier s
 
 This history, the contributor notes and the standalone changelog accounts then came into the combined repository. It is now the one home of both plugins, and the earlier repositories are being absorbed into the owner's private archive. The [changelog](../CHANGELOG.md) keeps both accounts where the two repositories gave the same version number different notes. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) says what passes between the plugins. The [provenance page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance.md) traces the older material. The [evidence page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md#reported-in-the-earlier-histories) says which counts come only from this history and which of its measurements are already in the dataset. The move changed documents only.
 
+## 2.9.0 · What the rewrites of 4 December dropped
+
+A search of the earlier history found launcher options that were removed without a recorded reason. The [2.9.0 release](../CHANGELOG.md#290) puts them back, with some of the scripts and pages that went at the same time, and adds new ones.
+
+| Lost | When | Now |
+|---|---|---|
+| `--resume`, per-packet `NAME.task` files and an input cap on readers | 4 December 2026, when the reader launcher was folded into `run_oneshot.py --contract`. The notes of that day do not mention them. | `run_oneshot.py --resume`, task files and `--max-input-tokens` |
+| The reader launcher itself, `run_worker.py` | 4 December 2026, in the same step | Back beside `run_oneshot.py`, for JSON slice packets and results as JSON lines. It also takes text packets. |
+| The call-graph slicer and the range cutter | 4 December 2026, with the note that packets come from Prefetch | `build_slice_packet.py` and `chunk_packets.py` |
+| The Playbook, a section of the skill page kept by hand from 27 November | 4 December 2026, in the 1.3.0 rewrite | `playbook.py`, a guide and a seed with the 13 recorded runs, as reported |
+| The Codex card of the first skill | Early, with that skill's name | A manifest and a card for today's plugin. Nobody has loaded them in Codex. |
+| `--max-overhead-tokens` and `--system` on one-shots | 4 December 2026, cut by name with no reason given | Both back, with `--system-file` added |
+| `--max-overhead-tokens`, `--only-skills` and `--stagger` on doers | 4 December 2026, in the same cut. `stagger` stayed as a control-file key. | All three back on `run_tool_worker.py` |
+| Leaving a decided chain edit out by pruning the decision file | 22 December 2026, when 2.5.0 began to fingerprint every stage and refuse hand edits | `run_chain.py apply --skip` and `apply --only`. Hand edits are still refused. |
+
+The restored options are written for today's launchers, not copied from the old code. The slicer and the reader launcher are the old scripts, adapted. `playbook.py` is new code, because the old Playbook never had a script. `frontier.py` is new too: one command over the scripts of both plugins. A resumed batch matches on the receipt fields that 2.8.13 introduced. A run without the new flags behaves as before, except that a `.task` file is no longer sent as a packet.
+
+Three things were left out on purpose: the old default input limit and an inline `--task TEXT` in `run_oneshot.py`, and re-entering a chain at a later tier after a hand edit. The tests run offline. No paid run was made for this release.
+
 ## Checks recorded in the pull requests
 
 These checks are reported in the earlier pull request descriptions. Each description is kept word for word in the [provenance record](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance/bare-agents.json), under that pull request's `body`. The original runs and logs are outside this history, so none of these figures can be recounted here. The table holds the reports that no other page here carried. The numbers are pull requests of the earlier standalone repository.

@@ -2,6 +2,72 @@
 
 From 2.8.10 the plugin was released from two repositories, and the same version number can describe different changes. Where the notes differ, **Standalone repository.** marks the text from the earlier Datasets-Frontier-Bare-Agents repository and **Combined repository.** marks the text from this one, Datasets-Frontier-Agent-Workflows. Both are quoted as written. An entry without labels reads the same in both. Pull request numbers such as #23 belong to the earlier standalone repository.
 
+## 2.9.0
+
+This release restores capabilities lost in earlier rewrites, most of them on 4 December 2026, and adds new ones. A run of an existing launcher without the new flags behaves as before, except as noted under task files. No paid run was part of this release.
+
+**One-shot readers, `run_oneshot.py`.** [Guide](skills/datasets-frontier-bare-agents/references/commands.md#limit-what-an-agent-starts-with)
+
+- `--max-overhead-tokens N` is back. It was cut on 4 December 2026. It sets the load check limit, which stays 3,000 by default, and the plan shows it as `max_overhead_tokens`.
+- `--resume` is back. The reader launcher that had it was removed on 4 December 2026. With the same `--out-dir` it skips each packet whose latest row in `results.jsonl` is ok and still matches the packet, the prompt and the system prompt, and whose answer file is still there and still matches the row's `answer_sha256`. It runs the rest and says how many it skipped. The plan shows the split as `resume.skipped` and `resume.to_run`. The ceiling, `--cap-usd`, `--jobs` and `--confirm-count` count only what is left. A changed `--model` or `--effort` does not cause a rerun.
+- Per-packet task files are back. They went with the same launcher on 4 December 2026. `NAME.task` beside `NAME.md` is added to that packet's prompt under `PACKET TASK`. It is covered by `prompt_sha256`, named in the row as `packet_task` and listed in the plan as `packet_tasks`. **Behaviour to know:** a `.task` file is never sent as a packet, so a folder whose packets are themselves named `*.task` no longer works, and `--packet` refuses one with exit 2. `--no-packet-tasks` turns task files off and sends `.task` files as packets, as before. A launch prints one line for each packet that got a task, and the suffix can be in any case. Prefetch rebuilds `prompt_sha256` from the steps and the packet alone, so do not add task files to a job whose answers Prefetch checks.
+- `--system TEXT` is back, cut on 4 December 2026, and `--system-file FILE` is new. Either replaces the one-line system prompt. With `--contract` the contract's system text still follows. When the default line was replaced every row of the run records `system_sha256`, rows for packets that were not sent included. A system prompt over 30,000 bytes is refused with exit 2, by `--plan` too.
+- `--max-input-tokens N` is new to this launcher. The earlier reader launcher had an input cap until 4 December 2026. There is no default. The plan lists packets estimated over it, at prompt bytes divided by 2.4, in `over_input_cap` with a warning, and exits 10. A launch gives those packets a failed row without sending them, runs the rest and exits 10. A reply that reports more input than the cap is flagged `over_input_cap` with a warning and stays ok.
+
+**Doers, `run_tool_worker.py`.** [Guide](skills/datasets-frontier-bare-agents/references/skilled-agents.md)
+
+- `--max-overhead-tokens N` is back, cut on 4 December 2026. It sets the start-up load limit for one run. The defaults stay 12,000 tokens, or 15,000 with skills on.
+- `--only-skills a,b` is back, cut on 4 December 2026. With skills on it keeps the named skills already in each worker folder, or built in, and switches the others off in the folder's `.claude/settings.json`. It works with `--skill` and is refused when skills are off.
+- `--stagger SECONDS` is back as a launch flag, cut on 4 December 2026. The default is 0 and the most is 3,600. A `stagger` in a `--control` file still overrides it while the wave runs.
+- `--only-skills` can be repeated, and the names of every use are kept. A launch that stops before the probe puts each job's `.claude/settings.json` back as it was. The short forms `--max` for `--max-turns` and `--o` for `--out` still work beside the new flags.
+- A linked `.claude` folder, skills folder or settings file is now refused for `--only-skills` as it is for `--skill`. The error for a name no folder lists now starts `--skill or --only-skills names not found`.
+
+**Chains, `run_chain.py`.** [Guide](skills/datasets-frontier-bare-agents/references/chains.md)
+
+- New: `apply --skip ID [ID ...]` leaves out the decided edits you name, and `apply --only ID [ID ...]` puts in only the ones you name. The two do not go together, and neither goes with `dry` or `run`. Until 2.5.0 on 22 December 2026 you could prune the decision file by hand. That is still refused, so use these options instead of editing `final/<workflow>-edits.json`.
+- Each edit left out by choice is listed as `left out` with the reason in `final/APPLY.md` and in the printed summary, and does not make the exit code 1. A later `apply` without the option puts the rest in.
+- Where two decided edits share an id, `apply` stops with exit 2 and lists them. Name one by its place, `WORKFLOW:INDEX` from 0 (`A:0`).
+- `--skip` and `--only` never take an edit out of the target. One that an earlier `apply` put in is listed as `already in`. `--o` still means `--over-cap-ok`.
+- An id that no decided edit has stops `apply` with exit 2 before anything is written, and lists the decided ids.
+
+**The reader launcher, `run_worker.py`.** [Guide](skills/datasets-frontier-bare-agents/references/reader-workers.md)
+
+- `run_worker.py` is back. It was removed on 4 December 2026, when readers were folded into `run_oneshot.py --contract`. The flags and exit codes are the same: `--task`, `--packet` or `--packets-dir`, `--model`, `--effort`, `--jobs`, `--max-input-tokens`, `--max-overhead-tokens`, `--confirm-count`, `--timeout`, `--out`, `--resume`, `--pass-env` and `NAME.task` files.
+- It starts workers through the shared launcher core, so a timeout or an interrupt stops a worker's whole process tree. Each result carries the receipt fields one-shots write.
+- New: text packets. A `.json` file is a slice packet as before. Any other file, such as a Prefetch `.md` packet, is sent as text, and `--packets-dir` takes `*.json` and `*.md`.
+- `--max-budget-usd` is back as an optional cap per worker. It was dropped from this launcher on 27 November 2026. The plan line says so when workers have no cap, and the summary counts workers whose cost is unknown. There is no free plan and no total cap.
+- `--resume` runs a packet again when it was interrupted, or when its earlier result was for another task or model. One run at a time may write to a results file.
+- **Behaviour change from the old script:** a cut-off answer, the CLI's own message, a contract field of the wrong type and an answer from a model that was not asked for are not valid (exit 10). No worker starts when another model answers the load check. `--resume` without `--out` is a usage error, and a resume with nothing left exits 0 without a load check.
+
+**Slices, `build_slice_packet.py` and `chunk_packets.py`.** [Guide](skills/datasets-frontier-bare-agents/references/slice-packet.md)
+
+- `build_slice_packet.py` is back. It packs one function and the code its call graph reaches, with the modes `neighborhood`, `upstream`, `downstream`, `path` and `entrypoint`. It needs Trailmark 0.6, pinned in `scripts/slicer`. Without it the script exits 2 and prints the exact `uv run` command.
+- New in it: `--out FILE`, `md` as a spelling of `markdown`, and JSON for usage errors. A name that fits both a module and a function is refused as ambiguous. Python decorators stay with their function. A warning names callers the graph could not link. Lines are counted by line feed only, and Markdown shows a lone carriage return instead of passing it through.
+- `chunk_packets.py` is back. It packs named line ranges, a spec file of packets or a whole tree, as JSON or, new, as Markdown with `--format md`. It needs no graph and no dependency.
+- `chunk_packets.py` never opens files whose names look like secrets, lists what a whole-tree cut skipped, and refuses output inside the source tree. A flag the mode does not use is refused, and a tree with nothing to cut exits 3. Prefetch has a different script of the same name: the guide says when to use which.
+
+**The Playbook, `playbook.py`.** [Guide](skills/datasets-frontier-bare-agents/references/playbook.md)
+
+- New script for a section the skill page carried until 4 December 2026. `add` appends one dated line built from a run's receipts, with your note. `list` prints the lines. `estimate` quotes a cost range for a model and a number of agents from past lines, or says there are none. It calls no model.
+- An estimate says how many past agents are behind it, leaves out runs that cost nothing and names runs that mixed models. `add` refuses a run already recorded, a file that is not UTF-8, and a path inside the plugin or a Git checkout unless `--allow-inside` is given.
+- The [seed](skills/datasets-frontier-bare-agents/references/playbook-seed.md) holds the runs the skill page carried from 27 November to 3 December 2026, dated and marked as reported.
+
+**One front door, `frontier.py`.** [Guide](skills/datasets-frontier-bare-agents/references/one-system.md)
+
+- New: one command that reaches every script of both plugins. `list` shows the verbs by stage, `help VERB` shows a tool's own help and `doctor` says what is missing. A verb passes its arguments, output and exit code through.
+- `frontier.py job STAGE DIR` carries one piece of work in one folder: goal, packets, plan, launch, checks, wider packets and the Playbook line. Only the verbs marked PAID and `job launch --execute` can spend.
+
+**Codex files.**
+
+- `.codex-plugin/plugin.json` and the skill's `agents/openai.yaml` are back from the first skill, with today's name, version and description. A test holds them equal to the Claude manifest. Nobody has loaded the plugin in Codex: [docs/CODEX.md](docs/CODEX.md) says what is untested. The workers are still Claude Code.
+
+**Pages.**
+
+- The skill page has a section on limiting, resuming and steering a launch, with commands to copy. The command guide, the skilled agents guide, the chain guide, the full guide and the wide waves guide name the flags. The catalogue lists them.
+- The example job maker also pairs 2.9.0 with Prefetch 1.16.0.
+
+**Not restored.** In `run_oneshot.py`, the old default input limit and an inline `--task TEXT`, which `run_worker.py` has. In chains, re-entering at a later tier after a hand edit.
+
 ## 2.8.13
 
 What differs: the standalone account below is also in the combined repository's entry, word for word. The combined repository then added the bullets under its own label.

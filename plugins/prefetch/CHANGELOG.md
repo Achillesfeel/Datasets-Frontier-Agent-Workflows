@@ -2,6 +2,66 @@
 
 From 1.15.1 to 1.15.4, two repositories used the same version numbers. Where their accounts differ, both are kept: **Standalone repository.** is the text from the earlier `Datasets-Frontier-Prefetch`, and **Combined repository.** is the text from this one, `Datasets-Frontier-Agent-Workflows`. An entry with no label reads the same in both. Numbers such as #25 belong to the earlier standalone repository.
 
+## 1.16.0
+
+This release restores capabilities lost in earlier rewrites and adds new ones. The whole-tree chunker, exact line ranges, deeper call slices and `index.py query` were all cut on 4 December 2026. Run `--help` on a script for its full options.
+
+**Restored: exact ranges and deeper slices in `packet.py`** ([packets guide](skills/datasets-frontier-prefetch/references/packets.md))
+
+- A brief can name an exact range as `path:START-END`, both lines included. In a brief written earlier, that form used to get the window around the first line. A line followed by a date or a third number, such as `app.py:3-2024-01-05`, is still one line. The range is shown exactly, with or without `--for`. `--span` neither widens nor clips it, and it stays whole when other excerpts are narrowed for size.
+- A range that runs past the end stops at the last line. One that starts past the end, or is written backwards, is noted under **Not included** and the start of the file is shown.
+- With `--for`, a named range is not widened to its whole function. Who uses it and what it calls are still looked up, from the function around its first line and anything defined inside the range.
+- `--for slice` and `--for job` take `--depth N` (1 to 4, default 1; `depth` in a list file). Each further hop shows who uses the users and what the called code calls. The hops have their own sections, labelled with the distance, after every other section and inside the same size limits.
+- With `--depth` above 1 the row adds `depth`, `hops` (what is shown and what had no room at each distance) and `not_followed` (names past the limit of 12 a hop). The packet says each hop is matched by name and does not prove who calls what.
+- A run with no range and no `--depth` writes the same packet and row as before.
+
+**Restored: whole-tree chunking, in the new `chunk_packets.py`** ([chunk packets guide](skills/datasets-frontier-prefetch/references/chunk-packets.md))
+
+- `--chunk-lines N --include GLOB --out-dir DIR` cuts every matching text file under `--root` into Markdown packets of at most N numbered lines, so every line of a tree reaches some reader. Bare Agents had this until its 2.0 cut on 4 December 2026.
+- Each packet is named for its file and line range (`src_a.py_L301-600.md`). Each says `part i of n` and names the packets holding the previous and next parts. `--context FILE[:START-END]` repeats shared lines at the top of every packet.
+- `--slice FILE[:START-END] --out FILE` writes one packet of exactly the lines asked for, with `--context` below them. A path alone means the whole file.
+- Every packet is checked against `--max-bytes` (default 72,000) before anything is written. The script writes only outside `--root` and never opens secret-looking names. Tree mode skips links, named pipes, sockets, devices, and package and cache folders. `--slice` and `--context` follow a link only to a file inside the root that is not secret-looking.
+- It prints one JSON row per packet and a summary row with files, packets, lines, bytes, clipped lines and what was skipped. It exits 0 or 2. A path over 100 characters gets a shorter packet name with a hash, and a file that changes during the run stops it and is named.
+- **Differences from the old script:** sizes are in bytes, not tokens, and every refusal is exit 2. Line numbers in packet names are padded so parts sort in order. `--include` with a slash matches the path under the root. The old `--spec` file and the JSON packet form are in the Bare Agents script of the same name, back in its 2.9.0.
+
+**Restored: `index.py query`** ([live directory guide](skills/datasets-frontier-prefetch/references/live-directory.md#search-a-saved-index-once))
+
+- `query INDEX "plain words" [--top 8] [--model DIR] [--json]` is back. It searches a saved index by meaning in one command, with no holder running. It was cut on 4 December 2026 as unused.
+- It prints the score, `path:first-last` and the count of identical copies for each of the best chunks. `--json` gives the same as one object.
+- It writes nothing in the index or the project and takes no lock. A first run with the automatic device saves the device choice beside the model. Chunks of files the index has dropped are left out.
+- Without `--model` it finds the model the index names in the usual model places. A missing model, a different model or missing packages each stop it with a plain message and exit code 2, and so does a damaged index. Chunks whose score is not a number are dropped, so `--json` is always valid. A linked model folder works when the index was built with it.
+
+**Restored: commands that paste from any folder, and the GitHub recipes**, lost in the 1.9.0 and 1.10.0 rewrites of 22 and 23 December 2026
+
+- Every command in the GitHub, full, whole-files and meaning-packet guides is written as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it pastes from any folder. Each page says to substitute the skill folder's full path when running by hand. The GitHub guide's commands are fenced as shell. The skill page carries copy-and-paste blocks for the common routes again.
+- The GitHub guide shows the commit-subjects command again (`--jq .commit.message --first-line` over `repos/OWNER/REPO/commits/REF`), a free one-call quota check (`--jobs 1 --jq .resources.core.remaining rate_limit`) and when to lower `--jobs`.
+- The meaning-packets guide has a ready-to-paste `run_oneshot.py ... --plan` line for handing a packed job to Bare Agents. Prefetch still starts no agents.
+- The evals folder has a README again, last seen on 4 December 2026. One offline test replays the two GitHub eval cases through the stand-in `gh`, which now answers `rate_limit`.
+
+**New: staged commands, in `stage.py`** ([staged commands guide](skills/datasets-frontier-prefetch/references/staged-commands.md))
+
+- `stage.py run` takes a JSON list of read-only items, runs them once in parallel and writes what each printed as one Markdown packet with line numbers, so a reader with no tools has the results. This is command staging, the idea Prefetch began with. No earlier script did it: `packet.py --command` has only ever copied a command's text. Leaving out the verb means `run`.
+- `stage.py steps` takes the same list in order and stops at the first failure. `--from NAME` resumes, `--keep-going` runs every step, and an item can name the exit code it expects and its own timeout.
+- An item is one of `argv`, `shell`, `files`, `subjects` or `gh`. `argv` runs without a shell. A one-line `shell` item runs only with `--allow-shell`, and so does a `.bat` or `.cmd` program on Windows. `files` and `subjects` read files and local commit subjects, and `gh` makes one read-only GitHub request.
+- In `run` a command is stopped at `--per-command-timeout` (default 60) and the whole list at `--deadline` (default 110), with exit 124 in those rows. The start of each command's output is kept (`--max-bytes-each` 20000) and the packet is fitted to `--max-bytes` 200000.
+- SIGTERM, SIGHUP and Ctrl-C stop the running commands and write no packet (exit 143, 129 and 130). Control and invisible characters are replaced in output and refused in names. A command whose output is still held open by a helper it started is marked `clipped` with an `error` note.
+- `--plan` prints what would run, and runs and writes nothing. A packet inside the Git checkout of `--cwd` is refused unless `--allow-inside` is given, and a file the script did not write is never replaced.
+- **Behaviour to know:** `run` and `steps` refuse a list that plainly deletes, pushes, merges, resets, installs or publishes. That is a guard against slips, not a sandbox: a program the list starts can still do anything. Read the list first, and read the packet before sending it to a model, because output can hold private text.
+
+**Fixed: meaning search with tokenizers 1.0**
+
+- Meaning search loads again with tokenizers 1.0 and later. That release removed two calls the scripts used, so a fresh install failed to load any model, on any device, and quietly used keywords only. `meaning_packet.py` and `embed.py` now share one loader that works with both.
+- When a model does not load, the `note` gives the error's own words after its type, on one line of at most 160 characters.
+
+**New: batching local work** ([batch local work guide](skills/datasets-frontier-prefetch/references/batch-local-work.md))
+
+- The guide on grouping known local steps into few tool calls is brought in from the Claude Boost tooling, with its two helpers under their original MIT notice (`scripts/LICENSE-claude-boost.txt`).
+- `stage.py width [--jobs N]` reads the local CPU limits and prints a suggested pool width of 1 to 8 as one line of JSON. `LocalProcessPool`, which can be imported from `stage.py`, keeps one bounded set of worker processes for many short jobs. `frontier_capacity.py` and `local_pool.py` keep the helpers' earlier names and use the same code.
+
+**Restored: Codex files**
+
+- `.codex-plugin/plugin.json` and the skill's `agents/openai.yaml` are back from the early batching helper, with today's name, version and description. A test holds them equal to the Claude manifest. Nobody has loaded the plugin in Codex: [docs/CODEX.md](docs/CODEX.md) says what is untested.
+
 ## 1.15.4
 
 **Standalone repository.** These six entries. The combined repository carries the same six, word for word.
