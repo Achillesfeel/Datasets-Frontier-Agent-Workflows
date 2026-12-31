@@ -53,6 +53,7 @@ FAST = "You are a fast worker. Answer at once, from one read, on first instinct.
 CAREFUL = "Do exactly what is asked. No preamble."
 TEXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".ps1", ".sh", ".cmd", ".bat", ".md", ".txt", ".html", ".css", ".json", ".yml",
         ".yaml", ".toml", ".sql", ".c", ".h", ".cpp", ".cs", ".go", ".rs", ".java", ".rb", ".php", ".csv", ".tsv", ".ini", ".cfg", ".xml"}
+TESTS = re.compile(r"(^|/)(tests?|__tests__|fixtures?)/|(^|/)(test_[^/]*|conftest\.py|[^/]*[._]test\.\w+|[^/]*\.spec\.\w+)$", re.I)
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)\.env")
 FORM = """Write each output in exactly this form, and nothing before, between or after them:
 === {where}
@@ -62,17 +63,19 @@ ANGLES = ("the most obvious good answer", "the simplest thing that could work", 
           "the cheapest way", "what a complete beginner needs", "what an expert would insist on", "the opposite of the usual answer", "the smallest first step")
 DRAFT = """{goal}
 
-You are one of {n} fast workers. {part} Give your best {k} outputs, fewer if fewer are worth it, none if there are none.
+You are one of {n} fast workers. {part} Give up to {k} outputs that could help. Give none when there is nothing here for the job.
 {form}{known}"""
 REFINE = """{goal}
 
-Below are drafts from faster workers{code}. Most are not good enough. Drop what is wrong, vague, trivial or said twice.
-Join drafts that belong together. Fix and finish the best {k}, and give only those, best first. Give fewer when fewer are right.
+Below are drafts from other workers{code}. Keep each one that could be right and useful. Drop one only when the lines shown prove it
+wrong, the file says it is meant, or another draft says the same. Join drafts that belong together, and make each one clear and finished.
+Give up to {k}, best first.
 {form}{known}"""
 PICK = """{goal}
 
-Below are finished outputs, each with a number{code}. Pick the best {k} or fewer. Leave out any that are wrong, weak or the same as one you
-picked. Answer with the numbers only, best first, on one line, separated by spaces. Answer 0 when none is good enough.{known}"""
+Below are finished outputs, each with a number{code}. Put them in order, the most useful first, and give up to {k}. Leave one out only when
+the lines shown prove it wrong or it repeats another. Answer with the numbers only, on one line, separated by spaces.
+Answer 0 when there is nothing here for the job.{known}"""
 
 
 def home(a):
@@ -291,6 +294,11 @@ class Pool:
 
 # ---- the material ---------------------------------------------------------------------------------------------------
 
+def tests_last(goal, path):
+    """A test file waits until the rest was read, unless tests are what was asked about."""
+    return bool(TESTS.search(path)) and not re.search(r"\btests?\b", goal, re.I)
+
+
 class Material:
     """Files held in memory, read again only when they change on disk."""
 
@@ -332,7 +340,7 @@ class Material:
                     low = (n + "\n" + text).lower()
                     out.append((sum(min(3, low.count(w)) for w in words), n, start, f"FILE {n}\n{text}"))
                 start += end
-        out.sort(key=lambda x: -x[0])
+        out.sort(key=lambda x: (tests_last(goal, x[1]), -x[0]))
         return [(f"{n}:{s + 1}", t) for _, n, s, t in out]
 
 
@@ -453,7 +461,7 @@ class Wave:
         self.start, self.cost, self.faults, self.state = time.time(), 0.0, [], "gather"
         self.tiers = {t: dict(sent=0, back=0, kept=0, dropped=0, cost=0.0, tokens_in=0, tokens_out=0, first=None, last=None) for t in TIERS}
         self.root, self.names, self.seen, self.drafted = job.get("root"), None, set(), asyncio.Event()
-        self.outputs, self.covered, self.order, self.missed, self.jobs, self.queued, self.packed, self.vectors = [], "", "", [], [], 0.0, 0.0, {}
+        self.outputs, self.covered, self.order, self.missed, self.jobs, self.queued, self.packed, self.vectors, self.passed = [], "", "", [], [], 0.0, 0.0, {}, {t: [] for t in TIERS}
 
     def row(self):
         return dict(id=self.id, goal=self.job["goal"], state=self.state, seconds=round((getattr(self, "end", None) or time.time()) - self.start, 1), cost=round(self.cost, 4),
@@ -482,6 +490,7 @@ class Wave:
             else:
                 self.tiers[tier]["dropped"] += 1
         self.tiers[tier]["kept"] += len(good)
+        self.passed[tier] += good
         return good
 
     def place(self, path, n):
@@ -492,8 +501,13 @@ class Wave:
             path = fits[0]
         return f"{path}:{n}" if 0 < n <= len(self.e.material.lines(self.root, path)) else None
 
-    def show(self, items, numbers=False, near=4):
+    def show(self, items, numbers=False, near=8):
+        """Outputs with the real lines around each place, after the top of each file, where it says what is meant to happen."""
         out = []
+        if self.root:
+            for path in dict.fromkeys(x["where"].rpartition(":")[0] for x in items):
+                top = "\n".join(self.e.material.lines(self.root, path)[:60])[:2500]
+                out.append(f"THE TOP OF {path}\n{top}")
         for i, x in enumerate(items, 1):
             out.append((f"[{i}] " if numbers else "=== ") + x["where"] + "\n" + x["text"])
             if self.root:
@@ -579,7 +593,7 @@ class Wave:
                     at = [i for first, i in sorted(starts.get(path, [])) if first <= line]
                     if at:
                         rank.setdefault(at[-1], len(rank))
-                found = [x for _, x in sorted(enumerate(found), key=lambda p: (rank.get(p[0], len(rank)), p[0]))]
+                found = [x for _, x in sorted(enumerate(found), key=lambda p: (tests_last(self.job["goal"], p[1][0].rpartition(":")[0]), rank.get(p[0], len(rank)), p[0]))]
                 self.order = "meaning, from the held lane"
             slices += found
         return slices
@@ -655,6 +669,7 @@ class Wave:
         self.end = time.time()
         self.drafted.set()
         put(self.dir / "outputs.json", self.outputs)
+        put(self.dir / "stages.json", self.passed)      # what each stage let through, to see where a good one was lost
         put(self.dir / "RESULT.md", f"# {self.job['goal']}\n\n" + "\n\n".join(f"**{i}. {x['where']}**\n\n{x['text']}" for i, x in enumerate(self.outputs, 1)) + "\n")
         put(self.dir / "wave.json", self.row())         # last: whoever waits looks for this one
         return self
@@ -824,7 +839,7 @@ class Engine:
 
 def live(base):
     s = get(base / "status.json") if (base / "status.json").is_file() else None
-    return s if s and s.get("pid") and time.time() - s["at"] < 5 else None
+    return s if s and s.get("pid") and time.time() - s["at"] < 45 else None      # a full engine can be seconds late
 
 
 def start(a):

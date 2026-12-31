@@ -355,7 +355,7 @@ def same_code(target):
             a, b = next(((a, b) for a, b in target.ranges.get(rel, []) if a <= line <= b), (1, len(body)))
             near = range(max(a, line - 8), min(b, line + 8, len(body)) + 1)
             wanted = {body[n - 1].strip() for n in near}
-            wanted = {w for w in wanted if len(w) >= TWIN_CHARS and not re.match(r"(?:from|import|use|using|#|//|\*)", w)}
+            wanted = {w for w in wanted if len(w) >= TWIN_CHARS and not re.match(r"(?:(?:from|import|use|using)\b|#|//|\*)", w)}
             places = {}
             for other in p.code:
                 text = "\n".join(p.lines(other) or [])

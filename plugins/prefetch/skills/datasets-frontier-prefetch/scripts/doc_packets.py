@@ -128,7 +128,7 @@ AROUND_KEY = " \t\"'`>#*|,;()-"            # a comment sign, a quote or a list s
 BEARER = re.compile(r"(?i)(?<![\w-])(bearer\s+|[\w-]*?authorization:\s*basic +)"
                     r"((?<=basic )[a-z0-9_+/=-]{6,}|(?<!basic )[^\s\"']{6,})")
 FLAG = re.compile(r"(?i)(?<![\w-])(--?[\w-]*?(?:%s)\s+)(?!-|[:=][\s\"'])(\"[^\"]*\"|'[^']*'|[^\s\"']+)" % SECRET_WORDS)
-USERINFO = re.compile(r"(://(?:[^\s/:@]+|[^\s/:\"']*(?=:[^\s/\"']+@)):)([^\s/\"']+|[^\s/@]+)(@)")
+USERINFO = re.compile(r"(://(?:[^\s/:@]+|[^\s/:\"']*(?=:[^\s/\"']+@)):)((?!\d*[/?#])[^\s\"']+|[^\s/\"']+|[^\s/@]+)(@)")
 MASKED = re.compile(r"<h:[0-9a-f]{8}|([\"'])<h:[0-9a-f]{8} len=\d+>\1")          # already masked by an earlier step
 SWITCH = frozenset(("true", "false", "0", "1", "on", "off", "yes", "no"))
 # A long unbroken run of token characters: 24 or more with a letter and a digit, or 40 or more with either.

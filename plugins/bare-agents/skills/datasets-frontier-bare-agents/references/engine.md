@@ -55,6 +55,16 @@ On a Linux machine with 4 processor cores, 16 GB of memory and no graphics card.
 
 Of those last 20, two were false alarms when read against the code. About a dozen were fixed that day. An output is a good lead, not a proof.
 
+**Replayed on real fixes.** 28 past fixes were rewound to just before each one, about 20,000 lines, and one wave of 400,40,6,1 was fired at them. Pointing at random places would have hit about 4.
+
+| The middle models were told | Haikus pointed at | Still there at the end |
+|---|---|---|
+| "Most are not good enough. Drop what is wrong, vague, trivial" | 11 | 4 |
+| The same, with the top of each file and more lines around each place | 10 | 8 |
+| "Keep each one that could be right. Drop one only when the lines prove it wrong" | 11 | 10 |
+
+One run each, so take it as a strong hint. A hit is the right place, not proof of the right words. Harsh wording threw good finds away. Run it again with `benchmarks/replay.py` in the repository.
+
 - **The models still think, and it cannot be switched off.** Workers run at low effort and are told to go on first instinct. `up --careful` lets them take their time: about three times slower in one trial.
 - **Width is limited by memory and processor, not by the engine.** Allow 90 MB a worker. The same worker is used again and again, so 1,000 drafts went through 89 workers.
 - **The graphics card** speeds up the lane and the comparing of outputs. It does not speed up the models, which run at Anthropic. No run with a card has been timed yet.

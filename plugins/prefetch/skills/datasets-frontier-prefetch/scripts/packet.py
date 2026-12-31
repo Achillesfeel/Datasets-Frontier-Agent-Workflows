@@ -556,7 +556,7 @@ class Job:
         if not found.wanted:
             why = "; ".join(f"`{w}`: {r}" for w, r in {**found.missing, **found.skipped}.items())
             raise ValueError(f"nothing the brief names could be read under the root ({why or 'no word of it is in the code'})")
-        project.docs = [rel for rel in project.docs if not (root / rel).samefile(self.brief)]
+        project.docs = [rel for rel in project.docs if (root / rel).exists() and not (root / rel).samefile(self.brief)]
         target = around.Target(project, found.wanted, "\n".join([text, *wants]))
         self.whole = target.ranges
         uses, calls = around.who_uses(target), around.what_it_calls(target)

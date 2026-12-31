@@ -1035,9 +1035,10 @@ def build_live(root, live_index, reports, out_dir, max_bytes, wide_bytes, code_f
             try:
                 if not isinstance(text, str):
                     raise text
-                if not answers and batching and len(waiting) > 1:
-                    answers, batching = ask_many(live_index, waiting, options)
-                waiting.pop(0)
+                left = list(waiting)
+                waiting.pop(0)              # before the call: one that fails must not hand its answer to the next report
+                if not answers and batching and len(left) > 1:
+                    answers, batching = ask_many(live_index, left, options)
                 out = answers.pop(0) if answers else ask_holder(live_index, "/chunks", {"report": text, **options})
                 cs, searched = live_chunks(out)
                 mine = own | {rel for rel in {c[0] for c in cs} if own_files & identities([top / rel])}
