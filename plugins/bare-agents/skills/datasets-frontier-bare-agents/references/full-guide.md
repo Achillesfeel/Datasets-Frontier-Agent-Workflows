@@ -44,7 +44,7 @@ It gives three settings, **low**, **middle** and **upper**. Use middle only when
 
 ## Rules for every wave
 
-- **The load check.** Before starting workers the launcher runs a paid probe. The probe limit is 3,000 tokens for one-shots, 12,000 for doers and 15,000 for skilled doers. Exceeding it gives exit 12. With `--skill`, discovery runs first and can already have incurred costs.
+- **The load check.** Before starting workers the launcher runs a paid probe. The probe limit is 3,000 tokens for one-shots, 12,000 for doers and 15,000 for skilled doers. Exceeding it gives exit 12. With `--skill`, [discovery](commands.md#add-skills) runs first: the launcher starts Claude Code to read each folder's skill list, and that can already have incurred costs.
 - **Fan out with these launchers, not the Agent tool**, whose subagents carry the full context: about 43,000 tokens before they read the task. A one-shot starts at about 660, and a doer at about 3,900 with three tools or 8,600 with one skill. If blocked, report the actual cause and preserve the completed work.
 - **Tools are granted by name**, so permission checks stay on. Never pass `--dangerously-skip-permissions`. Give agents that run code a shell, or label their results "unrun".
 - **Check before you launch.** See what is already running and what earlier readers produced. When told to stop launching, consolidate and list the remaining gaps.
@@ -52,7 +52,7 @@ It gives three settings, **low**, **middle** and **upper**. Use middle only when
 - **Keep the chat that owns a running wave open**, and start waves from a terminal, not a hidden process. An orphaned wave's shells open windows.
 - **Stopping a chat's shell may not stop its launcher**, which can go on spending up to its cap. Before you say a wave has ended, check that no `run_oneshot.py`, `run_tool_worker.py`, `run_chain.py` or `workflow.py` of yours is left, and stop it by its process id.
 - **The user's guard hooks go with every doer.** The launcher prints how many.
-- **Agents spend the user's plan, on the login `CLAUDE_CONFIG_DIR` names**, or Claude Code's default login when it is unset, unless an API credential is configured: that takes precedence over subscription access. Put the login or credential that will pay on the launch card. **Check the approved account and billing method.** After exit 11, stop and check remaining authority before retrying any unfinished work. `--key-file` and `--per-key` limit simultaneous workers by project, independently of billing.
+- **Agents spend the user's plan, on the login `CLAUDE_CONFIG_DIR` names**, or Claude Code's default login when it is unset, unless an API credential is configured: that takes precedence over subscription access. Put the login or credential that will pay on the launch card. **Check the approved account and billing method.** After exit 11, a usage, rate or model limit, stop and check remaining authority before retrying any unfinished work. `--key-file` and `--per-key` limit simultaneous workers by project, independently of billing.
 - **A lane for a large run.** The chat that conducts it may open a lane first with prefetch's `lane.py`, and close it after the last confirm call of the run's final checking pass has returned. Agents inside the run do not open or close it.
 
 Before you start any agents, fill in this launch card and show it to the user.

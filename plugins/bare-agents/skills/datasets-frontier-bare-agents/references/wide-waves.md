@@ -20,7 +20,7 @@ python -I -B scripts/calibrate.py
 ## Steps that need authority
 
 - Confirm approval covers the folders, data, model, tools, width and total spend, including any reruns. The launcher prints a plan and proceeds without waiting.
-- For each launch allow `--budget-usd` per folder plus one more for the probe. With `--skill`, also reserve one per folder for [possible discovery calls](commands.md#add-skills). The printed figure excludes discovery. There is no total cap flag.
+- For each launch allow `--budget-usd` per folder plus one more for the probe, the paid load check each launch runs before its workers start. With `--skill`, also reserve one per folder for [possible discovery calls](commands.md#add-skills). The printed figure excludes discovery. There is no total cap flag.
 - Add the trial, each wave and any child launches. Stay within the approved total.
 - Name only the tools the task needs. Workers use them without prompting, and `Bash` can reach outside the folder. A copied work folder does not stop this.
 

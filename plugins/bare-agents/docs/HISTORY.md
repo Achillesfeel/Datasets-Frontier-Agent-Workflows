@@ -2,7 +2,7 @@
 
 The plugin now lives in the [combined repository](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows), beside Prefetch. Unless a line says otherwise, the older commit ids and pull request numbers below belong to the earlier standalone repository, Datasets-Frontier-Bare-Agents. A linked id is also in the combined repository's own history.
 
-The first `build-review` job stopped on a faulty check. Sonnet had proposed a Prefetch fix. Once the team corrected the check, they reused the build and Opus approved it. On 20,000 withheld inputs, both implementations preserved 7,468 previously successful results. The alternative returned code on 3,662 previously empty cases, 306 more than the first fix. The [run report](../skills/datasets-frontier-bare-agents/references/full-guide.md#jobs-that-worked) puts the cost at US$0.26 and the time at 44 seconds.
+The first `build-review` job stopped on a faulty check. Sonnet had proposed a Prefetch fix. Once the team corrected the check, they reused the build and Opus approved it. Two fixes were compared on 20,000 withheld inputs, an initial one and an alternative. Both preserved 7,468 previously successful results. The alternative returned code on 3,662 previously empty cases, 306 more than the initial fix. The [run report](../skills/datasets-frontier-bare-agents/references/full-guide.md#jobs-that-worked) puts the cost at US$0.26 and the time at 44 seconds.
 
 That run illustrates why Bare Agents separates building, checking and reviewing. A mistake in one step need not waste the work already paid for.
 
@@ -12,7 +12,7 @@ The maintainer recalls staging Bash commands so results were ready when an agent
 
 Today Prefetch prepares evidence. **Bare Agents targets Claude Code.** It distributes work and checks what comes back.
 
-The historical public catalogue lists **27 commits and 33 files** for the predecessor. Its first public commit was `391092f787a1d7ef244f08e660dfb6ba2866668a` on **28 November 2026**. Version 1.0.1 followed that day at `71e919cc`. The last tip, `7d3690236fd6533ea835436cd4140c09f5295e2f`, records 2.2.0 on **5 December 2026**.
+The historical public catalogue lists **27 commits and 33 files** for the predecessor, an older repository that came before the earlier standalone one. Its first public commit was `391092f787a1d7ef244f08e660dfb6ba2866668a` on **28 November 2026**. Version 1.0.1 followed that day at `71e919cc`. The last tip, `7d3690236fd6533ea835436cd4140c09f5295e2f`, records 2.2.0 on **5 December 2026**.
 
 The earlier standalone repository’s Git history starts on **22 December 2026** with [2.5.0](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/commit/be492a7beab02f9a0fd5c7fbefc13a821e26f5da). It preserves the [earlier release notes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/1b533f36953c6361fe8f38a38d81f4298098a524/CHANGELOG.md#earlier-public-releases). The catalogue identifiers document the earlier versions. Their source trees and run logs are outside this history.
 
@@ -72,7 +72,7 @@ In a separate comparison (`graded.paired_jobs`), precise wording passed 595 of 7
 
 The [combined repository](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/84c41325d40e154b2d7dc6414cae38fa00d1628d/docs/architecture.md#source-history) imported standalone 2.8.9 at `27a8b39`. Its 2.8.10 revision `84c4132` paired the example builder with Prefetch 1.15.1, clarified how Claude Code finds an installed or copied skill, and documented discovery calls that can cost extra before a worker starts.
 
-Two changes landed separately in the earlier standalone repository after that common base. **2.8.11 keeps both** and pairs the example builder with Prefetch 1.15.2.
+Two changes landed separately in the earlier standalone repository after the common base, standalone 2.8.9. **2.8.11 keeps both** and pairs the example builder with Prefetch 1.15.2.
 
 1. [Completed adoption](../skills/datasets-frontier-bare-agents/references/workflows.md#resume-after-a-stop) (`e3934d379156443158b4a9bbb4e9e2d60eed2dfb`, earlier standalone repository). When copying an earlier run’s answers into a new run, the workflow writes `pending` in `reused.json` before copying and `accepted` after the copy succeeds. The [regression test](../tests/test_workflow.py) interrupts the copy after the answer file arrives. A later run rejects that pending copy. A completed copy and older completed receipts without a state remain eligible.
 2. One wider packet (`de421e2629966e0747eb3066f6938783c8c93914`, earlier standalone repository). The [handoff guide](../skills/datasets-frontier-bare-agents/references/commands.md#use-the-contract) requires the latest matching receipt to show success and an accepted `needs_context` reply. Prefetch can then build one wider packet for a fresh reader using the same root and brief. Plain feedback can guide a manual packet. Neither route adds a third pass.
@@ -92,7 +92,7 @@ The [data dictionary](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Wo
 **2.8.13, unreleased.** The [full entry](../CHANGELOG.md#2813) lists the changes. The main ones:
 
 - **Receipts say what they are about.** Each row names its packet and answer and carries digests of the prompt and the written answer. Prefetch 1.15.0 already checked those fields, but no release wrote them. An answer edited after its run passed.
-- **The plan names its packets.** It warns when a prompt file, a brief or a wider packet is among them. One unit beside those three had planned as four paid agents.
+- **The plan names its packets.** It warns when a prompt file, a brief or a wider packet is among them. A packets folder that held one packet and those three files had planned as four paid agents.
 - **An earlier answer survives a failed rerun.** It used to be deleted before the new attempt started.
 - **Lost lessons came back.** The 2.8.11 guide rewrite had dropped working instructions. They were restored, and a test now pins the key lines.
 - **The complete loop.** A [new guide](../skills/datasets-frontier-bare-agents/references/complete-loop.md) repeats a chain over a held Prefetch lane, with a drift check and an adoption gate.

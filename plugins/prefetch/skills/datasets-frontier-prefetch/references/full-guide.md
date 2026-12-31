@@ -31,7 +31,7 @@ python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --o
 - Use `--for slice` for a small, targeted change and `--for job` when the work also has to check the history, correct the docs and be written up.
 - The brief may name a line, a function or nothing. [What each one fetches](packets.md#a-head-start-on-a-job)
 - Give the packet to an agent in its prompt, or to a [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) workflow in its `context` key.
-- Build one wider packet for a `needs_context` answer with `--missing-from NAME.answer.md`. Stop there. For a runner-produced answer, keep it in its run folder and use it only if the latest matching `results.jsonl` receipt shows a successful run and an accepted contract. The [second-pass rules](packets.md#a-head-start-on-a-job) cover standalone human answers, recovered answers and older receipts.
+- Build one wider packet for a `needs_context` answer with `--missing-from NAME.answer.md`. Stop there. For an answer that Bare Agents' `run_oneshot.py` wrote, keep it in its run folder and use it only if the latest matching `results.jsonl` receipt shows a successful run and an accepted contract. The [second-pass rules](packets.md#a-head-start-on-a-job) cover standalone human answers, recovered answers and older receipts.
 
 ## Meaning packet
 
@@ -41,7 +41,7 @@ Write one Markdown file per question in `reports/`. Each `reports/NAME.md` produ
 python -I -B scripts/meaning_packet.py --root project --reports-dir reports --out-dir packets --code-first --max-bytes 8000 --wide-bytes 24000
 ```
 
-This uses the local model on the fastest device, usually the GPU. Add `--live-index LANE/index` to search an open holder instead, or `--keywords-only` to skip the model. Put reports and packets in the private folder described in [Safety](#safety). Read failed rows before continuing. Use [grouped questions](meaning-packets.md#grouped-questions) for several related lookups.
+This uses the local model on the fastest device, usually the GPU. Add `--live-index LANE/index` to search the index of an open [lane](#keep-a-live-project) instead, or `--keywords-only` to skip the model. Put reports and packets in the private folder described in [Safety](#safety). Read failed rows before continuing. Use [grouped questions](meaning-packets.md#grouped-questions) for several related lookups.
 
 ## Code packet
 

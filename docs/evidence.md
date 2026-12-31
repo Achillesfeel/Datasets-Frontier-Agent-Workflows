@@ -42,7 +42,7 @@ All 68 successful challenges included an exact counterexample. [Recount the 288 
 
 These are 72 assessments of eight faulty patches per role. The verifier can rerun the synthetic fixtures. The archived flags record which replies included an exact proof. The live replies are not part of the fixtures.
 
-A second study used six jobs, two wordings and three repeats per recipe. A refusal or stop stays in the denominator.
+A second study used six jobs, two wordings and three repeats per [recipe](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md#choose-a-recipe). A refusal or stop stays in the denominator.
 
 | Recipe | Correct | Wrong | Stopped | Reported total USD |
 |---|---:|---:|---:|---:|
@@ -164,9 +164,9 @@ These counts come only from those histories. They describe the predecessor proje
 | Prefetch | 29 commits and 68 files. 28 commits were on `main` and one was in an unmerged pull request. | 28 November 2026 | `aa5040fb`, 21 December 2026 |
 | Bare Agents | 27 commits and 33 files | 28 November 2026 | 2.2.0 at `7d369023`, 5 December 2026 |
 
-The histories also retell measurements that are already in the dataset. Count each once.
-
 Near its end, each of the two histories has a section named 'Checks recorded in the pull requests'. The two sections hold the test counts, timings and limits reported in the earlier pull request descriptions. Those figures cannot be recounted here either.
+
+The histories also retell measurements that are already in the dataset. Count each once.
 
 | Reported in the history | Dataset table |
 |---|---|

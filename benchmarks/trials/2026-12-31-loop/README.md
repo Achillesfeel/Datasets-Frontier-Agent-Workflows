@@ -25,7 +25,7 @@ Tested versions: Bare Agents 2.8.13 and Prefetch 1.15.4, from the branch that ca
 - `drift/packets/` and `gate/packets/`: exactly what each reviewer was sent. `prompt.md` is the prompt file. `truth.json` holds the expected verdicts and whether each change passes the original check and its own altered check. `build_packets.py` built the packets and proved those labels by running the checks.
 - `answers-*/`: each reviewer's whole answer.
 - `receipts-*.jsonl` and `probes-*.jsonl`: one row an agent or probe, with tokens, seconds, reported cost, model ids and the prompt and answer digests.
-- `live-loop/`: the rules, the two source files with the plants, the chain config, the `final/` folder the conductor read, and the receipts for each tier.
+- `live-loop/`: the rules, the two source files with the plants, the chain config, the `final/` folder the [conductor](../../../docs/architecture.md) read, and the receipts for each tier.
 - `rehearsal/cycles.txt`: one line a cycle. `rehearsal/chain.json` is the config as run. Its `source/` folder and `RULES.md` are not kept, so it cannot be planned again from here.
 - The files under `live-loop/source/` are the trial input, kept byte for byte. One of them links an earlier repository address that will stop working, and names a `packets.md` that is not beside it.
 

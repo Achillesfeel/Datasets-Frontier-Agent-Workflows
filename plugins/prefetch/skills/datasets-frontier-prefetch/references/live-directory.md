@@ -57,7 +57,7 @@ This is the whole procedure. The commands are under [Hot path](#hot-path) and [W
    - If another chat's holder is out of date, open your own in a new folder and leave that one running.
    - Otherwise, within the agreed scope, run `lane.py open`. It stores the index in `LANE`, a private folder outside the project, and starts a separate holder process. Its use of disk, RAM and GPU memory can outlast the reader. Tell the user where the lane is, and record the owner, location and expected lifetime.
 2. **Check it is live.** Run `lane.py status`. Use the index only when `held` and `live` are both true. With `held` false the lane has a count only, and a count cannot answer a search by meaning.
-3. **Ask.** Run `meaning_packet.py --live-index LANE/index` for both widths, or query `bridge.py` for a known line.
+3. **Ask.** Run `meaning_packet.py --live-index LANE/index` with `--max-bytes` and `--wide-bytes`, one run for both packet sizes, or query `bridge.py` for a known line.
 4. **Check before you use a finding.** Run both `lane.py changed` and `lane.py check`. A current holder re-reads the file for confirmation, while search and change lists still depend on size and modified time. Use a finding only when `check` marks it `CONFIRMED` and `changed` does not list its file. Otherwise open that file and confirm the finding there first.
 5. **Close.** When the work that needed the lane is finished, run `lane.py close` on the lane you opened and on no other, unless the user assigns you that job.
    - When asked to keep it warm for another batch, leave it open and report its status. A request to stop an index build or finish a measurement is not a request to release the holder.
@@ -158,7 +158,7 @@ python -I -B -c "import json, sys; print(json.load(open(sys.argv[1], encoding='u
 
 The chat that conducts the run owns the lane. Agents inside the run do not open or close it.
 
-For a large tree, you can build the index in stages before `open`. Repeat this command until it prints `finished`. If it exits 3, a folder could not be listed or a file could not be measured: make the paths it names readable before you repeat it. Nothing is removed from the index.
+For a large tree, you can build the index in stages before `open`. On a new machine, [tune the index](#tune-the-index) first. Repeat this command until it prints `finished`. If it exits 3, a folder could not be listed or a file could not be measured: make the paths it names readable before you repeat it. Nothing is removed from the index.
 
 ```bash
 python -I -B scripts/index.py build project LANE/index --model MODEL --seconds 60
@@ -221,7 +221,7 @@ python -I -B scripts/lane.py compare checked-a.tsv checked-b.tsv
 ```
 
 - `check` exits 5 when any finding is not confirmed.
-- Each `check` row records the route, `holder` or `disk`. Both read the file for confirmation. Only the lane's own holder is asked, judged as `status` judges it; with any other notice every row is `disk`. Check the exact-line flag separately.
+- Each `check` row records the route, `holder` or `disk`. Both read the file for confirmation. Only the lane's own holder is asked, judged as `status` judges it; with any other notice (a holder's `LIVE.json` in `LANE/index`) every row is `disk`. Check the exact-line flag separately.
 - `compare` exits 0 for agreement and 6 for a difference.
 - `compare` matches rows by path and line. All quotations at a location count, including repeated ones. Different wording, verdicts or exact-line flags produce a difference. The order of rows and the checker used do not matter.
 

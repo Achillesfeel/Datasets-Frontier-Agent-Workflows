@@ -56,7 +56,7 @@ Run commands from the Bare Agents skill folder, in a clone or an installed copy.
 python -I -B scripts/run_chain.py dry "JOB/chain.json"
 ```
 
-- Expect 4 agents and a US$2.20 ceiling. That is US$2.00 of budgets plus 4 × US$0.05 overhead, one per tier.
+- Expect 4 agents and a US$2.20 ceiling. That is US$2.00 of budgets plus 4 × US$0.05 overhead, one per tier, for the launcher's start-up probe: a small paid call that measures what an agent loads before its task.
 - Check that the launcher path in the plan ends in `run_oneshot.py`. Check that the ceiling is US$2.20 or less. That is the cap in step 2. `dry` exits 0 even when the ceiling is above the cap.
 
 **2. Run after spending approval**
@@ -111,7 +111,7 @@ Config paths are relative to the config file. Command-line paths are relative to
 
 ## Choose options
 
-The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The tier defaults to `w1` and affects only `dry` and `run`.
+The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The tier defaults to `w1` and affects only `dry` and `run`. It names the tier to start from. A start at `w2` or later uses the saved results of the tiers before it.
 
 | Option | Effect |
 |---|---|
@@ -146,7 +146,7 @@ Measured once: a chain reviewed skill pages in three workflows, five slices each
 
 ## Validate picks through a live bridge
 
-By default, the script checks the snapshot. It accepts words on the named line, within three lines or in exactly one place in the file.
+A pick is a reader's quoted finding: a file, a line and the exact words. By default, the script checks picks against the snapshot, the `src` copy in the output folder. It accepts words on the named line, within three lines or in exactly one place in the file.
 
 The optional bridge checks a window of up to three lines either side of the named line in a live [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) index. The chain does not search for Prefetch, so give both paths yourself.
 
@@ -162,7 +162,7 @@ Test a known line first, without starting an agent.
 python -I -B "BRIDGE" "INDEX" confirm GUIDE.md 1 "Choose the color for the status label"
 ```
 
-- Continue only if the output starts with `CONFIRMED`. For an exact line, look for `on that exact line`. `confirm` reads the file on disk each time. A holder left running since before an upgrade of Prefetch still runs the old code: follow the Prefetch skill page for it, and leave a holder that another chat opened running.
+- Continue only if the output starts with `CONFIRMED`. For an exact line, look for `on that exact line`. `confirm` reads the file on disk each time. A holder, the Prefetch process that keeps the lane's index in RAM, still runs the old code if it was left running since before an upgrade of Prefetch. If the lane is yours, close it and open a new one in a fresh folder. Leave a holder that another chat opened running. The Prefetch skill page has the steps.
 - Add `--live-index "INDEX" --bridge "BRIDGE"` to a run from `w1`. Later tiers do not use it. The two options go together, and both paths must exist.
 - A dead index can stop the run with exit 5 after reader spending.
 

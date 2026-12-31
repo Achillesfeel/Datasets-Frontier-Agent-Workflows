@@ -30,7 +30,7 @@ python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packet "WORK
 
 - The plan writes nothing. It prints the model, packet count, jobs, prompt bytes, oversize packets, ceiling and any count to confirm.
 - From 2.8.13 the plan also prints `packet_names` and `warnings`. A warning names a packet that is the prompt file, may be a brief (`brief*` or `steps*`), or is the wider packet (`NAME.wide.md`) of another packet in the same folder. A warning leaves nothing out: move the file, or the launch sends it and pays for it. A launch prints the same warnings on standard error.
-- The ceiling is packets times `--budget-usd`, plus US$0.05 for the probe.
+- The ceiling is packets times `--budget-usd`, plus US$0.05 for the probe, a small paid call that measures what an agent loads before its task.
 - Exit 0 means the inputs fit the checks. It does not predict a good answer.
 - Exit 10 means at least one packet is too large. Split it.
 - Remove only `--plan` once you have approval. Judge that one answer before adding packets.
@@ -54,7 +54,7 @@ python -I -B scripts/calibrate.py --volume low --kind no-tools
 
 - The first command prints JSON with `agents_at_once`, `no_tools_at_once` and `notes`.
 - `--volume low`, `middle` or `upper` prints one number for `--jobs`, never above 16.
-- `--kind` takes `doers` (default) or `no-tools` and affects only `--volume`.
+- `--kind` takes `doers` (the default: agents with tools, started by `run_tool_worker.py`) or `no-tools` and affects only `--volume`.
 - `--no-probe` skips a free processor timing test of about six seconds. It is not the paid probe.
 - Battery saver, slow cores under load and low free memory reduce the settings.
 - The script cannot see your plan's usage limit. Start low.
@@ -128,7 +128,7 @@ This cap fits up to three packets.
 - Contract mode rejects duplicate keys, non-finite numbers, excessive nesting and prose outside a single JSON object. One complete JSON code fence is accepted with a warning.
 - When the strict parse fails but the answer holds exactly one JSON object that passes the contract, the row stays failed with `"recoverable": true` in its contract result, and the object is saved as `<packet name>.recovered.json`. Check it before paying for a rerun.
 - `--accept-embedded-json` (with `--contract` only) accepts such an answer: the row is ok, marked `"recovered": true`, with a warning. Zero or two or more objects are never accepted.
-- Never use `--contract` for grouped questions. They return an array, so the launcher refuses the pair with exit 2 before it spends anything.
+- Never use `--contract` for [grouped questions](#grouped-questions). They return an array, so the launcher refuses the pair with exit 2 before it spends anything.
 
 ### Read the receipts
 

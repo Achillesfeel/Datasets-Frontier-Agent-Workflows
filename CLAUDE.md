@@ -8,7 +8,7 @@ This checkout is the one home of two Claude Code plugins, Prefetch and Bare Agen
 - [Prefetch](plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md) owns search, packets, live indexes and citation checks. Use a direct read for a known line. Recheck changed evidence on disk.
 - [Bare Agents](plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md) owns worker budgets, review chains, proposal checks and returned patches. For a checked job supply the full path to Prefetch's `job_packet.py`. The optional `context` file and the editable files do different jobs.
 - [The catalogue](catalog.json) maps tools to guides, inputs, effects and tests. Consult the relevant entry when needed. [The evidence guide](docs/evidence.md) explains what was measured. [Open experiments](docs/roadmap.md) are proposals.
-- [The handover contract](docs/architecture.md#the-handover-contract) is the only link between the plugins. Prefetch writes files and starts no agents, and neither plugin imports the other. [Provenance](docs/provenance.md) records what came from the earlier repositories. Do not send changes there.
+- [The handover contract](docs/architecture.md#the-handover-contract) is the only link between the plugins. Prefetch writes files and starts no agents, and neither plugin imports the other. [Provenance](docs/provenance.md) records what came from the earlier repositories. Do not edit that page by hand, and send no changes to the earlier repositories.
 
 ## Check a change
 
@@ -18,4 +18,4 @@ Links in a plugin's pages stay inside that plugin, and links in a skill's pages 
 
 Run the [offline checks](CONTRIBUTING.md#offline-checks) first, `tests/test_one_repo.py` included. Then test a [copy of the plugin you changed](CONTRIBUTING.md#test-a-plugin-on-its-own), outside the checkout. Review the data, tools, models, checks and total budget before a live job. A paid run, applying a patch, installing a plugin, publishing changes and removing files each need the relevant authority.
 
-Keep raw output, indexes and private records outside the checkout. Return the revision, diff, tests, skips and unresolved decisions. Keep a lane available for the agreed working period. Update the affected guide and test when an interface changes.
+Keep raw output, indexes and private records outside the checkout. Return the revision, diff, tests, skips and unresolved decisions. Keep a [lane](plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md) available for the agreed working period. Update the affected guide and test when an interface changes.

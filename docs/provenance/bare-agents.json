@@ -61,8 +61,8 @@
   "tags": 0,
   "versions": 34,
   "files": 68,
-  "files_identical": 51,
-  "files_adapted": 14,
+  "files_identical": 49,
+  "files_adapted": 16,
   "files_brought": 2,
   "files_removed": 1,
   "files_missing": 0
@@ -3171,8 +3171,9 @@
    "bytes": 7562,
    "git_blob": "43bf59d52e33db07f8c6177f10015091c035762a",
    "mode": "100644",
-   "status": "identical",
-   "combined_path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md"
+   "status": "adapted",
+   "combined_path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md",
+   "reason": "Says what the probe is where the approval list first names it."
   },
   {
    "path": "skills/datasets-frontier-bare-agents/references/synthesis.md",
@@ -3190,8 +3191,9 @@
    "bytes": 8400,
    "git_blob": "ede0a7b8c93898d96b103b2cf594bbe7319573dc",
    "mode": "100644",
-   "status": "identical",
-   "combined_path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md"
+   "status": "adapted",
+   "combined_path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md",
+   "reason": "Says that the probe is the paid load check each launch runs before its workers start."
   },
   {
    "path": "skills/datasets-frontier-bare-agents/references/workflows.md",

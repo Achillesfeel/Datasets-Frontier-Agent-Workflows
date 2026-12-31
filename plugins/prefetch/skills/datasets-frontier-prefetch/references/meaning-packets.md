@@ -34,7 +34,7 @@ python -I -B scripts/meaning_packet.py --code-first --root PROJECT --reports-dir
 ~~~
 
 - Use `--code-first` for implementation questions only. It skips common tests, prose and configuration files.
-- Leave it off when you want docs, settings or tests.
+- Leave it off when you want docs, settings or tests. Keep those reports in a folder of their own: [grouped questions](#grouped-questions) take implementation packets only.
 - A packet shows each source line once, with or without `--code-first`.
 - The project is searched in chunks of 40 lines, each starting 30 lines after the last. A model reads only the first 512 tokens of a chunk, and the packet still shows all 40 lines.
 - Data files (`.json`, `.jsonl`, `.csv`, `.tsv` and logs) and files over 400,000 bytes are never searched.
@@ -59,7 +59,7 @@ Retry only the failed report in a new folder.
 python -I -B scripts/meaning_packet.py --root PROJECT --report REPORTS/failed.md --out-dir PACKETS-retry --max-bytes 8000 --wide-bytes 24000
 ~~~
 
-The fixed packet stays in `PACKETS-retry`. `pack` reads one folder, so pack `PACKETS-retry` as its own job with a new `JOB` name. Use `PACKETS-retry/wide` for its second pass.
+The fixed packet stays in `PACKETS-retry`. [`questions.py pack`](#grouped-questions) reads one folder, so pack `PACKETS-retry` as its own job with a new `JOB` name. Use `PACKETS-retry/wide` for its second pass.
 
 Exit 2 means the script refused the input. Fix the message it prints before you run again.
 
@@ -96,7 +96,7 @@ python -I -B scripts/meaning_packet.py --root PROJECT --report REPORTS/one.md --
 
 - Expect `"method": "keywords+meaning"`. Check `ran_on` for the device and `note` for any fallback.
 - Choose `--device auto`, `cpu`, `cuda` or `dml:N`. Any other name exits 2. DirectML devices work only on Windows.
-- With `auto`, a run leaves an NVIDIA card alone while another program keeps it 40% busy or more, such as a game. It uses the processor, and says so in `note`. To decide yourself in every script, set `PREFETCH_DEVICE` to the card's name, such as `dml:1`, or to `cpu`. A holder asks again each time it loads the model. On other cards the load is not known, so name `cpu` yourself. A sleeping card can take about a second to answer.
+- With `auto`, a run leaves an NVIDIA card alone while another program keeps it 40% busy or more, such as a game. It uses the processor, and says so in `note`. To decide yourself in every script, set `PREFETCH_DEVICE` to the card's name, such as `dml:1`, or to `cpu`. A holder asks again each time it loads the model. On other cards the load is not known, so name `cpu` yourself while another program is using the card. A sleeping card can take about a second to answer.
 - A card that failed is tried again after a day. `--probe` tries it now.
 - Let `--device auto` choose by timing. A laptop often lists its built-in graphics chip (`dml:0`) before its real card (`dml:1`).
 - On a graphics card, leave `--batch` at `middle`, its default, or go lower. The largest batch was the slowest at every length, and filling the card's memory stalled it. Keep the card's memory under about three quarters full.
@@ -230,7 +230,7 @@ Prepare one second pass if any rows say `needs_context`.
 python -I -B scripts/questions.py pack "PACKETS/wide" "SECOND" --retry "JOB/checked.json"
 ~~~
 
-- The check output can include source paths, quotes and answers. Keep both reports in their respective private job folders and use fresh output names. Save as UTF-8 with or without a byte order mark, or UTF-16 with a byte order mark.
+- The check output can include source paths, quotes and answers. Keep both check outputs, `JOB/checked.json` and `SECOND/checked.json`, in their private job folders and use fresh output names. `--retry` reads a check output saved as UTF-8 with or without a byte order mark, or UTF-16 with a byte order mark.
 - Run the launcher's free `--plan` for `SECOND` and check that the existing approval and remaining allowance cover it. If they do, launch it the same way as `JOB`: `--prompt-file SECOND/steps.txt --packets-dir SECOND/in --out-dir SECOND/out`. If they do not, stop and ask the user.
 
 ~~~bash

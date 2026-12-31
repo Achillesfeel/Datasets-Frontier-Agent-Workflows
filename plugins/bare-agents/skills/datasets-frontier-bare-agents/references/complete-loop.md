@@ -28,7 +28,7 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
 
 ## One cycle
 
-1. **Open the lane once**, on the folder the chain's `source_root` names, with the lane folder outside it. From the Prefetch skill folder:
+1. **Open the lane once**, on the folder that `source_root` will name in the `chain.json` of step 2, with the lane folder outside it. The commands here call that folder `JOB/source`. From the Prefetch skill folder:
 
    ```sh
    python -I -B scripts/lane.py open "JOB/source" "JOB/lane" --note "what this run is for"
@@ -99,7 +99,7 @@ The gate can sit after any tier, not only the last. Put one wherever a wrong res
 
 Tried once, on 31 December 2026, with Opus ([adoption gate records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/gate)): three edits from a live four-tier cycle were all passed and the gate opened. With one bad edit slipped into the same list, an edit to a command inside backticks, that edit was blocked, the gate closed and the three good edits still passed.
 
-Both steps add a paid call for each thing they check. Count them in the cycle's ceiling.
+Both steps add a paid call for each thing they check. The chain's `dry` ceiling leaves them out, so add each step's own plan ceiling when you tell the user what a cycle can cost.
 
 ## Size it
 

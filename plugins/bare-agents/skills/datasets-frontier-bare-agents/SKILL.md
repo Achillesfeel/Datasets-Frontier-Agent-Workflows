@@ -61,7 +61,7 @@ The figures behind this route are in [Start from a brief](references/workflows.m
 
 ## Pick a [workflow recipe](references/workflows.md)
 
-The table above names each recipe. Two settings it leaves out:
+The table above names each recipe in code style, such as `quick`. Set it as `recipe` in the job file. Two settings the table leaves out:
 
 - `contest` compares several writers. Add `"adversarial": true` to challenge their proposals.
 - Set `stages` or `writers` to vary models, effort, budgets or instructions.
@@ -86,7 +86,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_oneshot.py" --prompt-file "WORK/st
 python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" plan "WORK/JOB.json"
 ```
 
-The next command spends money. Replace `APPROVED_USD` with the total the user approved. Never choose it yourself.
+The next command spends money. Replace `APPROVED_USD` with the total the user approved. Never choose it yourself. Read the list under it before you run it.
 
 ```sh
 python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --execute --cap-usd APPROVED_USD
@@ -101,7 +101,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --exe
 - Ask only for missing facts that block the work.
 - Allow a nominal 5 US cents per one-shot batch for its probe, not per agent. Doers probe separately.
 - Keep secrets out. Keep permission checks and guard hooks on. Report blocked work.
-- Use `--contract` for one JSON object per packet, when you need `needs_context`. Ask for `PICK` lines when a script will confirm the quotes. Omit it for [grouped questions](references/commands.md#grouped-questions), which return an array for `questions.py check`.
+- Use `--contract` for one JSON object per packet, when you need `needs_context`. Ask for `PICK` lines when a script will confirm the quotes. Omit `--contract` for [grouped questions](references/commands.md#grouped-questions), which return an array for `questions.py check`.
 
 ## Hand over a whole fan-out
 

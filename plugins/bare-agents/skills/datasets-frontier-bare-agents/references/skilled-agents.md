@@ -45,7 +45,7 @@ Pick the shortest row that does the job and pass it to `--tools`. The agent uses
 ## Get approval
 
 - `--help` and reading local files make no model calls. A valid launch has no dry run. It prints the plan and proceeds without waiting.
-- Check that approval covers the model, data, folders, local changes, tools and total spend. The printed figure allows one `--budget-usd` per worker and one for the probe.
+- Check that approval covers the model, data, folders, local changes, tools and total spend. The printed figure allows one `--budget-usd` per worker and one for the probe, a small paid call that measures what an agent loads before its task.
 - With `--skill`, reserve another full budget per folder for discovery. Some folders share a read. Claude Code can start a model call before the launcher stops it. There is no discovery receipt, and the printed estimate and reported usage exclude it.
 - Include any separately authorised child launches. The launcher has no combined spending cap. Pushing, posting, deleting or acting outside the copy needs specific permission.
 - Write approved actions into the task. Tell the agent to stop and report if it needs more.

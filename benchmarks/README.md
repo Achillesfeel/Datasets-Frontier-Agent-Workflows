@@ -105,9 +105,11 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 | [drift/](trials/2026-12-31-loop/drift/) | Six packets, the expected verdicts, and the answers and receipts from Haiku and Fable |
 | [gate/](trials/2026-12-31-loop/gate/) | Two packets with Opus's answers and receipts |
 
-They are not in `results.json`, and `check.py` does not read them: the rules below say what a new trial must record and do not require a dataset row, and one run of each supports no rate.
+They are not in `results.json`, and `check.py` does not read them: the [new-trial rules](#verify-or-extend) say what a new trial must record and do not require a dataset row, and one run of each supports no rate.
 
 ### Which rows can I add?
+
+Add here means sum: which rows can be totalled without counting an attempt twice.
 
 | Question | Use this selection | Unit |
 |---|---|---|
@@ -128,8 +130,8 @@ The task counts, usage figures and receipt costs answer different questions. The
 
 ### Counting rules
 
-- `wall_s` spans dispatch through delivery. `helper_s` sums the measured local commands, which can overlap. `lookups` are inside those commands. `first_to_last_helper_s` includes time between commands. Never add these clocks. `reported_index_type` and `worker_reported_build_s` come from readers. The wrapper recorded the initial build **and** query together.
-- Tasks 1–3 cover audio playback, frequency bands and graphics-frame timing. Each reviewer array contains four grades from 0 to 2. Each task has eight possible points. Reviewers graded the same work. Treat them as two judgements, not twice as many tasks.
+- In `reader-trial.readers`, `wall_s` spans dispatch through delivery. `helper_s` sums the measured local commands, which can overlap. `lookups` are inside those commands. `first_to_last_helper_s` includes time between commands. Never add these clocks. `reported_index_type` and `worker_reported_build_s` come from readers. The wrapper recorded the initial build **and** query together.
+- Tasks 1–3 cover audio playback, frequency bands and graphics-frame timing. Each reviewer array (`reviewer_1`, `reviewer_2`) contains four grades from 0 to 2. Each task has eight possible points. Reviewers graded the same work. Treat them as two judgements, not twice as many tasks.
 - `logical_source_bytes` counts every observed file read, including repeats. `distinct_files` is per reader. It excludes the shared index and does not measure device traffic.
 - In `graded`, method totals, wording, goals and repeatability describe the same attempts. A cell groups three repeats. `zero` through `three` count cells by successful attempts. `wrong` and `other_nonpass` are distinct. For blind review use `reviews.outcomes` to separate invalid replies. `behaviour` removes a line limit present in `recorded`.
 - In `workflows` the repair breakdown covers 49 review jobs with a repair stage. `first_check = 1` means it passed. `object` means a reviewer objected. A fix verdict records the workflow decision. It does not establish a correct patch.

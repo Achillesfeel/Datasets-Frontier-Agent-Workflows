@@ -1,6 +1,6 @@
 # Experiments worth running
 
-**Start with R1.** The held readers finished sooner and lost marks. Establish where evidence went missing before spending more on parallelism. These are proposed contributions. Each can end in a negative result.
+**Start with R1, below.** In the [reader study](evidence.md#what-a-warm-lane-bought), the readers on the shared, already open index finished sooner and lost marks. Establish where evidence went missing before spending more on parallelism. These are proposed contributions. Each can end in a negative result.
 
 The [catalogue](../catalog.json) includes matching IDs and study references. The [dataset](../benchmarks/results.json) records prior observations. Please use small, original or openly licensed fixtures that another developer can run offline.
 

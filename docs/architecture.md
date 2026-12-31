@@ -1,6 +1,6 @@
 # How a job moves through the two skills
 
-Prefetch prepares and locates evidence. Bare Agents distributes bounded assignments. The person or model coordinating a job defines the outcome, reads the returns and decides what deserves another round.
+Prefetch prepares and locates evidence. Bare Agents distributes bounded assignments. The conductor, the person or model coordinating a job, defines the outcome, reads the returns and decides what deserves another round.
 
 This work grew out of staging shell commands before an agent needed their results. The early Claude Boost and Codex Boost experiments explored the cost of starting tools and repeating reads. The two current plugins separate the speed problem from the parallel work problem. They work independently and share a [file-based handover](#the-handover-contract). The early chronology comes from the maintainer's recollection. The Git history below starts at the recoverable public sources.
 
@@ -57,7 +57,7 @@ Prefetch is its own plugin. It has its own [manifest](../plugins/prefetch/.claud
 1. State a behaviour and how it will be checked. Record what must keep working and which files may change.
 2. Collect evidence. Use a direct read when the location is obvious. For repeated investigations, open a lane once and check freshness after edits.
 3. Inspect the packet and record the source revision. Choose the worker, budget and permitted tools. A packet can include callers or tests outside the editable list.
-4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. A relative `context` or `prefetch` path is read from the job file's folder. Run `plan` before considering paid execution. The [local demo](../demo.py) covers steps 2 to 4 on a fictional job and records no source revision.
+4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. A relative `context` or `prefetch` path is read from the job file's folder. Run `workflow.py plan` before considering paid execution. The [local demo](../demo.py) covers steps 2 to 4 on a fictional job and records no source revision.
 5. For an authorised run, check the candidate with trusted tests. Look at refusals and incomplete replies as well as the verdict. Compare the proposal with the actual files before applying it.
 6. Return the outcome, diff and evidence to the conductor. Keep the index available while the job still needs it. Record the status of the lane separately from the worker status.
 
@@ -127,11 +127,11 @@ claude plugin marketplace remove MARKETPLACE
 ```
 
 1. The first two lines show each installed plugin with its marketplace, and each marketplace you have added.
-2. Uninstall every copy that does not end in `@datasets-frontier-agent-workflows`, using the id exactly as the list shows it. The default scope is `user`. Give `--scope project` or `--scope local` for a copy installed there.
+2. Uninstall every copy that does not end in `@datasets-frontier-agent-workflows`, using the id exactly as the list shows it. The default scope is `user`. Give `--scope project` or `--scope local` for a copy installed there. By default `uninstall` also removes that plugin's saved data folder under `~/.claude/plugins/data/`. Add `--keep-data` to keep it.
 3. Remove each earlier marketplace by the name the list shows.
 4. Add this marketplace and install with the [install lines](../README.md#install-in-claude-code). Then check the active version with `claude plugin list`.
 
-By default `uninstall` also removes that plugin's saved data folder under `~/.claude/plugins/data/`. Add `--keep-data` to keep it. Inside Claude Code, `/plugin` shows the enabled source and version of each plugin.
+Inside Claude Code, `/plugin` shows the enabled source and version of each plugin.
 
 ## Source history
 

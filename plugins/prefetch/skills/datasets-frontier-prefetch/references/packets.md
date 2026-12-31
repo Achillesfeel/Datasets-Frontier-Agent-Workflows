@@ -13,7 +13,7 @@ Use this page to check a packet's rules, limits or omissions.
 - **Free steps** are building and inspecting packets. Both scripts run locally with no paid model calls or network requests. `packet.py --for` uses a local model only when one is installed and the brief names nothing. `--keywords-only` skips it.
 - **Have the user's approval** to read the source and write to the output folder. A task that names both folders gives it; otherwise ask and wait.
 - **Get authority** before you send a packet to an agent or service. This shares its contents and may use paid allowance.
-- **Get authority** before you run any command copied into a packet. A code packet lists under **How to run** the commands you pass to `packet.py` with `--command` (repeat it for more), or with `commands` in a list line. The script copies them but never runs them. Without them the heading is absent, and a folder packet never has it.
+- **Get authority** before you run any command copied into a packet. A code packet lists under **How to run** the commands you pass to `packet.py` with `--command` (repeat it for more), or with `commands` in a line of a [list file](#several-briefs). The script copies them but never runs them. Without them the heading is absent, and a folder packet never has it.
 
 ## Smallest check
 
@@ -31,7 +31,7 @@ Build one code packet.
 python -I -B scripts/packet.py --root . --brief "WORK/brief.md" --out "WORK/PREFETCH.md" --span 5
 ```
 
-- Expect exit 0, `ok: true` and `scripts/packet.py` in `files`.
+- The command prints one JSON row for each brief. Expect exit 0, and `ok: true` and `scripts/packet.py` in `files` in that row.
 - Open the packet and find lines 15-25 under **The code the brief names**.
 
 Fetch what surrounds that code with the same brief.
@@ -73,7 +73,7 @@ Try one real brief or small folder before you broaden the run.
 
 - **The brief can be vague.** It may name a `path:line`, a function such as `` `Shelf.add` ``, or nothing. With nothing named, the code is searched for, by meaning on the graphics card when a local model is installed, and the packet says so. Check that it is the code you mean. `--keywords-only` skips the model. It finds less, in about 2 seconds against 24 (the median over the 48 commits below).
 - **Two sizes from one run.** `--max-bytes` (default 24,000) limits the packet and `--wide-bytes` (default 72,000) the wider one, `NAME.wide.md`. The wider one is written only when something was left out. Its second line names the packet it belongs to: `Wider packet of: "NAME.md"`. A later run replaces or removes only the wider packet whose second line names its own packet's file name, letter for letter. Any other packet or empty file at `NAME.wide.md` is left as it is, and the row's `note` says so. A file there that is not a packet at all makes the row fail before anything is written. The named code comes first, then each section gives its best item in turn. **Not included** lists what had no room.
-- **One second pass.** `--missing-from ANSWER` takes a `needs_context` answer from `run_oneshot.py --contract` and adds what it asked for. It writes to `--out`, and the same `--out` replaces the first packet without asking: give it a new one to keep both. Pass the answer from the folder its run wrote: `results.jsonl` there must show that run as the last one for that answer, and passed. When the run recorded the answer's digest (`answer_sha256`), the file must still have those bytes. Without a digest, as in Bare Agents 2.8.12 and earlier, the name and any recorded length (`answer_bytes`) are checked. The packet notes explain that the length cannot detect a same-length change. An object recovered from prose (`NAME.recovered.json`) counts only when that run accepted it with `--accept-embedded-json`. An answer with no row there counts only when it is one whole JSON answer of the contract, bare or in one closed fence. Any other answer is refused with the reason, and the packet is not written: run the agent again into a fresh `--out-dir`. Prefetch never writes `results.jsonl`. The limit is then 72,000 bytes. What does not exist goes under **Not found**, so nobody asks a third time.
+- **One second pass.** `--missing-from ANSWER` takes a `needs_context` answer (a reader's reply that the packet lacked something) from Bare Agents' `run_oneshot.py --contract` and adds what it asked for. It writes to `--out`, and the same `--out` replaces the first packet without asking: give it a new one to keep both. Pass the answer from the folder its run wrote: `results.jsonl` there must show that run as the last one for that answer, and passed. When the run recorded the answer's digest (`answer_sha256`), the file must still have those bytes. Without a digest, as in Bare Agents 2.8.12 and earlier, the name and any recorded length (`answer_bytes`) are checked. The packet notes explain that the length cannot detect a same-length change. An object recovered from prose (`NAME.recovered.json`) counts only when that run accepted it with `--accept-embedded-json`. An answer with no row there counts only when it is one whole JSON answer of the contract, bare or in one closed fence. Any other answer is refused with the reason, and the packet is not written: run the agent again into a fresh `--out-dir`. Prefetch never writes `results.jsonl`. The limit is then 72,000 bytes. What does not exist goes under **Not found**, so nobody asks a third time.
 - **Many slices at once.** Put `"for": "slice"` on each line of a `--list-file`. The project is read once for all of them.
 - **Everything is matched by name.** A call made through a variable, a name built at run time or a config file is not found. The packet shows where to look. It does not prove who calls what.
 - Git is only read. Nothing the repository configures is run, and nothing is fetched. A shallow clone has only the history it holds.
@@ -108,7 +108,7 @@ The path rules, guards and secret rules below hold with `--for` too. The excerpt
 - `--max-bytes` defaults to 24,000 and caps the whole packet.
 - The script first drops test mentions, then narrows excerpts to 20, 15 and 12 lines either side (only the steps below your `--span`), then drops the last excerpts.
 - It skips files over 1,000,000 bytes and files with a zero byte in the first 8,192 bytes.
-- It skips unreadable-by-rule test files without listing them.
+- It skips, without listing them, test files that it would refuse if you named them: a secret name, a target outside the root, more than 1,000,000 bytes, a zero byte in the first 8,192 bytes or a file that cannot be read.
 - `ok: true` does not mean complete. The row's `dropped` field covers size cuts only.
 - The packet names the first 10 test files dropped for size and counts the rest. The row's `dropped` field names them all.
 - Open the packet and read **Not found** and **Not included** every time.

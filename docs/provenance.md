@@ -16,8 +16,8 @@ The two standalone repositories are accounted for here: 155 files, 57 pull reque
 | Tags | 0 | 0 |
 | Changelog versions | 33 | 34 |
 | Files | 87 | 68 |
-| Files identical | 70 | 51 |
-| Files adapted | 14 | 14 |
+| Files identical | 70 | 49 |
+| Files adapted | 14 | 16 |
 | Files brought | 2 | 2 |
 | Files removed | 1 | 1 |
 | Files missing | 0 | 0 |
@@ -105,7 +105,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 
 ### Bare Agents files
 
-51 of 68 are identical. Paths are inside `plugins/bare-agents/`.
+49 of 68 are identical. Paths are inside `plugins/bare-agents/`.
 
 | Folder | Identical files |
 |---|---:|
@@ -119,7 +119,6 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | `skills/datasets-frontier-bare-agents/examples/notice/src/` | 2 |
 | `skills/datasets-frontier-bare-agents/examples/paging/` | 3 |
 | `skills/datasets-frontier-bare-agents/examples/paging/src/` | 2 |
-| `skills/datasets-frontier-bare-agents/references/` | 2 |
 | `skills/datasets-frontier-bare-agents/scripts/` | 10 |
 | `tests/` | 14 |
 
@@ -139,7 +138,9 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [skills/datasets-frontier-bare-agents/references/commands.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md) | adapted | Paths and Prefetch links are the ones here. Links the 31 December 2026 trial records. |
 | [skills/datasets-frontier-bare-agents/references/complete-loop.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md) | adapted | Links the trial records, asks approval for one cycle at a time, applies edits to the source folder and leaves model choice to the model guide. The earlier guide said to make the gate's reviewer at least as strong as the stage that produced the edits. The combined rewrite left model choice to the model guide and dropped that clause. It is listed for the owner to rule on. |
 | [skills/datasets-frontier-bare-agents/references/full-guide.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md) | adapted | Folder path and Prefetch links are the ones here. Says how to pick wide packets out before a second launch. |
+| [skills/datasets-frontier-bare-agents/references/skilled-agents.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md) | adapted | Says what the probe is where the approval list first names it. |
 | [skills/datasets-frontier-bare-agents/references/synthesis.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md) | adapted | Names the skill folder by its path here. |
+| [skills/datasets-frontier-bare-agents/references/wide-waves.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md) | adapted | Says that the probe is the paid load check each launch runs before its workers start. |
 | [skills/datasets-frontier-bare-agents/references/workflows.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md) | adapted | Paths are the ones here, commands start from the skill folder and the study figures moved from the skill page are here. |
 | [tests/test_docs.py](../plugins/bare-agents/tests/test_docs.py) | adapted | Adds the first and last lines of the handover contract to the pinned lines. |
 

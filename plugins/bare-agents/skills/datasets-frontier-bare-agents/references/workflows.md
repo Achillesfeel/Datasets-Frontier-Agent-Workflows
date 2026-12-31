@@ -20,7 +20,7 @@ are called tiers.
 | `contest` | Several approaches could work | A shared reading goes to 2–10 independent writers. The check runs on each proposal. Passing ones get independent reviews. A blind judge chooses among distinct eligible options. |
 | `gated` | A trustworthy check decides the result | The check runs free on the originals first. One writer per rung of a model ladder. The first passing proposal wins, with no review. See [Climb a model ladder](#climb-a-model-ladder). |
 
-**The two pairs stop where the others would repair.** A rejection, a failed check or a writer who
+**The two pairs, `build-review` and `read-write`, stop where the others would repair.** A rejection, a failed check or a writer who
 needs more ends the run with exit 6, and `reason` says why. Read it and choose the next step: fetch
 what was missing, correct the request, or take a longer recipe. If a `read-write` reader says no change
 is needed and the check passes on the untouched files, no writer is called.
@@ -102,7 +102,8 @@ executing generated code. Start with `src/label.txt` containing `Closed` and a n
   callers, tests, docs and history that `files` leaves out. It is evidence only. A file still has to be in
   `editable` before it can be changed, so add any file the packet shows must change too.
 - `jobs` is 1–16. A batch groups workers with the same model, effort and budget.
-  Each batch starts one load probe. The default effort is `low`.
+  Each batch starts one load probe, a small paid call that measures what an agent loads before its task.
+  The default effort is `low`.
 
 **Trust boundary.** The user must trust the job, checker, executable paths and
 Prefetch source. A copy protects the patch target. It does not sandbox a process.
@@ -154,7 +155,7 @@ correct and 30 wrong patches. One typed line gave 25 correct and a paragraph 32.
 2. Read and correct `BRIEF.draft.md` in `output` with the user. Get the corrections in
    the user's own words. Ticks, lettered answers or one example showed no clear gain
    over an unread draft. Settle every line ending in a question mark. Nothing
-   continues from a draft.
+   continues from a draft: no later command reads it, and `--reuse` is for `plan` and `run` only.
 3. Save the confirmed text, at most 4,000 bytes, and set `brief_file` to its path
    relative to the job. Choose a fresh `output`. `plan` and `run` require a `check`.
    If the job has none, [draft one first](#draft-the-check-from-the-brief). Then plan and run. Every prompt
@@ -326,7 +327,8 @@ never change the reply format. Omit `writers` for two different default prompts.
 ```
 
 Use only active roles among `read`, `write`, `review`, `challenge`, `adjudicate`,
-`repair` and `contest`. When a `review` job's request is already precise,
+`repair` and `contest`. The `contest` stage is the contest judge, and `adjudicate` settles an input a
+challenger disputes. When a `review` job's request is already precise,
 `"stages": {"read": false}` drops the reader and its probe. `build-review` has only `write` and `review`,
 and `read-write` only `read` and `write`. To give the reviewer a stronger model than the builder, set
 `"stages": {"review": {"model": "opus", "budget_usd": 1.0}}`. A repeated review or challenge inherits its original
