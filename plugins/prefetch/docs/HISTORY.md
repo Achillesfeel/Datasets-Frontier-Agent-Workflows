@@ -89,7 +89,7 @@ Version 1.12.0 (`15ee416`) added `--for slice` and `--for job`. To test them, th
 
 Even the wider packet missed 69 files. With only a commit title, the comparison included the named file too. Keywords found 83 of 197 files in about 2 seconds per change at the median. Meaning search found 102 in about 24 seconds. [The replay notes](../skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job) explain the different totals. Some original repositories are private. Version 1.13.2 added [replay on your own history](../benchmarks/README.md#replay-your-own-commits).
 
-The documentation lagged behind the code. Version 1.12.1 brought the two routes into the other guides. Version 1.13.0 restored advice on sizing packets and dividing a read into two passes. When `1da0859` shortened the changelog, the full earlier notes remained in Git at `759cb307`.
+The documentation lagged behind the code. A docs-only pull request, #3 of the earlier standalone repository (`4bebf07`), restored operating guidance that an earlier tidy had removed from the skill page and the reference guides. Version 1.12.1 brought the two routes into the other guides. Version 1.13.0 restored advice on sizing packets and dividing a read into two passes. When `1da0859` shortened the changelog, the full earlier notes remained in Git at `759cb307`.
 
 ## The handoff in 1.15.2
 
@@ -140,3 +140,23 @@ On 31 December 2026 the chain in Bare Agents' complete loop was rehearsed once o
 ### One home
 
 Prefetch is now developed in the combined repository. At the move, the scripts were byte for byte the same as those at the tip of the earlier standalone repository (`d0e8a08`). This history, the [contributor notes](../.claude/CLAUDE.md) and the standalone changelog accounts came across. The earlier repositories are being absorbed into the owner's private archive. [The handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) states what passes between the two plugins. [Where the earlier repositories went](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#where-the-earlier-repositories-went) and the [provenance record](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance.md) trace the rest. The measurement links above are pinned to earlier commits. The current evidence page lists what this history reports under [Reported in the earlier histories](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md#reported-in-the-earlier-histories).
+
+## Checks recorded in the pull requests
+
+These checks are reported in the earlier pull request descriptions. They are kept word for word in [`docs/provenance/prefetch.json`](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance/prefetch.json), under each pull request's `body`. They cannot be recounted here: the test suite has changed since, and the original machines and inputs are not in this repository. The table lists the ones no other page carried. Pull request numbers belong to the earlier standalone repository. A platform limit describes the day of that pull request, not the checks that run now.
+
+| Pull request | Version | What was reported |
+|---|---|---|
+| #2 | 1.9.2 | "227 tests passed on Windows. Two file-system cases were skipped." "The paired replay matched 216 packet files and rejected stale text after the timestamp was restored." "The examples and grouped hand-off passed with Bare Agents 2.5.2." |
+| #3 | 1.10.0, docs only | "Restores 66 lines of operating guidance that an earlier tidy removed from the skill page and 6 reference guides." "Tests: 227 passed, 2 skipped." |
+| #4 | 1.10.0 | "Full suite: 457 passed, 3 skipped." "Not run on Linux or macOS." The pull request "was then read in 135 slices across both repos by two reviewers per slice: 264 of 270 verdicts were merge; the 4 blocking remarks were checked one by one (2 not real, 1 disproved by running gh, 1 reworded)." |
+| #5 | 1.11.0 | "A separate reader went over every changed script. Its two blocking findings are fixed and tested." |
+| #6 | 1.11.1 | "full suite on Windows, 743 passed, 3 skipped." "Not run on Linux or macOS." |
+| #7 | 1.11.2 | "No script changed. On a 322-file project the page's own command ran on the card (`dml:1`) in 6.3 s, 0.36 s against an open RAM index, and 0.22 s on keywords alone. 743 tests passed, 3 skipped." |
+| #8 | 1.11.3 | "full suite on Windows, 1,022 passed." |
+| #11 | 1.12.0 | "1,059 tests pass on Windows. The packet without `--for` is unchanged." |
+| #13 | 1.12.2 | "Four faults, found in review and decided by the owner." "1,071 tests pass on Windows. On a real card held 93% busy the run moved to the processor, and back to the card afterwards." |
+| #14 | 1.13.0 | Tests: "Lines went from 23,417 to about 18,400." Gone: "the helper that let each file run on its own. Use `python -m pytest tests`." Changelog: "580 lines are now 117." |
+| #18 | 1.14.0 | "14 new tests. The proof set failed on `main` and passed here, each run twice. 4 of the 14 are controls that pass on both: they pin behaviour that must not change." "Full suite on Windows: 1,088 passed, 5 skipped." |
+| #19 | 1.14.0 | "41 new tests across `lane.py`, `holder.py` and `bridge.py`. The proof set fails on the close-page fix alone and passes here, each watched twice." "Full suite on Windows: 1,129 passed, 5 skipped." "Tested on Windows only." |
+| #20 | 1.14.0 | "5 new tests, one with a real child process as the slow keeper. The proof set failed on the ownership fix alone and passed here, each run twice." "Full suite on Windows: 1,134 passed, 5 skipped." "A second, independent reviewer timed both real waits: 60.0 s and 5.0 s, each reported correctly, with a clean retry." "The keeper-wait tests ran on Windows only before this pull request. The Ubuntu job here is their first run on Linux." |

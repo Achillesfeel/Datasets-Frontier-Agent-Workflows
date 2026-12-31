@@ -87,6 +87,8 @@ The [data dictionary](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Wo
 
 **2.8.12, 31 December 2026.** The [release](../CHANGELOG.md#2812) corrected the one-shot timeout help, separated unknown worker costs from unknown probe costs, and explained inferred recovery and failures kept across chain retries. The example builder also recognised Prefetch 1.15.3. The earlier standalone repository took it in pull request #26 (`ee0d6e9`). The combined repository matched it in [17d1493](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/commit/17d14931a7387ca401d24c92c2a061c8baa9f8c3).
 
+**A guide change with no version of its own.** Pull request #27 of the earlier standalone repository (`33818ce`) changed the [cleanup guidance](../skills/datasets-frontier-bare-agents/references/commands.md#run-doers) and no script. Before cleanup, check ignored files as well as untracked work and receipts. A named branch may exist only in the temporary clone, so confirm that the commits you keep are reachable in the repository you keep.
+
 **2.8.13, unreleased.** The [full entry](../CHANGELOG.md#2813) lists the changes. The main ones:
 
 - **Receipts say what they are about.** Each row names its packet and answer and carries digests of the prompt and the written answer. Prefetch 1.15.0 already checked those fields, but no release wrote them. An answer edited after its run passed.
@@ -117,5 +119,19 @@ Every planted cheat was visible in the change the reviewer was shown. A cheat hi
 Standalone 2.8.13 was prepared at `2e4a154` as pull request #28 of the earlier standalone repository. The combined repository made the same script changes, then tidied the skill page and guides. At this move the scripts match that revision.
 
 This history, the contributor notes and the standalone changelog accounts then came into the combined repository. It is now the one home of both plugins, and the earlier repositories are being absorbed into the owner's private archive. The [changelog](../CHANGELOG.md) keeps both accounts where the two repositories gave the same version number different notes. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) says what passes between the plugins. The [provenance page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance.md) traces the older material. The [evidence page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md#reported-in-the-earlier-histories) says which counts come only from this history and which of its measurements are already in the dataset. The move changed documents only.
+
+## Checks recorded in the pull requests
+
+These checks are reported in the earlier pull request descriptions. Each description is kept word for word in the [provenance record](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance/bare-agents.json), under that pull request's `body`. The original runs and logs are outside this history, so none of these figures can be recounted here. The table holds the reports that no other page here carried. The numbers are pull requests of the earlier standalone repository.
+
+| Pull request | Version | What was reported |
+|---|---|---|
+| #17 | 2.8.6 | The fix that keeps `.claude/rules` above a job out of a worker was "Checked with real workers, including under a folder named with brackets." |
+| #18 | 2.8.7 | The 43 logs with a model swap were "37 Sonnet swaps, 6 Opus swaps". |
+| #23 | 2.8.10 | "The interrupted-copy regression reproduced on the original workflow, with successful and legacy reuse controls." "The full workflow suite passed with 214 tests and 135 subtests." |
+| #24 | 2.8.10 | The missing-memory test was isolated from real cgroup readings, so that it simulates a host with no available memory measurement. "Production calibration code is unchanged." |
+| #25 | 2.8.11 | "Windows suite on the candidate code passed 1,092 tests with ten skips." "No live installation or paid calls." |
+| #27 | none of its own | "Both guide-link and package-boundary checks passed on the proposed text." |
+| #28 | 2.8.13 | On Windows with Python 3.12: "1103 passed, 10 skipped (POSIX signals, umask, symlinks)". "Baseline on `main`: 1093 passed, 10 skipped." Hosted CI passed on Ubuntu and Windows. "Each new test was seen to fail without its fix." "A fresh reviewer that did not write the change tried to reject the diff. Its findings are fixed in `5c07bea` and `c1a8bfe`." "Not run on macOS." "The 2.8.11 rewrite dropped 14 working instructions." |
 
 [Current skill](../skills/datasets-frontier-bare-agents/SKILL.md) · [Release notes](../CHANGELOG.md) · [Benchmarks](../benchmarks/README.md)

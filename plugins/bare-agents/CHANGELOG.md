@@ -209,4 +209,4 @@ First release in [Datasets-Frontier-Bare-Agents](https://github.com/Achillesfeel
 
 ## 1.0.0 to 2.2.0
 
-These came out under the earlier `bare-agents` name. Their changelog was `CHANGELOG.md` at commit `7d3690236fd6533ea835436cd4140c09f5295e2f` of that predecessor repository.
+These came out under the earlier `bare-agents` name. [Their release notes as kept in this repository's history](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/12df774181bb4de952c1d62f307903fa7cd893f9/CHANGELOG.md#earlier-public-releases). The predecessor's own changelog was at commit `7d3690236fd6533ea835436cd4140c09f5295e2f` of the `bare-agents` repository.

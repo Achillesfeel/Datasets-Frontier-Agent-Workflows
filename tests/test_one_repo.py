@@ -497,3 +497,17 @@ def test_the_earlier_repositories_are_absorbed_not_shelved():
         assert not re.search(r"\b(?:archived|read-only|retired|database repo|sqlite)", words, re.I)
     assert "(provenance.md)" in where and "|" not in where, "the record has one home, the provenance page"
     assert "| Follow-on step | Who starts it | Evidence it needs |" in section("The two repositories and what happens next")
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_a_skill_page_has_no_dollar_sign_before_a_digit(name):
+    # Claude Code reads a dollar sign and a digit as an argument placeholder
+    # when a skill page loads with arguments, so the pair must not appear.
+    page = ROOT / "plugins" / name / "skills" / f"datasets-frontier-{name}" / "SKILL.md"
+    found = [
+        f"{number}: {line.strip()}"
+        for number, line in enumerate(text(page).splitlines(), 1)
+        if re.search(r"\$\d", line)
+    ]
+    assert not found, f"{page.relative_to(ROOT)} has a dollar sign before a digit: {found}"
+    assert "dollar sign directly before a digit" in text(ROOT / "CONTRIBUTING.md")

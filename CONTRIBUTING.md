@@ -102,6 +102,7 @@ All 18 command-line scripts printed usage. Seventeen returned zero for `--help`.
 ## Send a focused change
 
 - Read the contributor notes of the plugin you change, for [Prefetch](plugins/prefetch/.claude/CLAUDE.md) or [Bare Agents](plugins/bare-agents/.claude/CLAUDE.md).
+- When you edit a skill page, a `SKILL.md`, do not write a dollar sign directly before a digit. When the page loads with arguments, that pair is read as an argument placeholder and swapped for a stray word. Write the amount in words. This rule comes from the Bare Agents 2.1.0 notes. A [test](tests/test_one_repo.py) checks both skill pages.
 - Name the problem and affected plugin. Include a small working case beside the failure. If a packet, schema or command changes, check the consumer too.
 - Keep the plugins independently usable. Preserve explicit paths for jobs that use a different checkout. Check entry points, examples and versions in [catalog.json](catalog.json). Send changes here. The [earlier repositories](docs/architecture.md#where-the-earlier-repositories-went) are being absorbed into the owner's private archive and take no changes.
 - For experiments include the baseline, fixed inputs, checks, repeats, failure counts, setup time and limitations. Use a new study ID or identify exactly which rows you are correcting. Follow the [dataset guide](benchmarks/README.md). Rebuild the chart with `python -I -B benchmarks/chart.py --write` only if its observations change.

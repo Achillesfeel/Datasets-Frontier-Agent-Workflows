@@ -166,6 +166,8 @@ These counts come only from those histories. They describe the predecessor proje
 
 The histories also retell measurements that are already in the dataset. Count each once.
 
+Near its end, each of the two histories has a section named 'Checks recorded in the pull requests'. The two sections hold the test counts, timings and limits reported in the earlier pull request descriptions. Those figures cannot be recounted here either.
+
 | Reported in the history | Dataset table |
 |---|---|
 | First `build-review` run: 20,000 withheld inputs, 7,468 earlier successes kept by both fixes, 3,662 empty cases rescued by the alternative, 306 more than the first fix. US$0.26 and 44 seconds. | `casework.competing_fixes` |

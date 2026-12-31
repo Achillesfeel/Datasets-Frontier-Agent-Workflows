@@ -50,7 +50,7 @@ python -I -B skills/datasets-frontier-prefetch/scripts/packet.py --root . --brie
 
 Open `../../../demo-job.md` to inspect the function, callers, tests, docs and any Git history found at the current paths. For a small change, `--for slice` fetches only the code, its users and its tests.
 
-The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
+The move into `plugins/prefetch` changed the file paths. To see earlier changes to `packet.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/packet.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
 
 On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job)
 
