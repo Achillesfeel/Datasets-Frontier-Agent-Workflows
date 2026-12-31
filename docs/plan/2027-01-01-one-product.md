@@ -1,6 +1,6 @@
 # Plan: Frontier Loadout as one product
 
-**Status:** stages 1 to 5 are done. Stage 6 waits for the merge of this pull request.
+**Status:** finished on 1 January 2027. The repository has its new name, the two old ones are archived, and the four logins were read back.
 
 **Done means:** a stranger can open the repository, see what the product is and what is proven, install it and use it. Every document and every number from the two retired plugins is either in its one home here or listed as left out, with the reason.
 
@@ -41,7 +41,7 @@
   - Check: the numbers decide which profiles stay. If a skill does not help, the page says that.
 - [x] **5. The front page.** Rewrite what the product is, who it is for, what it costs, and when not to use it. Every claim comes from stage 2. New description, topics and name on GitHub.
   - Check: a bare agent that sees only the page says what the product is and what is not proven. A new chat installs it from the page alone.
-- [ ] **6. Hand over.** Retire the two old repositories, move the four logins and the setup repository to the new name, and run one real job on each login.
+- [x] **6. Hand over.** Retire the two old repositories, move the four logins and the setup repository to the new name, and run one real job on each login.
   - Check: read back from each login, and `STATUS.md` says the furthest point proven.
 
 Order: 1, then 2. 3 and 4 can run side by side after 2. Then 5, then 6.

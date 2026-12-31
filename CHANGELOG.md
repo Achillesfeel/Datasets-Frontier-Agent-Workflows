@@ -1,5 +1,9 @@
 # Changes
 
+## Frontier Loadout 1.1.1, 1 January 2027
+
+`send.py` also keeps an answer when only part of it could be matched to its files. 1.1.0 kept it only when none could.
+
 ## Frontier Loadout 1.1.0, 1 January 2027
 
 - **The repository is `Frontier-Loadout`**, and so is its marketplace. If you installed it before, add the marketplace again and install `frontier-loadout@frontier-loadout`.
