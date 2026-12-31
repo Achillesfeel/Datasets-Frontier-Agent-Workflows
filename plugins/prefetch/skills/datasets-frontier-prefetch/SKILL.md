@@ -82,7 +82,7 @@ For `meaning_packet.py`:
 - For checked workflows, use [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents). Its installed command is `/datasets-frontier-bare-agents:datasets-frontier-bare-agents`. Set the job’s `prefetch` key to the resolved absolute path of `${CLAUDE_SKILL_DIR}/scripts/job_packet.py` from this Prefetch skill. The workflow calls that script itself. If Bare Agents is not installed, stop and ask the user to install it.
 - For a small, targeted change use its `build-review` or `read-write` pair. Name the packet from `packet.py --for slice` in the job's `context` key, so both agents see the callers and tests. For a bigger job use `--for job` and one of its longer recipes.
 - Run `plan` first. Execution needs explicit approval for data, model and spend.
-- Proposals go to a new folder. Apply one without asking when the user asked for the change to be made, the check passes and it can be undone, as in a clean Git tree. Otherwise ask first, and always ask when it deletes a file or touches client or private data. Then say what changed.
+- Proposals go to a new folder and nothing is applied for you. Apply one without asking only when all three hold: the user asked for the change to be made, it passed the job's check, and it can be undone, as in a clean Git tree. Otherwise show it and ask first, and always ask when it deletes a file or touches client or private data. Then say what changed.
 - Use only checks the user named or that already exist in the project unchanged by the proposal. A check that executes the proposed code runs in a copy outside the project. If you cannot do that, stop and ask the user.
 
 ## Check

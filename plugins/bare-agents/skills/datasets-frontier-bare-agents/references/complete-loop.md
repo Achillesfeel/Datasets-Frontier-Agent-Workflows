@@ -53,7 +53,7 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
 
 5. **Check and gate what came back** before you adopt any of it: the two sections after this list.
 
-6. **Apply only with separate approval**, to a copy first: `run_chain.py apply`, as [chains](chains.md#start-with-one-file) shows. Check the copy. Then apply the same result to the folder `source_root` names, with `--target`: the lane and the next cycle read that folder, so edits left in a copy are not seen.
+6. **Apply under [the apply rule](../SKILL.md#check-the-result)**, to a copy first: `run_chain.py apply`, as [chains](chains.md#start-with-one-file) shows. Check the copy. Then apply the same result to the folder `source_root` names, with `--target`: the lane and the next cycle read that folder, so edits left in a copy are not seen.
 
 7. **Refresh what the lane knows.** After any edit to the source, from the Prefetch skill folder:
 

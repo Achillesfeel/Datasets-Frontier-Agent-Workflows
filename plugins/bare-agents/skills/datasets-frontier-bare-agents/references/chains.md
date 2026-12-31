@@ -11,7 +11,7 @@
 |---|---|---|
 | `dry` | Free, writes nothing | Exit 0 and a printed plan |
 | `run` | Paid, needs approval for data, models, agent count and ceiling | Exit 0 and a complete `final/SUMMARY.md`. For exit 6, see [Handle failures and retries](#handle-failures-and-retries) |
-| `apply` | No model cost, needs separate approval to edit the target | Exit 0 and every edit marked `applied` in `final/APPLY.md` |
+| `apply` | No model cost. It edits the target, so [the apply rule](../SKILL.md#check-the-result) decides whether you ask first | Exit 0 and every edit marked `applied` in `final/APPLY.md` |
 
 - `run` sends the listed files and rules to the models.
 - The `src` folder inside the output folder is a copy, so your own files stay as they are. It does not hold a script back: anything you run there can still reach your other files and the network.
@@ -60,9 +60,11 @@ python -I -B scripts/run_chain.py run "JOB/chain.json" --cap-usd 2.20
 
 - Check that readers and writers show `1/1 answered`.
 - Reviewers (`w3`) and deciders (`w4`) show `1/1 answered` only when the writers produce an edit. With no edit they start no agent and say why. In that case skip step 3, report the writers' notes from `final/A-FINAL.md`, and ask before a new paid run.
-- Read `final/A-FINAL.md` and `final/A-edits.json`. Entries under `dropped` will not be applied. Show every kept edit and every `dropped` entry when you ask for the edit approval in step 3.
+- Read `final/A-FINAL.md` and `final/A-edits.json`. Entries under `dropped` will not be applied. Show every kept edit and every `dropped` entry before step 3.
 
-**3. Apply after separate edit approval**
+**3. Apply, under the apply rule**
+
+Chain edits have passed no check of their own. Follow [the apply rule](../SKILL.md#check-the-result): ask first, unless the user asked for the change, the edits passed a check and the target can be undone. Apply to a copy first.
 
 ```sh
 python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree"
