@@ -5,7 +5,7 @@
   replay.py score DIR ENGINE_HOME WAVE             which fixes each stage pointed at, and which stage lost the rest
 
 Git history is the answer sheet, so nobody has to mark the answers. A hit is an output within 8 lines of a line the fix changed.
-That is a place, not a proof that the output says the right thing: read the hits. DIR is outside every repository.
+That is only a place. In the first runs fewer than half of the hits named the fault that was fixed, so read them with --show. DIR is outside every repository.
 """
 import argparse
 import json
