@@ -21,6 +21,7 @@ Exit codes: 0 finished, 1 finished with something open, 2 wrong arguments, 4 not
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -30,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-from crew import Crew, Lane, Stop, quiet, remember
+from crew import LANE, Crew, Lane, Stop, quiet, remember
 
 HERE = Path(__file__).resolve().parent
 PLAN = """Plan this job so that different makers can build it at the same time without talking to each other.
@@ -81,50 +82,75 @@ The pieces are in place already: {ids}. Do only what joins them: what starts it,
 
 class Build:
     def __init__(self, a):
-        self.a, self.t0, self.out = a, time.time(), Path(a.go_on or a.out or Path.home() / ".frontier" / "builds" / time.strftime("%Y%m%d-%H%M%S")).resolve()
+        self.a, self.t0, self.out = a, time.time(), Path(a.go_on or a.out or Path.home() / ".frontier" / "builds" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}").resolve()
         self.out.mkdir(parents=True, exist_ok=True)
         f = self.out / "state.json"
-        self.s = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else dict(ask=a.ask, root=a.root and str(Path(a.root).resolve()), check=a.check, pieces=a.pieces, usd=0.0, seconds=0.0, steps=[], made={}, attacks={})
-        self.s["cap"], self.before = a.cap_usd or self.s.get("cap", 25.0), self.s["seconds"]
+        self.s = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else dict(ask=a.ask, root=a.root and str(Path(a.root).resolve()), check=a.check, pieces=a.pieces, usd=0.0, paid={}, seconds=0.0, steps=[], made={}, attacks={}, unseen=[])
+        self.s["cap"], self.before, self.held = a.cap_usd or self.s.get("cap", 25.0), self.s["seconds"], 0.0
 
     def say(self, n, name, text):
         self.s["seconds"] = round(self.before + time.time() - self.t0, 1)
         self.s["steps"].append(f"{n} {name}: {text}")
-        print(f"[{self.s['seconds']:5.0f}s US${self.s['usd']:.2f}] {n:>2} {name:10} {text}", flush=True)
         self.save()
+        print(f"[{self.s['seconds']:5.0f}s US${self.s['usd']:.2f}] {n:>2} {name:10} {text}", flush=True)
 
     def save(self):
-        (self.out / "state.json").write_text(json.dumps(self.s, indent=1), encoding="utf-8")
+        new = self.out / "state.new"                # swapped in whole, so being killed while it saves loses nothing
+        new.write_text(json.dumps(self.s, indent=1), encoding="utf-8")
+        os.replace(new, self.out / "state.json")
 
     async def loop(self, ask, out, *more, share):
-        """One run of loop.py. (its exit code, its folder)"""
-        if (out / "run.json").is_file() and "--again" not in more:
-            return 0, out
-        if out.is_dir():
+        """One run of loop.py. (its exit code, its folder). One that ended is not run again."""
+        old = json.loads((out / "run.json").read_text(encoding="utf-8")) if (out / "run.json").is_file() else {}
+        if "code" in old and not old["stopped"]:
+            self.pay(out.name, old["usd"])
+            return old["code"], out
+        if out.is_dir():                            # it was stopped half way
+            self.pay(f"{out.name}, stopped", self.s["paid"].get(f"{out.name}, stopped", 0) + max(old.get("usd", 0), self.s["paid"].pop(out.name, 0)))
             shutil.rmtree(out)
-        left = self.s["cap"] - self.s["usd"]
-        if left <= 0.2:
+        mine = min(share, self.s["cap"] - self.s["usd"] - self.held)
+        if mine <= 0.2:
             raise Stop(f"the cap of US${self.s['cap']:.2f} is reached. Go on with --go-on {self.out} --cap-usd MORE", 1)
         words = self.out / f"{out.name}.ask.txt"
         words.write_text(ask, encoding="utf-8")
+        self.held += mine
         with open(self.out / f"{out.name}.log", "wb") as log:
-            p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(HERE / "loop.py"), f"@{words}", "--out", str(out), "--cap-usd", f"{min(left, share):.2f}", *more,
+            p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(HERE / "loop.py"), f"@{words}", "--out", str(out), "--cap-usd", f"{mine:.2f}", *more,
                                                      stdout=log, stderr=log, **quiet())
             code = await p.wait()
+        self.held -= mine
         if (out / "run.json").is_file():
-            self.s["usd"] = round(self.s["usd"] + json.loads((out / "run.json").read_text(encoding="utf-8"))["usd"], 4)
+            self.pay(out.name, json.loads((out / "run.json").read_text(encoding="utf-8"))["usd"])
         if code == 11:
             raise Stop(f"a usage limit. Go on later with --go-on {self.out}", 11)
         return code, out
+
+    def pay(self, name, usd):
+        self.s["paid"][name] = usd
+        self.s["usd"] = round(sum(self.s["paid"].values()), 4)
+        self.save()
 
     def files(self, folder):
         return {f.relative_to(folder / "files").as_posix(): f for f in sorted((folder / "files").rglob("*")) if f.is_file()} if (folder / "files").is_dir() else {}
 
     async def attack(self, crew, lane, piece, folder):
         made = "\n\n".join(f"=== {n}\n{f.read_text(encoding='utf-8', errors='replace')[:60_000]}" for n, f in self.files(folder).items())
-        rules = "You can look at the project the piece goes into.\n" if lane else ""
-        said = await crew.ask("opus", ATTACK.format(ask=self.s["ask"], together=self.s["together"], made=made, rules=rules, **{k: piece[k] for k in ("what", "brief")})) or ""
-        return "" if re.search(r"(?m)^\W*HOLDS\b", said) else re.split(r"(?m)^\W*BROKEN\b", said)[-1].strip()
+        rules = LANE.format(turns=4) if lane else ""
+        for _ in range(2):
+            said = await crew.ask("opus", ATTACK.format(ask=self.s["ask"], together=self.s["together"], made=made, rules=rules, **{k: piece[k] for k in ("what", "brief")}), lane.look if lane else None) or ""
+            if re.search(r"(?m)^\W*HOLDS\b", said):
+                return ""
+            if re.search(r"(?m)^\W*BROKEN\b", said):
+                return re.split(r"(?m)^\W*BROKEN\b", said)[-1].strip() or "it broke, and the attacker did not say how"
+        self.s["unseen"].append(piece["id"])
+        return ""
+
+    async def attack_all(self, crew, lane, pieces, n, name):
+        found = await asyncio.gather(*(self.attack(crew, lane, p, self.out / "pieces" / p["id"]) for p in pieces))
+        self.s["attacks"] = {p["id"]: f for p, f in zip(pieces, found)}
+        self.s["attacked" if n == 5 else "verified"] = True         # saved with the line below, so it is never done twice
+        bad = [p["id"] for p, f in zip(pieces, found) if f]
+        self.say(n, name, "nothing to check again" if not pieces else f"{len(bad)} of {len(pieces)} broke: {', '.join(bad)}" if bad else f"all {len(pieces)} hold")
 
     async def run(self):
         s, a = self.s, self.a
@@ -141,11 +167,17 @@ class Build:
             plan = self.files(folder).get("plan.json")
             if not plan:
                 raise Stop(f"no plan came back. See {self.out / 'plan.log'}")
-            plan = json.loads(plan.read_text(encoding="utf-8"))
+            try:
+                plan_ok(plan)
+                plan = json.loads(plan.read_text(encoding="utf-8"))
+            except (AssertionError, AttributeError, KeyError, TypeError, ValueError) as e:
+                raise Stop(f"the plan cannot be used: {e!r}. See {folder}")
             s["together"], s["plan"] = plan["together"] if isinstance(plan["together"], str) else json.dumps(plan["together"], indent=1), plan["pieces"]
             self.say(2, "plan", f"{len(s['plan'])} pieces: " + ", ".join(p["id"] for p in s["plan"]))
             self.say(3, "doubt", "the judge and the adversary passed it" if code == 0 else "not passed by the judge, so look at it: " + str(folder / "files" / "plan.json"))
-        share = max(1.0, (s["cap"] - s["usd"]) * 0.6 / len(s["plan"]))
+        share = (s["cap"] - s["usd"]) * 0.6 / len(s["plan"])
+        if share < 0.6 and len(s["made"]) < len(s["plan"]):
+            raise Stop(f"US${s['cap']:.2f} is too little for {len(s['plan'])} pieces. Go on with --go-on {self.out} --cap-usd MORE", 1)
 
         async def make(p):
             async with gate:
@@ -163,68 +195,71 @@ class Build:
             self.say(4, "build", f"{sum(v == 'passed' for v in s['made'].values())} of {len(s['plan'])} pieces passed by their judge")
         room = self.out / f"crew-{os.getpid()}"
         room.mkdir()
-        crew = Crew(argparse.Namespace(cap_usd=max(0.5, s["cap"] - s["usd"]), at_once=12, timeout=600, turns=0), room)
+        crew = Crew(argparse.Namespace(cap_usd=s["cap"] - s["usd"], at_once=12, timeout=600, turns=4), room)
         try:
-            for n, name in ((5, "attack"), (7, "verify")):
-                if name in s:
-                    continue
-                todo = [p for p in s["plan"] if n == 5 or s["attacks"].get(p["id"])]
-                found = await asyncio.gather(*(self.attack(crew, lane, p, self.out / "pieces" / p["id"]) for p in todo))
-                s["attacks"], s[name] = {p["id"]: f for p, f in zip(todo, found)}, True
-                bad = [p for p, f in zip(todo, found) if f]
-                self.say(n, name, "nothing to check again" if not todo else f"all {len(todo)} hold" if not bad else f"{len(bad)} of {len(todo)} broke: " + ", ".join(p["id"] for p in bad))
-                if n == 5 and bad:
-                    async def patch(p):
-                        old, new = self.out / "pieces" / p["id"], self.out / "pieces" / (p["id"] + ".new")
-                        async with gate:
-                            await self.loop("Someone tried it, and this is what broke:\n" + s["attacks"][p["id"]], new, "--again", str(old), "--shape", "2,1,1,1", "--rounds", "1", "--at-once", "5", share=share)
-                        if self.files(new):
-                            old.rename(old.with_name(p["id"] + ".first"))
-                            new.rename(old)
-                    await asyncio.gather(*map(patch, bad))
-                    self.say(6, "patch", f"{len(bad)} went back round")
-                elif n == 5:
-                    self.say(6, "patch", "nothing to patch")
+            if "attacked" not in s:
+                await self.attack_all(crew, lane, s["plan"], 5, "attack")
+            bad = [p for p in s["plan"] if s["attacks"].get(p["id"])]
+            if "patched" not in s:
+                async def patch(p):
+                    old, new = self.out / "pieces" / p["id"], self.out / "pieces" / (p["id"] + ".new")
+                    if old.with_name(p["id"] + ".first").is_dir():
+                        return                      # done before it was stopped
+                    async with gate:
+                        await self.loop("Someone tried it, and this is what broke:\n" + s["attacks"][p["id"]], new, "--again", str(old), "--shape", "2,1,1,1", "--rounds", "1", "--at-once", "5", share=max(share, 0.6))
+                    if self.files(new):
+                        old.rename(old.with_name(p["id"] + ".first"))
+                        new.rename(old)
+                for x in await asyncio.gather(*map(patch, bad), return_exceptions=True):
+                    if isinstance(x, Exception):
+                        raise x
+                s["patched"] = True
+                self.say(6, "patch", f"{len(bad)} went back round" if bad else "nothing to patch")
+            if "verified" not in s:
+                await self.attack_all(crew, lane, bad, 7, "verify")
         finally:
             crew.close()
-            s["usd"] = round(s["usd"] + crew.spent, 4)
+            self.pay(f"attackers {os.getpid()}", crew.spent)
             shutil.rmtree(room, ignore_errors=True)
         still = {k: v for k, v in s["attacks"].items() if v}
         if "wired" not in s:
             whole, mine = self.out / "whole", {}
             shutil.rmtree(whole, ignore_errors=True)
             whole.mkdir()
-            for n in lane.names if lane else []:
+            for n in lane.every if lane else []:
                 if (lane.root / n).is_file():
                     (whole / n).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(lane.root / n, whole / n)
+            was = {n: hashlib.sha256((whole / n).read_bytes()).hexdigest() for n in (lane.every if lane else []) if (whole / n).is_file()}       # so --apply can see what changed since
             for p in s["plan"]:
                 mine.update(self.files(self.out / "pieces" / p["id"]))
             for n, f in mine.items():
                 (whole / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, whole / n)
             passes = lambda: subprocess.run(s["check"], shell=True, cwd=whole, capture_output=True, stdin=subprocess.DEVNULL, timeout=900, **quiet()).returncode == 0  # noqa: E731
-            s["wired"] = bool(s["check"]) and passes()
-            if not s["wired"] and (len(s["plan"]) > 1 or s["check"] or still):
+            wired = bool(s["check"]) and passes()
+            if not wired and (len(s["plan"]) > 1 or s["check"] or still):
                 ask = WIRE.format(ask=s["ask"], together=s["together"], ids=", ".join(p["id"] for p in s["plan"]), open="".join(f"\nStill broken in {k}: {v}" for k, v in still.items()))
                 code, folder = await self.loop(ask, self.out / "wire", "--root", str(whole), *(["--check", s["check"]] if s["check"] else ["--files"]), "--shape", "4,1,2,1", "--rounds", "2", share=8)
                 for n, f in self.files(folder).items():
                     (whole / n).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(f, whole / n)
                     mine[n] = whole / n
-                s["wired"] = code == 0
+                wired = code == 0
             elif not s["check"]:
-                s["wired"] = True
+                wired = True
             for n in mine:
                 (self.out / "files" / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(whole / n, self.out / "files" / n)
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
+            (self.out / "was.json").write_text(json.dumps(was), encoding="utf-8")
+            s["wired"] = wired
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT passed, see wire/RESULT.md"))
             self.say(9, "hand over", f'python "{HERE / "loop.py"}" --apply "{self.out}"' if s["root"] else str(self.out / "files"))
         self.say(10, "sum up", f"{'finished' if s['wired'] else 'finished, with something open'}, {s['seconds'] / 60:.1f} minutes, US${s['usd']:.2f}")
         (self.out / "JOB.md").write_text(f"# The job\n\n{s['ask']}\n\n# What happened\n\n" + "\n".join(f"- {x}" for x in s["steps"]) + "\n\n# Still open\n\n" +
-                                         ("" if s["wired"] else "- The whole is not passed yet: wire/RESULT.md\n") + ("\n".join(f"- {k}: {v}" for k, v in still.items()) or "Nothing that anyone found.") + "\n", encoding="utf-8")
-        return 0 if s["wired"] and not still else 1
+                                         ("" if s["wired"] else "- The whole is not passed yet: wire/RESULT.md\n") + "".join(f"- {k}: nobody managed to attack it\n" for k in s["unseen"]) + ("\n".join(f"- {k}: {v}" for k, v in still.items()) or "Nothing that anyone found.") + "\n", encoding="utf-8")
+        return 0 if s["wired"] and not still and not s["unseen"] else 1
 
 
 def plan_ok(path):
@@ -256,6 +291,8 @@ def main():
     a.ask = Path(a.ask[1:]).read_text(encoding="utf-8-sig").strip() if a.ask.startswith("@") else a.ask.strip()
     if not a.ask and not a.go_on:
         ap.error("say what you want, or --go-on FOLDER")
+    if a.go_on and not (Path(a.go_on) / "state.json").is_file():
+        ap.error(f"nothing to go on from in {a.go_on}")
     if a.root and not Path(a.root).is_dir():
         ap.error(f"no such folder: {a.root}")
     b = Build(a)

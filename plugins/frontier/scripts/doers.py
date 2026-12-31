@@ -30,7 +30,7 @@ async def run(a):
     if a.copies:
         for i in range(int(a.copies[1])):
             folders.append(Path(a.out).resolve() / f"copy{i + 1}")
-            shutil.copytree(a.copies[0], folders[-1], ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".env*"))
+            shutil.copytree(a.copies[0], folders[-1], ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".env*", Path(a.out).resolve().name))
     env, room = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")}, asyncio.Semaphore(a.at_once)
     stopped = []
     s = stats.setdefault(a.model, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0))

@@ -26,7 +26,9 @@ Exit codes: 0 passed, 1 the best so far but not passed, 2 wrong arguments, 4 not
 """
 import argparse
 import asyncio
+import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -145,14 +147,14 @@ ANGLES = ("Take the most direct way.", "Take the simplest way that fully does it
 class Loop:
     def __init__(self, a):
         self.a, self.t0 = a, time.time()
-        self.out = Path(a.out).expanduser().resolve() if a.out else Path.home() / ".frontier" / "runs" / time.strftime("%Y%m%d-%H%M%S")
+        self.out = Path(a.out).expanduser().resolve() if a.out else Path.home() / ".frontier" / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
         self.out.mkdir(parents=True)
         self.crew = Crew(a, self.out)
         self.lane = Lane(a.root, a.index_model) if a.root else None
         self.rules = LANE.format(turns=a.turns) if self.lane else ""
         self.map = self.lane.map() if self.lane else ""
         self.form = FINDINGS.format(where="path/of/file:LINE" if self.lane else "a short title")
-        self.best, self.open, self.settled, self.rounds = a.work, a.notes, [], []
+        self.best, self.open, self.settled, self.rounds, self.stopped = a.work, a.notes, [], [], ""
 
     def say(self, text):
         print(f"[{time.time() - self.t0:5.0f}s US${self.crew.spent:.2f}] {text}", file=sys.stderr, flush=True)
@@ -208,11 +210,14 @@ class Loop:
         """Write a version's files into a copy. (what went wrong, the files it touched)"""
         wrong, touched = [], []
         if self.lane:
-            for n in self.lane.names:
+            for n in self.lane.every:
                 (to / n).parent.mkdir(parents=True, exist_ok=True)
                 if (self.lane.root / n).is_file():
                     shutil.copy2(self.lane.root / n, to / n)
         to.mkdir(parents=True, exist_ok=True)
+        if self.a.again and (made := Path(self.a.again) / "files").is_dir():          # it goes on from what the earlier run made
+            shutil.copytree(made, to, dirs_exist_ok=True)
+            touched += [f.relative_to(made).as_posix() for f in made.rglob("*") if f.is_file()]
         for kind, name, body in re.findall(r"(?ms)^=== (FILE|EDIT) (.+?)\s*\n(.*?)(?=^=== (?:FILE|EDIT|NOTE)|\Z)", text):
             p = (to / name.strip("` ")).resolve()
             if to.resolve() not in p.parents:
@@ -224,13 +229,14 @@ class Loop:
                 p.write_text(re.sub(r"\A```\w*\n(.*?)\n```\s*\Z", r"\1", body, flags=re.S).rstrip("\n") + "\n", encoding="utf-8", newline="\n")
                 continue
             now = p.read_bytes().decode("utf-8", "replace") if p.is_file() else ""
-            crlf, now = "\r\n" in now, now.replace("\r\n", "\n")
+            crlf, now, bad = "\r\n" in now, now.replace("\r\n", "\n"), len(wrong)
             for old, new in re.findall(r"(?ms)^<<<<+\n(.*?)\n?^====+\n(.*?)\n?^>>>>+", body):
                 if now.count(old) != 1:
                     wrong.append(f"{name}: these lines stand in {now.count(old)} places, not 1:\n{old[:300]}")
                 else:
                     now = now.replace(old, new)
-            p.write_bytes((now.replace("\n", "\r\n") if crlf else now).encode())
+            if len(wrong) == bad:
+                p.write_bytes((now.replace("\n", "\r\n") if crlf else now).encode())
         return wrong + ([] if touched else ["no files were given in the form asked for"]), sorted(set(touched))
 
     async def test(self, n, k, text):
@@ -254,14 +260,15 @@ class Loop:
 
     async def round(self, n):
         a, (scouts, checkers, builders, _) = self.a, self.a.shape
+        scouts = min(scouts, 3) if a.read and n == 1 else scouts          # every line is read anyway, so they only fetch what is around it
         plan = await self.ask("opus", PLAN.format(ask=a.ask + (f"\n\nThis command has to pass where the finished files are: {a.check}" if a.check else ""), carry=self.carry(False), scouts=scouts, rules=self.rules, map=self.map))
         finished, _, threads = plan.partition("THREADS:")
         finished = finished.partition("FINISHED:")[2].strip() or a.ask
         finished += f"\nThis command has to pass where the finished files are: {a.check}" if a.check else ""
         threads = re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+(.{8,})$", threads)[:scouts] or [a.ask]
         packs = self.lane.packets(a.read, a.at_once) if a.read and n == 1 else []
-        self.say(f"round {n}: {len(threads)} scouts go out" + (f", and 2 readers for each of {len(packs)} packets" if packs else ""))
-        reads = [self.ask("haiku", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs for _ in range(2)]
+        self.say(f"round {n}: {len(threads)} scouts go out" + (f", and a sonnet reads each of {len(packs)} packets" if packs else ""))
+        reads = [self.ask("sonnet", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs]
         warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
 
         async def scout(t):
@@ -269,7 +276,7 @@ class Loop:
             return await self.ask("haiku", SCOUT.format(finished=finished, thread=t, rules=self.rules, form=self.form, map=self.map) + near)
         # sonnet starts on the first findings while the rest are still out
         t0, going, readers, slow = time.time(), [asyncio.ensure_future(scout(t)) for t in threads], [asyncio.ensure_future(r) for r in reads], None
-        waiting, seen, buf, checks, size, came = {*going, *readers}, set(), [], [], max(8, 6 * (len(going) + len(readers)) // max(checkers, 1)), 0
+        waiting, read, buf, checks, size, came = {*going, *readers}, set(), [], [], max(8, 6 * len(going) // max(checkers, 1)), 0
 
         def hand_on(least):
             while buf and len(buf) >= least:
@@ -290,17 +297,18 @@ class Loop:
                     raise x.exception()
                 for w, body in [] if x.exception() else self.findings(x.result()):
                     came += 1
-                    if x in going or w not in seen:           # two readers often bring the same line
+                    if x in going:
                         buf.append((w, body))
-                    seen.add(w)
+                    else:                                     # sonnet had the real lines in front of it, so it is not checked again
+                        read.add((w, body))
             hand_on(size)
         hand_on(1)
-        if lost := sum(not any(not r.exception() and r.result() for r in readers[i:i + 2]) for i in range(0, len(readers), 2)):
+        if lost := sum(bool(r.exception()) or not r.result() for r in readers):
             self.say(f"  {lost} packet(s) were not read")
         if packs:
-            finished += f"\nAlready done: every line of the files matching {', '.join(a.read)} was read by two readers, and what they brought is below" + (f", but {lost} of {len(packs)} packets were not read" if lost else "") + ". Nobody has to read them all again."
+            finished += f"\nAlready done: every line of the files matching {', '.join(a.read)} was read, and what they brought is below" + (f", but {lost} of {len(packs)} packets were not read" if lost else "") + ". Nobody has to read them all again."
         self.say(f"  {came} findings" + (f", {self.lane.looks} looks so far, {self.lane.state}" if self.lane else ""))
-        found = sorted(x for s in await self.crowd(checks) for x in self.findings(s)) if checkers else [x for part in checks for x in part]
+        found = sorted(read | {x for s in await self.crowd(checks) for x in self.findings(s)}) if checkers else sorted(read) + [x for part in checks for x in part]
         if checkers and came:
             self.say(f"  {len(found)} checked and kept")
         making = a.check is not None or a.files
@@ -310,6 +318,9 @@ class Loop:
             raise Stop("no finished thing came back")
         tests = await asyncio.gather(*(self.test(n, k, v) for k, v in enumerate(versions, 1))) if making else [(True, self.lane.cited(v) if self.lane else "", [], None) for v in versions]
         self.say(f"  {len(versions)} finished version(s)" + (f", {sum(t[0] for t in tests)} pass the check" if a.check else ""))
+        first = next((k for k, t in enumerate(tests) if t[0]), 0)           # kept before anyone judges, so a cap or a limit never loses it
+        self.best, self.open = versions[first], "Nobody has judged this one yet."
+        self.keep(tests[first])
         good = await self.judge(n, finished, versions, tests, making, threads, found)
         await asyncio.gather(*warm, return_exceptions=True)
         return good
@@ -359,6 +370,8 @@ class Loop:
             for name in test[2]:
                 (self.out / "files" / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(test[3] / name, self.out / "files" / name)
+            was = {n: self.lane.root / n for n in test[2] if self.lane and (self.lane.root / n).is_file()}
+            (self.out / "was.json").write_text(json.dumps({n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in was.items()}), encoding="utf-8")
         self.note = self.best.partition("=== NOTE")[2].strip() if test[3] else self.best.strip()
         (self.out / "RESULT.md").write_text(self.note + "\n" + (f"\nStill open:\n{self.open}\n" if self.open else ""), encoding="utf-8")
         (self.out / "run.json").write_text(json.dumps(dict(ask=self.a.ask, root=self.a.root, check=self.a.check, files=bool(test[3]), best=self.best, open=self.open, seconds=round(time.time() - self.t0, 1),
@@ -374,12 +387,14 @@ class Loop:
                     break
         except Stop as exc:
             self.say(str(exc))
+            self.stopped = str(exc)
             code = exc.code
         finally:
             for t in warm:
                 t.cancel()
             self.crew.close()
-            shutil.rmtree(self.crew.empty, ignore_errors=True)
+            for d in (self.crew.empty, *self.out.glob("round*")):      # each version was a copy of the project. files/ has what was kept
+                shutil.rmtree(d, ignore_errors=True)
         return code if self.best or code != 1 else 4
 
 
@@ -403,11 +418,12 @@ def main():
     ap.add_argument("--cap-usd", type=float, default=5.0, help="starts no worker past this (default 5)")
     ap.add_argument("--at-once", type=int, default=40, help="workers at one time, about 90 MB each (default 40)")
     ap.add_argument("--timeout", type=float, default=600, help="seconds for one answer or check (default 600)")
-    ap.add_argument("--index-model", metavar="DIR", help="the lane's search model (default: Prefetch's own)")
+    ap.add_argument("--index-model", metavar="DIR", help="the lane's search model (default: the one setup put there)")
     ap.add_argument("--out", metavar="DIR", help="a new folder for the result (default: under ~/.frontier/runs)")
     a = ap.parse_args()
     if a.apply:
         run, to = Path(a.apply), Path(a.root or json.loads((Path(a.apply) / "run.json").read_text(encoding="utf-8"))["root"] or ".")
+        was, left = json.loads((run / "was.json").read_text(encoding="utf-8")) if (run / "was.json").is_file() else {}, 0
         for f in sorted(p for p in (run / "files").rglob("*") if p.is_file()):
             at = to / f.relative_to(run / "files")
             old = run / "before" / f.relative_to(run / "files")
@@ -415,13 +431,17 @@ def main():
                 print("put back " + str(at) if old.is_file() else "taken out " + str(at))
                 shutil.copy2(old, at) if old.is_file() else at.unlink(missing_ok=True)
                 continue
+            if at.is_file() and at.read_bytes() != f.read_bytes() and hashlib.sha256(at.read_bytes()).hexdigest() != was.get(f.relative_to(run / "files").as_posix()):
+                print(f"LEFT     {at} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
+                left = 1
+                continue
             print(("changed  " if at.is_file() else "new      ") + str(at))
             if at.is_file() and not old.is_file():
                 old.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(at, old)
             at.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, at)
-        return 0
+        return left
     if not a.ask:
         ap.error("say what you want")
     a.work, a.notes = "", ""
@@ -443,6 +463,8 @@ def main():
         loop = Loop(a)
         return loop, await loop.run()
     loop, code = asyncio.run(go())
+    end = loop.out / "run.json"
+    end.write_text(json.dumps((json.loads(end.read_text(encoding="utf-8")) if end.is_file() else {}) | dict(code=code, stopped=loop.stopped, usd=round(loop.crew.spent, 4)), indent=1), encoding="utf-8")
     remember(a.ask, "loop", time.time() - loop.t0, loop.crew.spent, "passed" if code == 0 else "not passed", loop.crew.stats)
     if loop.best:
         print((loop.out / "RESULT.md").read_text(encoding="utf-8") if (loop.out / "RESULT.md").is_file() else "")

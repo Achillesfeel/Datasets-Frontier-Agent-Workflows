@@ -12,28 +12,33 @@ You do not have to call them. Each is named for a moment in a job, and Claude re
 |---|---|---|---|
 | Two or more things to run or read | **one-call** | They go together. Always on, loaded or not | free |
 | A job starts in a project | **warm-up** | The project is held in RAM and searched on the graphics card. Done by the time its page opens | free |
-| Someone else has to do it or see it | **full-packet** | One file with everything in it | free |
+| Someone else has to do it, or a small thing to write | **full-packet** | One file with everything in it, and one bare worker if you like | free, or a few cents |
 | How does this hang together? | **tracers** | Cheap haikus find it and bring back the lines | under a cent each |
-| A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 1 to 20 cents |
+| A fix, and a command that proves it | **ladder** | Haiku tries, then sonnet, then opus | 20 to 45 cents |
 | Too big for one chat | **swarm** | The whole crew, round after round | dollars, with a cap |
 | A whole thing, start to finish | **builder** | Ten steps: read, plan, doubt, build, attack, patch, verify, wire in, hand over, sum up | dollars, with a cap |
 
 They hand over to each other. From one message, "get across this repo, fix the cache with the cheap agents, then make my mate one file", a new chat went warm-up, ladder, full-packet by itself.
 
-The first three are free and never start a model.
+**one-call** and **warm-up** never start a model.
 
 ## What to send, by size
 
 How much there is to read decides it, not how small the job is. **warm-up** measures the project and says which row you are on.
 
-| The job | A small project | Over about 1,000 files |
-|---|---|---|
-| One to three questions | look yourself, in one call | tracers |
-| Four or more questions | tracers | tracers |
-| A fix with a check | ladder: 39 to 75 s, against 86 to 121 s | ladder |
-| Several things to write | a full packet for each, all at once | the same |
-| Read it all, miss nothing | swarm | swarm |
-| Several pieces that make one thing | builder | builder |
+| The job | Fire, in this order | Workers | What was measured |
+|---|---|---|---|
+| One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
+| One to five things to write | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | five packets 53 to 63 s, against 80 to 88 s |
+| A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
+| Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
+| Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
+| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 71 to 92 s |
+| Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
+
+**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten workers with tools at a time, never more than 20. "Big" is a line drawn at 1,000 files: 295 and 17,747 were measured, and nothing between.
+
+**What beats all of it is the ask.** A brief the person had corrected got 42 of 48 right. One nobody read got 13.
 
 ## The swarm
 
@@ -66,7 +71,7 @@ The work spreads wide. The judgement comes back in. The lane never goes cold.
 | Eight commands | 14.3 s, one by one | **0.52 s, in one call** |
 | 30 GitHub reads | 15.9 s | **2.8 s** |
 | Saying exactly what you want, 1,440 tries | 43% right | **83% right** |
-| Finding 34 hidden facts in 366 reports | | **all 34, 17 s, US$1.20** |
+| Finding 34 hidden facts in 366 reports | 28 and 33 found, one chat | **all 34, 17 s, US$1.20, one wave of sonnets** |
 | Opening 17,732 files | | **answers after 14 s, then 0.18 s a question** |
 | Starting a worker | about 43,000 tokens | **about 650** |
 | 8 bad changes that had passed their test | all 8 got through | **68 of 72 reviews caught them** |

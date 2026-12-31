@@ -162,7 +162,8 @@ class Lane:
     def refresh(self):
         r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **quiet())
         names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
-        self.git, self.names = r.returncode == 0, sorted(n for n in names if n and not SKIP.search(n))
+        self.git, self.every = r.returncode == 0, [n for n in names if n]              # every file, for a copy where a check has to run
+        self.names = sorted(n for n in self.every if not SKIP.search(n))              # what a worker may see
 
     async def open(self):
         """It is left open, so the next run starts warm."""

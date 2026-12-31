@@ -33,8 +33,9 @@ def main():
     ap.add_argument("--fill", type=int, metavar="CHARACTERS")
     ap.add_argument("--out", required=True)
     ap.add_argument("--max", type=int, default=60_000, help="most characters (default 60000)")
-    a = ap.parse_args()
-    root, names = Path(a.project).resolve(), lane.listing(a.project)
+    a = ap.parse_intermixed_args()
+    root = Path(a.project).resolve()
+    names = [n for n in lane.listing(a.project) if (root / n).is_file()]
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
     show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
     if a.fill:

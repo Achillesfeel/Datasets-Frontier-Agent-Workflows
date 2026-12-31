@@ -36,13 +36,16 @@ It follows changes by itself, gives the graphics card back after 30 quiet second
 
 ## What to send next
 
-How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size.
+How much there is to read decides it, not how small the job is. The `next` line above has already looked at the size. Skills by row: **one-call**, **full-packet**, **ladder**, **tracers**, **swarm**, **swarm**, **builder**.
 
-| The job | A small project | Over about 1,000 files |
-|---|---|---|
-| One to three questions | look yourself, all in **one-call** | **tracers** |
-| Four or more questions | **tracers** | **tracers** |
-| A fix with a check | **ladder** | **ladder** |
-| Several things to write | **full-packet** for each, all at once | the same |
-| Read it all, miss nothing | **swarm** | **swarm** |
-| Several pieces that make one thing | **builder** | **builder** |
+| The job | Fire, in this order | Workers | What was measured |
+|---|---|---|---|
+| One to three questions, small project | `batch.py` | none | looking yourself 31 to 34 s, with help 39 to 64 s |
+| One to five things to write | `send.py --about` (it runs `pack.py`) | 1 bare sonnet each | five packets 53 to 63 s, against 80 to 88 s |
+| A fix, with a check that fails now | `loop.py --check` | haiku, then sonnet, then opus | 39 to 75 s, against 86 to 121 s, for the same money |
+| Questions about a big project | `prefetch.py`, `trace.py` | 1 haiku each | ten for US$0.023, against US$0.23 to 0.36 |
+| Read it all, find facts | `pack.py --fill 60000`, `send.py --model sonnet` | about 12 | all 34 of 34 in 17 s, US$1.20 |
+| Read it all, then make something of it | `loop.py --read` | haiku, sonnet, opus, fable | 34 of 34, 71 to 92 s |
+| Several pieces, one thing | `build.py` | a crew for each piece | nothing to compare it with yet |
+
+**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten workers with tools at a time, never more than 20.

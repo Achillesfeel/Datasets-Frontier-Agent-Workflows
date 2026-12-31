@@ -19,7 +19,14 @@ def get(path, *more):
     try:
         return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr.strip()[:300]}
     except ValueError:
-        return r.stdout
+        pages, at, text = [], 0, r.stdout.strip()          # one list for each page, back to back
+        try:
+            while at < len(text):
+                page, at = json.JSONDecoder().raw_decode(text, at)
+                pages += page if isinstance(page, list) else [page]
+            return pages
+        except ValueError:
+            return r.stdout
 
 
 def main():

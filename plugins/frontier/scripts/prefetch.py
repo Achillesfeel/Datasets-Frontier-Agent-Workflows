@@ -24,10 +24,10 @@ HERE = Path(__file__).resolve().parent
 
 
 def size(at):
-    """What to send, by how much there is to read. The two sizes come from docs/proof.md: what paid and what did not."""
+    """What to send, by how much there is to read. 295 files and 17,747 were measured (docs/proof.md). 1,000 is a line drawn between them."""
     if at.get("loading") or at.get("files", 0) > 1000 or at.get("chunks", 0) > 3000:
         return "BIG. Do not read around in it yourself. Any question: tracers. A fix with a check: ladder. Read it all: swarm. Several pieces: builder"
-    return "small. One to three questions: look yourself, all in one call. Four or more: tracers. A fix with a check: ladder. Several things to write: full-packet for each. Several pieces: builder"
+    return "small. One to three questions: look yourself, all in one call. More: tracers. Something to write: full-packet, to one bare worker. A fix with a check: ladder. Several pieces: builder"
 
 
 def main():
@@ -40,7 +40,7 @@ def main():
     ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH")
     ap.add_argument("--deadline", type=float, default=100, help="seconds for the commands (default 100)")
     ap.add_argument("--out", help="save it all here as a packet for a worker")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()
     if a.here:                                      # fired as a skill loads: only ever in a project, and never a reason to stop
         if not any((d / ".git").exists() for d in (Path.cwd(), *Path.cwd().parents)):
             return print("Not in a project folder yet. Name one: PROJECT")

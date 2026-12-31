@@ -59,7 +59,7 @@ def shop(tmp_path):
         r = subprocess.run([sys.executable, str(SCRIPTS[script]), *map(str, args)], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         assert r.returncode == code, r.stdout + r.stderr
         return r.stdout
-    run.root, run.tmp = root, tmp_path
+    run.root, run.tmp, run.env = root, tmp_path, env
     yield run
     subprocess.run([sys.executable, str(SCRIPTS["lane"]), "close", str(root)], env=env, capture_output=True)
 
@@ -120,6 +120,37 @@ def test_the_builder_goes_all_ten_steps(shop):
         assert f" {step} " in out, out
     assert "1 of 2 broke: one" in out and "your command passes" in out and "Nothing that anyone found" in (shop.tmp / "big/JOB.md").read_text(encoding="utf-8")
     assert "sum up" in shop("build", "--go-on", shop.tmp / "big")           # what is done stays done
+
+
+def test_the_builder_killed_after_every_step_still_finishes(shop):
+    big, seen = shop.tmp / "big", []
+    first = ["two small files", "--root", shop.root, "--check", f'"{sys.executable}" -c "open(\'one.txt\'); open(\'two.txt\'); open(\'tax.py\')"', "--out", big]
+    for _ in range(12):
+        p = subprocess.Popen([sys.executable, str(SCRIPTS["build"]), *map(str, ["--go-on", big] if (big / "state.json").is_file() else first)], cwd=shop.root, env=shop.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        line = next((x for x in p.stdout if x.startswith("[")), "")
+        seen.append(line[line.find("]") + 1:].split()[1:2])
+        if "sum up" in line:
+            break
+        p.kill()
+    p.wait()
+    assert seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
+    shop("loop", "--apply", big)
+    assert (shop.root / "one.txt").read_text() == "mended\n" and (shop.root / "two.txt").is_file()
+
+
+def test_a_second_fix_never_wipes_the_first(shop):
+    run = shop.tmp / "run"
+    (run / "files").mkdir(parents=True)
+    (run / "files/tax.py").write_text("theirs\n")
+    (run / "run.json").write_text(json.dumps({"root": str(shop.root)}))
+    (run / "was.json").write_text(json.dumps({"tax.py": "the file as it was when that run began"}))
+    before = (shop.root / "tax.py").read_text()
+    assert "LEFT" in shop("loop", "--apply", run, code=1) and (shop.root / "tax.py").read_text() == before
+
+
+def test_one_bare_worker_for_a_small_job(shop):
+    out = shop("send", "say what it does", "--about", shop.root, "tax.py:1", "shop.py:1")
+    assert "2 of 2 answered by 2 workers" in out and out.count("## ") == 2
 
 
 def test_send_and_doers(shop):

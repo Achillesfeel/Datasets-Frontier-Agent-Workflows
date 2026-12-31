@@ -224,7 +224,8 @@ class Held:
         s, have = (self.root / m[1]).stat() if (self.root / m[1]).is_file() else None, self.db.execute("select stamp from files where path=?", (m[1],)).fetchone()
         if have and not s:
             return [(m[1], 0, "this file is gone")]
-        if s and have and have[0] != f"{s.st_mtime_ns}:{s.st_size}":       # only this file is looked at, not the project
+        new = not have and not SKIP.search(m[1]) and self.root in (self.root / m[1]).resolve().parents
+        if s and (new or have and have[0] != f"{s.st_mtime_ns}:{s.st_size}"):       # only this file is looked at, not the project
             return [(m[1], i, t) for i, t in enumerate((self.root / m[1]).read_text(encoding="utf-8", errors="replace").split("\n"), 1) if int(m[2] or 1) <= i <= int(m[3] or m[2] or 10**9)]
         first, last = int(m[2] or 1), int(m[3] or m[2] or 10**9)
         return [(m[1], f + i, t) for f, x in self.db.execute("select first, text from chunks where path=? order by first", (m[1],)) for i, t in enumerate(x.split("\n")) if first <= f + i <= last]

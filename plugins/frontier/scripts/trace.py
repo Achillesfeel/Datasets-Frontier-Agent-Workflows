@@ -121,7 +121,7 @@ async def hold(minutes):
                 w.write(b'["here", 0]\n')
                 return await w.drain()
             b, mine = argparse.Namespace(**ask), copy.copy(crew)            # the same workers, its own purse
-            mine.a, mine.spent, mine.stats = b, 0.0, {}
+            mine.a, mine.spent, mine.stats, mine.limit = b, 0.0, {}, []
             if b.project not in lanes:
                 lanes[b.project] = Lane(b.project, None)
             lane = lanes[b.project]
@@ -197,7 +197,7 @@ def main():
     ap.add_argument("--turns", type=int, default=4, help="rounds of looking each has (default 4)")
     ap.add_argument("--cap-usd", type=float, default=1.0)
     ap.add_argument("--stay", type=float, default=15, metavar="MINUTES", help="how long the crew stands by after the last call (default 15)")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()
     a.questions = list(dict.fromkeys(" ".join(q.split()) for q in a.questions))
     if a.here:                                      # fired as a skill loads: only ever in a project, and never a reason to stop
         if not any((d / ".git").exists() for d in (Path.cwd(), *Path.cwd().parents)):
