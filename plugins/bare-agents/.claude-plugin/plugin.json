@@ -1,21 +1,13 @@
 {
   "name": "datasets-frontier-bare-agents",
   "displayName": "Datasets-Frontier-Bare-Agents",
-  "version": "2.9.0",
-  "description": "Give independent Claude Code workers a task and a packet of evidence. Plan costs, compare proposals, run local checks and review the selected patch.",
+  "version": "3.0.0",
+  "description": "One ask in, one finished thing out. Many cheap workers look, better ones check and build, one judges, and it goes round until it is right.",
   "author": {
     "name": "Datasets Frontier"
   },
   "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
-  "keywords": [
-    "agents",
-    "headless",
-    "parallel",
-    "cost",
-    "testing",
-    "code-review"
-  ],
-  "icon": ".claude-plugin/icon.png",
+  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents",
   "license": "MIT",
-  "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents"
+  "icon": ".claude-plugin/icon.png"
 }

@@ -1,0 +1,103 @@
+# The proof
+
+What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/db.py "words"`.
+
+## A precise ask gets about twice as much right as a vague one
+
+**Before:** 312 of 720 right (43%)  
+**After:** 595 of 720 right (83%)
+
+12 repair jobs, 1,440 tries, marked by tests the workers never saw.
+
+*Limits: 12 chosen jobs. One of them went the other way.*
+
+## Workers sharing a warm index finish sooner and read far less
+
+**Before:** 179 s, 403 MB read, 34,753 file reads  
+**After:** 127 s, 59 MB read, 4,142 file reads
+
+The same three questions about 100 MB of game engine code, a fresh reader and a warm one for each.
+
+*Limits: One run each. Building the index took 382 s, so it pays off after about 22 jobs. Two blind markers scored the warm readers' answers lower.*
+
+## A held index answers without loading again
+
+**Before:** 4.8 s for 12 questions  
+**After:** 1.2 s for 12 questions
+
+Twelve questions, three times each, over 58 files.
+
+*Limits: On so small a project plain word search was faster still, at 0.15 s.*
+
+## A whole laptop's worth of files can stay searchable
+
+**162,591 files, open in 8 s, answers in under a second**
+
+One 12 GB folder on one laptop, 32 minutes to index.
+
+*Limits: Measured once.*
+
+## A worker starts almost empty
+
+**Before:** about 43,000 tokens for an ordinary subagent  
+**After:** about 650 tokens
+
+Read from the first reply of each kind of worker.
+
+*Limits: The larger figure is from one setup with its memory and skills loaded.*
+
+## A loaded worker answers in half a second
+
+**Before:** 1.4 s from a cold start  
+**After:** 0.45 to 0.96 s
+
+The same one-word question to all four models, cold and already loaded, 31 December 2026.
+
+*Limits: One Linux machine. A worker is wiped between jobs in 0.07 s and was shown to have forgotten.*
+
+## Cheap reviewers catch a bad change that passed its test
+
+**Before:** 8 of 8 bad changes passed a simple test  
+**After:** 68 of 72 reviews rejected them, 4 gave no valid answer, and all 72 reviews of good changes passed them
+
+Eight pairs of small changes, three models, three reviews each.
+
+*Limits: Small changes with the fault in plain sight.*
+
+## Four levels of models work through a job together
+
+**54 of 54 workers answered in about 6 minutes for US$4.92**
+
+30 haiku, 15 sonnet, 6 opus and 3 fable over one set of guide pages.
+
+*Limits: One run. 52 of the 60 edits kept still fitted the files.*
+
+## Wide and tiny works
+
+**1,000 drafts through 89 loaded workers in 112 s for US$2.37**
+
+15 lines of code to each haiku, then sonnet, opus and fable, 31 December 2026.
+
+*Limits: Of the 20 answers at the end, 2 were false when read against the code.*
+
+## Staying in one process beats passing files between programs
+
+**Before:** 1.39 s for six checks  
+**After:** 0.13 s for six checks
+
+The same six checks, five pairs in alternating order.
+
+*Limits: Local time only, no model.*
+
+## What it taught us
+
+- **Start from the finished thing and work backwards.** A crew sent out with 'find bugs' brings back a list. One that knows what the finished thing looks like brings back parts of it.
+- **Say exactly what to find.** It is worth more than a dearer model: 83% against 43%.
+- **Do not tell a reviewer to be harsh.** Asked to challenge work, 89 of 89 reviewers asked for a change. Tell them a good thing may pass.
+- **Let any level go back and look.** A level that sees only scraps from the one below cannot tell a good scrap from a bad one.
+- **Keep the odd find.** One scout in many can be the only one who saw it. It goes up marked as odd, not voted out.
+- **Keep someone who only knows the first ask.** Everyone else slowly gets used to the drift.
+- **Carry little from round to round.** The best one so far, what is open and what is settled. About 20,000 tokens.
+- **The right place is not the right answer.** Of ten outputs that pointed at the right lines, four named the actual fault.
+- **No guard for what has never happened.** Of about 16 guards written in one afternoon, one would ever have been used on 4,675 real files.
+- **Judge the outcome, not the parts.** Checked, useful results for each hour and each dollar. A change that does not move that stays out.

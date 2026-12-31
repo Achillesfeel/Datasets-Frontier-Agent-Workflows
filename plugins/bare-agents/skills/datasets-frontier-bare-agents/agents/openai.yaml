@@ -1,4 +1,0 @@
-interface:
-  display_name: "Bare Agents"
-  short_description: "Launch budgeted worker runs and check them"
-  default_prompt: "Use $datasets-frontier-bare-agents to plan this job, show the cost, and launch nothing until I approve a budget."

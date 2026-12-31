@@ -1,21 +1,13 @@
 {
   "name": "datasets-frontier-prefetch",
   "displayName": "Datasets-Frontier-Prefetch",
-  "version": "1.16.0",
-  "description": "Gather code, callers, tests and Git history before work begins. Search locally with keywords, or keep a reusable index in RAM for the job. No agent calls.",
+  "version": "2.0.0",
+  "description": "Keep a project warm and hand workers exactly what they need. Batch many commands into one, search by meaning, pack a job into one file.",
   "author": {
     "name": "Datasets Frontier"
   },
   "repository": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows",
   "homepage": "https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch",
   "license": "MIT",
-  "icon": ".claude-plugin/icon.png",
-  "keywords": [
-    "github",
-    "gh",
-    "batch",
-    "parallel",
-    "prefetch",
-    "git"
-  ]
+  "icon": ".claude-plugin/icon.png"
 }

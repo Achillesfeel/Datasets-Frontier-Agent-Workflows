@@ -1,5 +1,4 @@
-"""Does the system deliver? This runs the real commands on a small project, from a question to a patch.
-Only the Claude command is a stand-in, so it costs nothing. Run: python -m pytest -q tests/test_it_works.py"""
+"""Runs the real scripts on a small project. Only the Claude command is a stand-in, so it costs nothing."""
 import json
 import os
 import subprocess
@@ -9,124 +8,97 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts"))
-import frontier  # noqa: E402
-
-FRONT = ROOT / "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/frontier.py"
+SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/*/skills/*/scripts/*.py")}
 CLAUDE = r'''
-import json, os, sys
-if "--input-format" in sys.argv:                        # a loaded worker of the engine: one line in, one line out, until it is stopped
-    held = 0
-    for line in sys.stdin:
-        ask = json.loads(line)["message"]["content"]
-        if ask == "/clear":
-            held, text = 0, ""
-        else:
-            held += 1
-            text = "2 1" if "Answer with the numbers only" in ask else "=== shop.py:4\nthe tax is added here\n=== nowhere.py:9\nmade up\n=== tax.py:2\nthe rate is a tenth"
-            text = "=== shop.py:1\nthis worker was not wiped" if held > 1 else text
-        print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 if text else 0, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
+import json, sys
+held = 0
+if "--input-format" not in sys.argv:
+    sys.stdin.read()
+    open("made.txt", "w").write("made")
+    print(json.dumps({"is_error": False, "result": "Made it.", "total_cost_usd": 0.01, "usage": {}, "num_turns": 2}))
     sys.exit()
-prompt, text = sys.stdin.buffer.read().decode("utf-8"), "OK"
-if "# How to answer" in prompt:
-    text = "ITEM | shop.py:4 | return x + tax(x) | adds the tax\nITEM | shop.py:4 | words that are nowhere | made up\nIt adds the tax."
-elif "# What to write" in prompt:
-    text = "It adds the tax (shop.py:4)." + (" Made up got in." if "made up" in prompt else "")
-elif "# How to work" in prompt:
-    p = os.path.join("tree", "tax.py")
-    s = open(p, encoding="utf-8").read()
-    open(p, "w", encoding="utf-8", newline="\n").write(s.replace("x // 10", "x // 5"))
-    text = "Changed the rate."
-elif "# What to judge" in prompt:
-    text = "GOOD\nThe rate is right." if "+    return x // 5" in prompt else "BAD\nNo such change."
-print(json.dumps({"type": "result", "is_error": False, "subtype": "success", "result": text, "num_turns": 1,
-                  "total_cost_usd": 0.01, "usage": {"input_tokens": 700, "output_tokens": 9}}))
+for line in sys.stdin:
+    ask = json.loads(line)["message"]["content"]
+    held += 1
+    fixed = "x // 5" in ask
+    if ask == "/clear": text, held = "", 0
+    elif "You run this job" in ask: text = "FINISHED: the right rate\nTHREADS:\n- find where the rate is set\n- find who uses the rate"
+    elif "# Your thread" in ask: text = "FIND def tax"
+    elif "tax.py:1" in ask and held == 2: text = "=== tax.py:2\nthe rate is set here\n=== nowhere.py:9\nmade up"
+    elif "Check these findings" in ask: text = "=== tax.py:2\nODD the rate is set here" if "made up" not in ask else "=== tax.py:1\nmade up got in"
+    elif "Bring the whole finished thing" in ask:
+        text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
+    elif "You are the last judge" in ask: text = "BEST: 1\nPASS" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
+    elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
+    else: text = "answered"
+    print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 * held, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
 '''
 
 
 @pytest.fixture
 def shop(tmp_path):
-    """run(verb, args...) in a small project with a stand-in claude first on PATH."""
-    root, home = tmp_path / "my shop", tmp_path / "bin"
+    root, bin_ = tmp_path / "my shop", tmp_path / "bin"
     root.mkdir()
-    home.mkdir()
+    bin_.mkdir()
     for name, text in {"shop.py": "from tax import tax\n\ndef total(x):\n    return x + tax(x)\n", "tax.py": "def tax(x):\n    return x // 10\n",
                        "check.py": "from shop import total\nassert total(100) == 120, total(100)\n"}.items():
         (root / name).write_text(text, encoding="utf-8", newline="\n")
-    (home / "stub.py").write_text(CLAUDE, encoding="utf-8")
-    shim = home / ("claude.cmd" if os.name == "nt" else "claude")
-    shim.write_text(f'@echo off\n"{sys.executable}" "{home / "stub.py"}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{home / "stub.py"}" "$@"\n')
+    subprocess.run("git init -q && git add -A && git -c user.name=a -c user.email=a@a commit -qm first", shell=True, cwd=root, check=True)
+    (bin_ / "stub.py").write_text(CLAUDE, encoding="utf-8")
+    shim = bin_ / ("claude.cmd" if os.name == "nt" else "claude")
+    shim.write_text(f'@echo off\n"{sys.executable}" "{bin_ / "stub.py"}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{bin_ / "stub.py"}" "$@"\n')
     shim.chmod(0o755)
-    env = dict(os.environ, PATH=f"{home}{os.pathsep}{os.environ['PATH']}", CLAUDE_CONFIG_DIR=str(tmp_path / "login"), PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, PATH=f"{bin_}{os.pathsep}{os.environ['PATH']}", HOME=str(tmp_path), USERPROFILE=str(tmp_path), PYTHONDONTWRITEBYTECODE="1")
 
-    def run(*args, code=0):
-        r = subprocess.run([sys.executable, "-I", "-B", str(FRONT), *map(str, args)], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=120)
+    def run(script, *args, code=0):
+        r = subprocess.run([sys.executable, str(SCRIPTS[script]), *map(str, args)], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         assert r.returncode == code, r.stdout + r.stderr
         return r.stdout
     run.root, run.tmp = root, tmp_path
-    return run
+    yield run
+    subprocess.run([sys.executable, str(SCRIPTS["lane"]), "close", str(root)], env=env, capture_output=True)
 
 
-@pytest.mark.parametrize("tool", frontier.TOOLS, ids=lambda t: t.verb)
-def test_every_tool_starts(tool):
-    script = frontier.tool_path(tool, None)
-    r = subprocess.run([sys.executable, "-I", "-B", str(script), "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
-    assert "usage" in (r.stdout + r.stderr).lower() and "Traceback" not in r.stderr
+@pytest.mark.parametrize("name", sorted(SCRIPTS))
+def test_it_starts(name):
+    assert "usage" in subprocess.run([sys.executable, "-B", str(SCRIPTS[name]), "--help"], capture_output=True, text=True, encoding="utf-8").stdout
 
 
-def test_every_script_has_a_verb():
-    """A rewrite that drops a tool, or adds one nobody can reach, fails here."""
-    have = {p for folder in ("bare-agents", "prefetch") for p in ROOT.glob(f"plugins/{folder}/skills/*/scripts/*.py") if '__name__ == "__main__"' in p.read_text(encoding="utf-8")}
-    assert {p.name for p in have - {frontier.tool_path(t, None) for t in frontier.TOOLS}} <= {"frontier.py", "embed.py"}
-    assert len(frontier.TOOLS) >= 36
+def test_batch(shop):
+    out = shop("batch", "git log --oneline", "exit 3", "echo hello", "--read", "tax.py", code=1)
+    assert "first" in out and "hello" in out and "failed: 2" in out and "2      return x // 10" in out
+    assert "1 not run" in shop("batch", "--steps", "exit 3", "echo hello", code=1)
+    shop("batch", "git push origin main", code=2)
 
 
-def test_a_question_gets_one_checked_answer(shop):
-    out = shop("do", "what does total return?", "--root", shop.root, "--out", shop.tmp / "out")
-    assert "It adds the tax (shop.py:4)." in out
-    assert "Made up" not in out                      # a quote that is not in the file never reaches the writer
-    assert (shop.tmp / "out/ANSWER.md").is_file()
+def test_lane_and_pack(shop):
+    assert '"files": 3' in shop("lane", "open", shop.root)
+    assert "tax.py:1" in shop("lane", "ask", shop.root, "where is the tax worked out")
+    (shop.root / "new.py").write_text("def discount(x):\n    return x - 1\n")
+    shop("pack", shop.root, "shop.py:4", "--out", shop.tmp / "p.md")
+    shop("pack", shop.root, "how the tax is worked out", "--out", shop.tmp / "w.md")
+    assert "return x + tax(x)" in (shop.tmp / "p.md").read_text() and "check.py" in (shop.tmp / "p.md").read_text()
+    assert "return x // 10" in (shop.tmp / "w.md").read_text()
+    shop("lane", "close", shop.root)
 
 
-def test_a_fix_is_a_tested_patch_and_the_project_is_untouched(shop):
-    before = (shop.root / "tax.py").read_text()
-    out = shop("do", "the tax is too low", "--root", shop.root, "--file", "tax.py", "--fix", "--check", f'"{sys.executable}" check.py', "--out", shop.tmp / "out")
-    assert "The change: ready" in out and (shop.root / "tax.py").read_text() == before
-    subprocess.run(["git", "init", "-q"], cwd=shop.root, check=True)
-    subprocess.run(["git", "apply", str(shop.tmp / "out/CHANGE.patch")], cwd=shop.root, check=True)
-    subprocess.run([sys.executable, "check.py"], cwd=shop.root, check=True)
+def test_the_loop_goes_round_until_it_is_right(shop):
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check", f'"{sys.executable}" check.py', "--shape", "2,1,1,1", "--out", shop.tmp / "out")
+    assert "Passed after 2 round(s)" in out and "The rate is right now." in out
+    assert "x // 5" in (shop.tmp / "out/files/tax.py").read_text() and "x // 10" in (shop.root / "tax.py").read_text()     # the project is not touched
+    assert "passed" in shop("db", "--runs")
 
 
-def test_the_cap_holds(shop):
-    shop("do", "what does total return?", "--root", shop.root, "--out", shop.tmp / "out", "--cap-usd", "0.05", code=4)
+def test_send_and_doers(shop):
+    shop("pack", shop.root, "*.py", "--cut", "2", "--out", shop.tmp / "cut")
+    shop("send", "what is this?", "--packets", shop.tmp / "cut", "--out", shop.tmp / "said")
+    assert len(list((shop.tmp / "said").glob("*.md"))) == len(list((shop.tmp / "cut").glob("*.md")))
+    shop("doers", "make it", "--copies", shop.root, "2", "--out", shop.tmp / "work")
+    assert (shop.tmp / "work/copy2/made.txt").is_file() and not (shop.root / "made.txt").exists()
 
 
-def test_staged_commands_packets_and_search(shop):
-    (shop.tmp / "list.json").write_text(json.dumps([{"name": "check", "argv": [sys.executable, "-c", "print('ran it')"]}, {"name": "code", "files": ["shop.py"]}]))
-    shop("stage", "run", "--commands", shop.tmp / "list.json", "--out", shop.tmp / "staged.md")
-    assert "ran it" in (shop.tmp / "staged.md").read_text(encoding="utf-8")
-    (shop.tmp / "danger.json").write_text(json.dumps([{"name": "no", "argv": ["git", "push"]}]))
-    shop("stage", "run", "--commands", shop.tmp / "danger.json", "--out", shop.tmp / "no.md", code=2)
-    (shop.tmp / "brief.md").write_text("shop.py:4\n")
-    shop("packet", "--root", shop.root, "--brief", shop.tmp / "brief.md", "--out", shop.tmp / "p.md", "--for", "slice")
-    packet = (shop.tmp / "p.md").read_text(encoding="utf-8")
-    assert "return x + tax(x)" in packet and "return x // 10" in packet          # the line, and what it calls
-    shop("chunks", "--root", shop.root, "--chunk-lines", "2", "--include", "*.py", "--out-dir", shop.tmp / "cut")
-    assert len(list((shop.tmp / "cut").glob("*.md"))) >= 4
-    shop("documents", shop.root, "--out", shop.tmp / "docs")
-    assert "tax.py" in (shop.tmp / "docs/ids.tsv").read_text(encoding="utf-8")
-
-
-def test_the_engine_takes_waves_from_drafts_to_a_pick(shop):
-    home = ("--home", shop.tmp / "engine")
-    try:
-        out = shop("fire", "what matters here?", "--root", shop.root, "--shape", "3,2,1,1", "--slice", "2", "--wait", *home)
-        assert out.index("the rate is a tenth") < out.index("the tax is added here")      # in the order the last model picked
-        assert "made up" not in out                                                       # a place that is not there never gets through
-        looped = shop("fire", "again", "--root", shop.root, "--shape", "1,1,1,1", "--slice", "2", "--loop", "0", "--wait", *home)
-        assert "not wiped" not in looped and "wave(s)" in looped
-        now = json.loads(shop("watch", "--json", *home))
-        assert now["spent_usd"] > 0 and now["pools"]["haiku"]["busy"] == 0
-    finally:
-        shop("stop", *home)
+def test_files_and_db(shop):
+    (shop.root / "twin.py").write_bytes((shop.root / "tax.py").read_bytes())
+    assert "tax.py  =  twin.py" in shop("files", shop.root) or "twin.py  =  tax.py" in shop("files", shop.root)
+    assert "warm" in shop("db", "warm lane")
+    assert "1158" in shop("db", "--sql", "select count(*) from results")

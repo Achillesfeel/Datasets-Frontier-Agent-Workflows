@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Workers with hands: each gets its own folder and tools, and does the whole job in there.
+
+  doers.py "Make the test in check.py pass. Change only src/." --folders work/a work/b --model sonnet
+  doers.py @task.md --copies PROJECT 3 --out work        three workers, each in its own copy of PROJECT
+
+They can read, write and run commands, so give them copies, never the real thing. Each leaves REPORT.md in its folder.
+"""
+import argparse
+import asyncio
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+from loop import KEEP_ENV, quiet, remember
+
+
+async def run(a):
+    task, t0, stats, spent = Path(a.task[1:]).read_text(encoding="utf-8-sig") if a.task.startswith("@") else a.task, time.time(), {}, [0.0]
+    folders = [Path(f).resolve() for f in a.folders]
+    if a.copies:
+        for i in range(int(a.copies[1])):
+            folders.append(Path(a.out).resolve() / f"copy{i + 1}")
+            shutil.copytree(a.copies[0], folders[-1], ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".env*"))
+    env, room = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")}, asyncio.Semaphore(a.at_once)
+    s = stats.setdefault(a.model, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0))
+
+    async def one(folder):
+        async with room:
+            if spent[0] + a.budget_usd > a.cap_usd:
+                return folder, False, "not started: the cap is reached"
+            spent[0] += a.budget_usd                    # held while it works
+            p = await asyncio.create_subprocess_exec(
+                shutil.which("claude"), "-p", "--model", a.model, "--tools", a.tools, "--allowedTools", a.tools, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
+                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
+            ask = f"{task}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
+            try:
+                out, err = await asyncio.wait_for(p.communicate(ask.encode()), a.timeout)
+                row = json.loads(out)
+            except (asyncio.TimeoutError, ValueError):
+                if p.returncode is None:
+                    p.kill()
+                return folder, False, "it did not finish"
+            usd, use = float(row.get("total_cost_usd") or 0), row.get("usage") or {}
+            spent[0] += usd - a.budget_usd
+            s["workers"], s["turns"], s["usd"] = s["workers"] + 1, s["turns"] + (row.get("num_turns") or 0), s["usd"] + usd
+            s["tokens_in"] += sum(use.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+            s["tokens_out"] += use.get("output_tokens") or 0
+            (folder / "REPORT.md").write_text(str(row.get("result") or row.get("subtype")), encoding="utf-8")
+            return folder, not row.get("is_error"), str(row.get("result") or row.get("subtype")).strip().splitlines()[-1][:200]
+    ends = await asyncio.gather(*map(one, folders))
+    for folder, ok, said in ends:
+        print(f"{'done  ' if ok else 'FAILED'} {folder}  {said}")
+    remember(task, "doers", time.time() - t0, s["usd"], f"{sum(e[1] for e in ends)} of {len(ends)} done", stats)
+    print(f"{time.time() - t0:.0f} s, US${s['usd']:.2f}")
+    return 0 if all(e[1] for e in ends) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("task", help="what to do, or @FILE")
+    ap.add_argument("--folders", nargs="+", default=[])
+    ap.add_argument("--copies", nargs=2, metavar=("PROJECT", "N"))
+    ap.add_argument("--out", default="work", help="where --copies go (default work)")
+    ap.add_argument("--model", default="sonnet", choices=("haiku", "sonnet", "opus", "fable"))
+    ap.add_argument("--tools", default="Bash,Read,Write,Edit,Glob,Grep")
+    ap.add_argument("--budget-usd", type=float, default=2.0, help="for each worker (default 2)")
+    ap.add_argument("--cap-usd", type=float, default=10.0, help="for all of them (default 10)")
+    ap.add_argument("--at-once", type=int, default=8)
+    ap.add_argument("--timeout", type=float, default=1800)
+    a = ap.parse_args()
+    if not a.folders and not a.copies:
+        ap.error("give --folders or --copies")
+    return asyncio.run(run(a))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
