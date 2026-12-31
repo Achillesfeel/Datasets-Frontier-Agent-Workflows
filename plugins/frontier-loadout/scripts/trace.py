@@ -79,7 +79,7 @@ async def answer(a, crew, lane, tell):
         if said and a.sure:
             lines = lane.cited(kept[q])
             kept[q] = await crew.ask("sonnet", SETTLE.format(q=q, said="\n\n---\n".join(said), lines=lines or "none", rules=rules), lane.look) or kept[q]
-        wrong = [k for k in re.findall(r"[\w./\\-]+\.\w+:\d+", kept[q]) if "NO SUCH LINE" in lane.cited(k)]
+        wrong = [k for k in re.findall(r"[\w./\\-]+\.\w+:\d+", kept[q]) if lane.real(k.rpartition(":")[0]) and not lane.real(k.rpartition(":")[0], int(k.rpartition(":")[2]))]
         kept[q] = kept[q].strip() + (f"\n(no such line: {', '.join(wrong)})" if wrong else "")
         await tell(f"## {q}\n{kept[q] or 'nothing came back'}\n")
     got = await asyncio.gather(*map(one, a.questions), return_exceptions=True)

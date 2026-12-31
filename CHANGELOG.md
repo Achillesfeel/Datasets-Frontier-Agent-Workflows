@@ -1,5 +1,9 @@
 # Changes
 
+## Frontier Loadout 1.0.1, 1 January 2027
+
+From the first run on a real Windows laptop with a graphics card: preload no longer says the card is not in use while it is still loading.
+
 ## Frontier Loadout 1.0.0, 31 December 2026
 
 Prefetch and Bare Agents are one plugin now, called `frontier-loadout`. The skills are burst, preload, payload, one-shot, tracers, escalate, pipeline and builder. If you had either, take it out and install this one.
