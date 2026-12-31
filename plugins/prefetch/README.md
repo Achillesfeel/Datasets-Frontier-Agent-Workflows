@@ -116,4 +116,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the replay benchmark and the links in the guides. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.15.3** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/deda53b596e8a40a501a53f97aededf629657fe0/docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/deda53b596e8a40a501a53f97aededf629657fe0/docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
