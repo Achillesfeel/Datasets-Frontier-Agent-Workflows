@@ -74,8 +74,8 @@ def test_batch(shop):
 
 
 def test_one_command_turns_it_all_on(shop):
-    out = shop("prefetch", shop.root, "how the tax is worked out", "--run", "echo mine", "--read", "shop.py")
-    assert "3 files held" in out and "GPU    " in out and "mine" in out and "first" in out and "# The code" in out and "return x // 10" in out
+    out = shop("prefetch", shop.root, "how the tax is worked out", "--run", "echo mine", "--run", "echo two", "--read", "shop.py")
+    assert "3 files held" in out and "GPU    " in out and "mine" in out and "\ntwo" in out and "first" in out and "# The code" in out and "return x // 10" in out
     shop("lane", "close", shop.root)
 
 
@@ -118,10 +118,16 @@ def test_batch_keeps_what_is_done_when_time_runs_out(shop):
     assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
 
 
+def test_batch_in_waves(shop):
+    out = shop("batch", "sleep 1; echo built > made.txt", "echo beside", "--then", "cat made.txt", "--then", "echo last")
+    assert out.index("beside") < out.index("built\n\n==") < out.index("4/4 ok") and "4 passed" in out
+    assert "1 not run" in shop("batch", "exit 3", "--then", "echo never", code=1)
+
+
 def test_tracers_and_the_standing_crew(shop):
     try:
         assert "standing by" in shop("trace", shop.root)
-        assert "answered" in shop("trace", shop.root, "where is the tax set") and "answered" in shop("trace", shop.root, "--fast", "a", "b")
+        assert "answered" in shop("trace", shop.root, "where is the tax set") and "answered" in shop("trace", shop.root, "--sure", "a", "b")
     finally:
         shop("trace", shop.root, "--stop")
 

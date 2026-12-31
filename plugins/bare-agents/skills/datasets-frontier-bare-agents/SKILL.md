@@ -13,14 +13,15 @@ The scripts are in `${CLAUDE_SKILL_DIR}/scripts`. Use `python3` where there is n
 
 ```sh
 python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT "where is the late fee worked out, and who calls it" "is old_export still used?"
-python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT --fast "which settings does the login read?"
+python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT --sure "what breaks if Page.size is 0?"
 python "${CLAUDE_SKILL_DIR}/scripts/trace.py" PROJECT
 ```
 
 - Ask everything you can already think of in one call. Ten questions take about as long as one.
-- `--fast` is haiku alone, two to seven seconds, under a cent. Use it to find your way. Without it sonnet settles each answer from the real lines, about ten seconds and one to four cents. Use that when you will act on the answer.
+- One haiku takes each question: a few seconds, under a cent. Take its answer and get on. The lines it names have been checked to be there, so do not look it all up again.
+- `--sure` when you will act on the answer and a wrong one is dear: two haikus, then a sonnet settles it from the real lines. Ten to twenty seconds, one to four cents.
 - With no question it loads the crew and opens the lane. Do that as a job starts. The crew stands by for 15 minutes, so each later call skips the start.
-- The places it names have been looked up and are there. Open the one or two you are about to change.
+- Open only the one or two places you are about to change.
 
 ## A small fix with a check: `loop.py --check`
 
@@ -50,10 +51,10 @@ python "${CLAUDE_SKILL_DIR}/scripts/loop.py" "WHAT THEY ASKED, AND WHAT A GOOD O
 ## The other two
 
 - `send.py "QUESTION" --packets FOLDER --out ANSWERS`: one question to many files, haiku only, no judge. For sorting and counting.
-- `doers.py "TASK" --copies PROJECT 3 --packet job.md --out WORK`: workers with hands, who run and edit, each in its own copy. Three copies are three tries: run the check in each yourself and take the best. Never point them at the real project.
+- `doers.py "TASK" --copies PROJECT 3 --packet job.md --out WORK`: workers with hands, who run and edit, each in its own copy. Three copies are three tries: run the check in each yourself and take the best. Never point them at the real project. Each is told to batch its reads and commands. Give any other agent you start the same words: `TRIPS`, at the top of `doers.py`.
 
 ## Money and care
 
-- Fast tracers cost less than a cent, so do not ask each time once the person has said agents are fine. `--cap-usd` is what they approved for a bigger run. If they gave no figure for one, ask once with your estimate: a small loop about US$1, a hard question about US$4.
+- Tracers cost less than a cent, so do not ask each time once the person has said agents are fine. `--cap-usd` is what they approved for a bigger run. If they gave no figure for one, ask once with your estimate: a small loop about US$1, a hard question about US$4.
 - Workers see parts of the project. If it is private, check that is all right.
 - Show the person the finished thing first, then the cost in a line. They do not need the machinery.

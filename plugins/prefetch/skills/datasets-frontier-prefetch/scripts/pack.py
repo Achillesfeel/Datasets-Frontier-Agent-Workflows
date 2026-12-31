@@ -27,7 +27,7 @@ def main():
     ap.add_argument("project")
     ap.add_argument("about", nargs="*")
     ap.add_argument("--each", action="store_true")
-    ap.add_argument("--whole", nargs="+", default=[])
+    ap.add_argument("--whole", nargs="+", action="extend", default=[])
     ap.add_argument("--cut", type=int, metavar="LINES")
     ap.add_argument("--fill", type=int, metavar="CHARACTERS")
     ap.add_argument("--out", required=True)
@@ -83,10 +83,14 @@ def build(a, about, out, root, names):
         else:
             words.append(x)
     if words:
-        found = lane.post(root, words=" ".join(words), n=5)
+        found = lane.post(root, words=" ".join(words), n=12)
         if found is None:
             sys.exit("pack: to find a place from words, open a lane first: lane.py open PROJECT")
-        places += [(p, f) for p, f, _ in found]
+        said = {w for w in re.findall(r"[a-z]{3,}", " ".join(words).lower().replace("_", " "))} - set("the and for what where when how does with from that this are not has get which".split())
+        hits = lambda t: sum(w[:6] in t.lower() for w in said)  # noqa: E731
+        for n, f, t in sorted(found, key=lambda x: bool(TEST.search(x[0]) or x[0].endswith((".md", ".rst", ".txt")))):      # code first
+            rows = t.split("\n")
+            places.append((n, f + max(range(len(rows)), key=lambda i: hits(" ".join(rows[max(0, i - 2):i + 3])))))     # the lines that match, not the top of the piece
     parts = ["# Whole files\n" + "\n\n".join(show(n, 1, len(text(n))) for n in a.whole)] if a.whole else []
 
     def block(n, i):
@@ -100,10 +104,13 @@ def build(a, about, out, root, names):
             last -= 1
         while first > 1 and rows[first - 2].strip()[:1] in ("@", ")") and deep(first - 1) == deep(first):     # its decorators
             first = next((k for k in range(first - 1, 0, -1) if rows[k - 1].strip()[:1] == "@"), first)
-        return first, min(last, first + 250), g and (g[1] or g[2])
+        return first, min(last, max(first + (90 if words else 250), min(i + 30, last))), g and (g[1] or g[2])
     code, seen = {}, set()
     for n, i in dict.fromkeys(places):
-        code[n, i] = block(n, i)
+        b = block(n, i)
+        if any(m == n and x <= b[0] and b[1] <= y for (m, _), (x, y, _) in code.items()):
+            continue
+        code[n, i] = b
         seen.add((n, code[n, i][0]))
     if code:
         parts.append("# The code\n" + "\n\n".join(show(n, f, t) for (n, _), (f, t, _) in code.items()))
@@ -115,15 +122,15 @@ def build(a, about, out, root, names):
         if (g := NAME.match(t)) and not TEST.search(n) and not n.endswith(".pyi"):
             where.setdefault(g[1] or g[2], []).append((n, int(i)))
     needs, look = {}, body
-    for _ in range(2):      # what it uses, and what that uses
+    for _ in range(1 if words else 2):      # what it uses, and what that uses
         new = [where[w][0] for w in dict.fromkeys(re.findall(r"(?<![.\w])[A-Za-z_]\w{2,}(?=\()|\b[A-Z]\w{2,}\b", look)) if len(where.get(w, [])) == 1]
-        new = [(n, *block(n, i)[:2]) for n, i in new if (n, block(n, i)[0]) not in seen and (n, i) not in needs][:8]
+        new = [(n, *block(n, i)[:2]) for n, i in new if (n, block(n, i)[0]) not in seen and (n, i) not in needs and not (words and TEST.search(n))][:4 if words else 8]
         for n, f, t in new:
             if not any(m == n and x <= f and t <= y for (m, x), y in [*needs.items(), *(((m, x), y) for (m, _), (x, y, _) in code.items())]):
                 needs[n, f] = t
         look = "\n".join("\n".join(text(n)[f - 1:t]) for n, f, t in new)
     if needs:
-        parts.append("# What it relies on\n" + "\n\n".join(show(n, f, min(t, f + 120)) for (n, f), t in needs.items()))
+        parts.append("# What it relies on\n" + "\n\n".join(show(n, f, min(t, f + (40 if words else 120))) for (n, f), t in needs.items()))
     tops = []       # the imports and constants those lines use
     for n in dict.fromkeys(n for n, _ in [*code, *needs]):
         used, rows, k = set(re.findall(r"\w+", "\n".join("\n".join(text(n)[f - 1:t]) for (m, _), (f, t, _) in code.items() if m == n) + "\n".join("\n".join(text(n)[f - 1:t]) for (m, f), t in needs.items() if m == n))), text(n), 0
@@ -145,7 +152,7 @@ def build(a, about, out, root, names):
             if TEST.search(n):
                 f, t, name = block(n, int(i))
                 if name and NAME.match(text(n)[int(i) - 1]) is None or name and "test" in name.lower():
-                    if len(tests) >= 8:
+                    if len(tests) >= (4 if words else 8):
                         continue
                     tests[n, f] = t
             elif (n, int(i)) not in seen:

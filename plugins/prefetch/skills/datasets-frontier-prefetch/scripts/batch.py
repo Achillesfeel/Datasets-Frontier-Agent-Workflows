@@ -4,6 +4,7 @@
   batch.py "git status -sb" "git log -5 --oneline" "python -m pytest -q"     all at once
   batch.py --steps "npm ci" "npm test" "npm run build"                       one after another, stops at the first failure
   batch.py --steps --from 3 "npm ci" "npm test" "npm run build"              go on from step 3
+  batch.py "npm run build" "pip check" --then "npm test" "npm run lint" --then "npm run e2e"      waves: each starts when the last one is through
   batch.py --read src/a.py src/b.py --file list.txt --out packet.md          files too, commands from a list, saved for a worker
 
 Each result comes out the moment it is ready, marked with its number, exit code and time, so nothing is lost if the call is cut short. One
@@ -32,9 +33,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("commands", nargs="*")
     ap.add_argument("--file", help="more commands, one a line")
-    ap.add_argument("--read", nargs="+", default=[], metavar="PATH", help="files to show with line numbers")
+    ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH", help="files to show with line numbers")
     ap.add_argument("--steps", action="store_true", help="in order, stop at the first failure")
     ap.add_argument("--cwd", default=".")
+    ap.add_argument("--then", nargs="+", action="append", default=[], metavar="COMMAND", help="another wave, once the one before has passed")
+    ap.add_argument("--at-once", type=int, default=16, help="how many run together (default 16). Fewer for heavy builds, so they do not fight each other")
     ap.add_argument("--from", dest="first", type=int, default=1, metavar="N", help="start at this one")
     ap.add_argument("--deadline", type=float, default=110, help="seconds for the whole list (default 110)")
     ap.add_argument("--timeout", type=float, default=1e9, help="most seconds for one command")
@@ -43,6 +46,8 @@ def main():
     ap.add_argument("--out", help="write it here instead, for a worker's packet")
     a = ap.parse_args()
     todo = a.commands + ([x.strip() for x in open(a.file, encoding="utf-8-sig") if x.strip() and not x.startswith("#")] if a.file else [])
+    waves = [len(todo), *map(len, a.then)]
+    todo += [c for w in a.then for c in w]
     if not todo and not a.read:
         ap.error("give at least one command or --read a file")
     if bad := [c for c in todo if ALONE.search(c)]:
@@ -91,10 +96,16 @@ def main():
             if done[i][0] != 0:
                 break
     else:
-        with ThreadPoolExecutor(min(16, len(jobs) or 1)) as pool:
-            out = {pool.submit(run, c): (i, c) for i, c in jobs}
-            for f in as_completed(out):
-                show(*out[f], f.result())
+        first = 0
+        for size in waves:
+            wave = [(i, c) for i, c in jobs if first < i <= first + size]
+            first += size
+            with ThreadPoolExecutor(max(1, min(a.at_once, len(wave)))) as pool:
+                out = {pool.submit(run, c): (i, c) for i, c in wave}
+                for f in as_completed(out):
+                    show(*out[f], f.result())
+            if any(d[0] != 0 for d in done.values()):
+                break
     failed, skipped = [str(i) for i, d in sorted(done.items()) if d[0]], len(jobs) - len(done) + sum(d[0] is None for d in done.values())
     ran = sum(d[0] is not None for d in done.values())
     end = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s"

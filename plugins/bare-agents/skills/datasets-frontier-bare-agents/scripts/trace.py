@@ -3,11 +3,10 @@
 
   trace.py PROJECT "where is the late fee worked out, and who calls it"
   trace.py PROJECT "is old_export still used?" "which settings does the login read?" "what breaks if Page.size is 0?"
-  trace.py PROJECT --fast "..."        haiku and the line check only, no sonnet
+  trace.py PROJECT --sure "..."        two haikus on each, and a sonnet settles it from the real lines
   trace.py PROJECT                     no question: load a crew and open the lane, so that everything after it is quick
 
-Each question goes to its own haiku tracers in the warm lane, all at once. A script pulls up the real lines behind what they say, and one
-sonnet for each question settles the answer from those lines. Nothing is changed. The first call loads a crew that then stands by, so the
+Each question goes to its own haiku tracer in the warm lane, all at once, and a script checks that every line it names is real. Nothing is changed. The first call loads a crew that then stands by, so the
 next ones skip the start. It goes home after 15 quiet minutes, or with --stop. Exit codes: 0 all answered, 1 some not, 11 a usage limit.
 """
 import argparse
@@ -55,7 +54,7 @@ ANGLES = ("Go by meaning: LOOK first, then OPEN what is near.", "Go by names: FI
 async def answer(a, crew, lane):
     """The answers to a.questions as text, and an exit code."""
     t0, rules, kept = time.time(), LANE.format(turns=a.turns), {}
-    a.tracers = a.tracers or (1 if a.fast else 2)
+    a.tracers = a.tracers or (2 if a.sure else 1)
 
     async def one(q):
         near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(lane.LOOK, q)
@@ -64,7 +63,7 @@ async def answer(a, crew, lane):
             raise limit
         said = [s for s in said if isinstance(s, str) and s.strip()]
         kept[q] = "\n\n".join(said)
-        if said and not a.fast:
+        if said and a.sure:
             lines = lane.cited(kept[q])
             kept[q] = await crew.ask("sonnet", SETTLE.format(q=q, said="\n\n---\n".join(said), lines=lines or "none", rules=rules), lane.look) or kept[q]
         wrong = [k for k in re.findall(r"[\w./\\-]+\.\w+:\d+", kept[q]) if "NO SUCH LINE" in lane.cited(k)]
@@ -160,9 +159,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
     ap.add_argument("questions", nargs="*")
-    ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--sure", action="store_true")
     ap.add_argument("--stop", action="store_true", help="send the standing crew home")
-    ap.add_argument("--tracers", type=int, help="haikus on each question (default 2, or 1 with --fast)")
+    ap.add_argument("--tracers", type=int, help="haikus on each question (default 1, or 2 with --sure)")
     ap.add_argument("--turns", type=int, default=4, help="rounds of looking each has (default 4)")
     ap.add_argument("--cap-usd", type=float, default=1.0)
     ap.add_argument("--stay", type=float, default=15, metavar="MINUTES", help="how long the crew stands by after the last call (default 15)")
@@ -174,7 +173,7 @@ def main():
         return print("sent home")
     if not Path(a.project).is_dir():
         ap.error(f"no such folder: {a.project}")
-    body = dict(project=str(Path(a.project).resolve()), questions=a.questions, fast=a.fast, tracers=a.tracers, turns=a.turns, cap_usd=a.cap_usd, at_once=40, timeout=120)
+    body = dict(project=str(Path(a.project).resolve()), questions=a.questions, sure=a.sure, tracers=a.tracers, turns=a.turns, cap_usd=a.cap_usd, at_once=40, timeout=120)
     got = call(body)
     if got is None:
         how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}

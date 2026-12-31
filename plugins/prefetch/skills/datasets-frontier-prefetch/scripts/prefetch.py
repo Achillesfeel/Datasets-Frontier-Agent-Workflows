@@ -28,8 +28,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
     ap.add_argument("about", nargs="*", help="what the job is, in words, or places such as src/a.py:120")
-    ap.add_argument("--run", nargs="+", default=[], metavar="COMMAND")
-    ap.add_argument("--read", nargs="+", default=[], metavar="PATH")
+    ap.add_argument("--run", nargs="+", action="extend", default=[], metavar="COMMAND")
+    ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH")
     ap.add_argument("--deadline", type=float, default=100, help="seconds for the commands (default 100)")
     ap.add_argument("--out", help="save it all here as a packet for a worker")
     a = ap.parse_args()
@@ -52,8 +52,14 @@ def main():
     on = str(at.get("search", ""))
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
     head = "\n".join(["# Prefetch", f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
-                      f"GPU    {gpu}", f"search {on or 'none'}", f"ready in {time.time() - t0:.1f} s"])
-    text = "\n\n".join(x for x in (head, done.stdout.strip() or done.stderr.strip() if done else "", near) if x)
+                      f"GPU    {gpu}", f"search {on or 'none'}", *(["size   too big for one chat to read: send tracers with trace.py, or loop.py --read, in Bare Agents"] if at.get("chunks", 0) > 3000 else []), f"ready in {time.time() - t0:.1f} s"])
+    ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
+    whole = "\n\n".join(x for x in (head, ran, near) if x)
+    if not a.out:                   # one tool call shows about 30,000 characters, so it has to fit
+        ran = ran if len(ran) < 14_000 else ran[:14_000] + "\n(cut here: run that one by itself for the rest)"
+        room = 27_000 - len(ran)
+        near = near if len(near) < room else near[:room].rpartition("\n")[0] + f"\n\n(there is more: {lane.home(root) / 'packet.md'})"
+    text = whole if a.out else "\n\n".join(x for x in (head, ran, near) if x)
     if a.out:
         Path(a.out).write_text(text + "\n", encoding="utf-8")
         print(head + f"\n{a.out}: {len(text):,} characters")

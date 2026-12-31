@@ -17,6 +17,11 @@ from pathlib import Path
 
 from loop import KEEP_ENV, quiet, remember
 
+TRIPS = """Work in as few round trips as you can. Reading: send every Read, Grep and Glob you need together in one message, never one file per turn, or read several
+files with one shell command. Shell: run the steps you already know in one call (write a script and run it in the same message when it is more than one line), and
+stop on the first error. Run only the tests that cover your change: the full suite is run once, afterwards. A delete, push or other step that is hard to undo is
+never chained onto another command: run it as its own call after you have read the result it depends on."""
+
 
 async def run(a):
     task, t0, stats, spent = Path(a.task[1:]).read_text(encoding="utf-8-sig") if a.task.startswith("@") else a.task, time.time(), {}, [0.0]
@@ -38,9 +43,7 @@ async def run(a):
                 '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
             known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
-            ask = (f"{task}{known}\n\nWork only inside this folder: {folder}. Send every read and search you need together, never one file a turn. Run the shell steps you already "
-                   "know in one call. Run only the tests that cover your change: the full suite is run once, afterwards. Finish with a short report: what you did, how you know it "
-                   "works, what is left.")
+            ask = f"{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
             try:
                 out, err = await asyncio.wait_for(p.communicate(ask.encode()), a.timeout)
                 row = json.loads(out)
