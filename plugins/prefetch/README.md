@@ -7,7 +7,7 @@
 
 **Collect the code and tests behind a question in one file.**
 
-Start from a file, a function or a description of the problem. Prefetch includes the original paths and line numbers so you can check the result. Repeated searches can share a local index. The Python scripts make no paid model calls.
+Start from a file, a function or a description of the problem. Prefetch includes the original paths and line numbers so you can check the result. Repeated searches can share a local index. The Python scripts make no paid model calls. A packet can still contain private text, so read it before sending it to a worker.
 
 [Install](#install-in-claude-code) · [Fetch a whole job](#fetch-a-whole-job) · [Search by question](#search-by-question) · [Choose a route](#choose-the-shortest-route) · [Keep a project in RAM](#keep-a-project-in-ram) · [Pair with Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents)
 
