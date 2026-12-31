@@ -2410,8 +2410,7 @@
    "commits": 1,
    "merge_commit_in_combined_history": false,
    "represented_in": [
-    "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md",
-    "plugins/bare-agents/CHANGELOG.md, version 2.8.13"
+    "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md"
    ],
    "title_in_git": "Explain how to preserve worker results before retiring a checkout",
    "created_at": "2026-12-30T16:35:04Z",
@@ -2424,7 +2423,7 @@
    "body_sha256": "d6389ec9f25ea107e7f60e71daee583f8dd42558d9bdda9f217346c2d3b3d989",
    "changelog_heading_at_merge": "2.8.12",
    "version": "2.8.13",
-   "changelog_entry": true
+   "changelog_entry": false
   },
   {
    "number": 28,

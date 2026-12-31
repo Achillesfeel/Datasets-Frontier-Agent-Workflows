@@ -217,7 +217,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | 24 | Release Bare Agents 2.8.10 | 2026-12-30 | 2.8.10 | [test_calibrate.py](../plugins/bare-agents/tests/test_calibrate.py) |
 | 25 | Bare Agents 2.8.11 — preserve completed work and document the worker history | 2026-12-30 | 2.8.11 | [HISTORY.md](../plugins/bare-agents/docs/HISTORY.md), [CLAUDE.md](../plugins/bare-agents/.claude/CLAUDE.md), [run_chain.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_chain.py) |
 | 26 | Bare Agents 2.8.12 — correct the retry, cost and timeout guidance | 2026-12-30 | 2.8.12 | [run_oneshot.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py), [chains.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) |
-| 27 | Document what survives worktree and clone cleanup | 2026-12-30 | 2.8.13 | [commands.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md) |
+| 27 | Document what survives worktree and clone cleanup | 2026-12-30 | 2.8.13* | [commands.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md) |
 | 28 | Bare Agents 2.8.13: receipt digests, plan warnings and restored guide lessons | open draft | 2.8.13 | [run_oneshot.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py), [complete-loop.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md), [test_docs.py](../plugins/bare-agents/tests/test_docs.py) |
 
 Prefetch 29 and Bare Agents 28 were never merged into the earlier `main`. Their files are here.
