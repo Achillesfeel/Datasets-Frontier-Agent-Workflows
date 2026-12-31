@@ -1184,7 +1184,7 @@ def best_places(root, text, most=3, skip_files=(), keywords_only=False):
             places.append((rel, line))
         if len(places) >= most:
             break
-    return places, f"by meaning and keywords on {embedders[0].device}" if embedders else "by keywords alone" + (f"; {note}" if note else "")
+    return places, (f"by meaning and keywords on {embedders[0].device}" if embedders else "by keywords alone") + (f"; {note}" if note else "")
 
 
 def main(argv=None):

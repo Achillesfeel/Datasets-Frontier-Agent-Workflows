@@ -15,6 +15,18 @@ import frontier  # noqa: E402
 FRONT = ROOT / "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/frontier.py"
 CLAUDE = r'''
 import json, os, sys
+if "--input-format" in sys.argv:                        # a loaded worker of the engine: one line in, one line out, until it is stopped
+    held = 0
+    for line in sys.stdin:
+        ask = json.loads(line)["message"]["content"]
+        if ask == "/clear":
+            held, text = 0, ""
+        else:
+            held += 1
+            text = "2 1" if "Answer with the numbers only" in ask else "=== shop.py:4\nthe tax is added here\n=== nowhere.py:9\nmade up\n=== tax.py:2\nthe rate is a tenth"
+            text = "=== shop.py:1\nthis worker was not wiped" if held > 1 else text
+        print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 if text else 0, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
+    sys.exit()
 prompt, text = sys.stdin.buffer.read().decode("utf-8"), "OK"
 if "# How to answer" in prompt:
     text = "ITEM | shop.py:4 | return x + tax(x) | adds the tax\nITEM | shop.py:4 | words that are nowhere | made up\nIt adds the tax."
@@ -104,3 +116,17 @@ def test_staged_commands_packets_and_search(shop):
     assert len(list((shop.tmp / "cut").glob("*.md"))) >= 4
     shop("documents", shop.root, "--out", shop.tmp / "docs")
     assert "tax.py" in (shop.tmp / "docs/ids.tsv").read_text(encoding="utf-8")
+
+
+def test_the_engine_takes_waves_from_drafts_to_a_pick(shop):
+    home = ("--home", shop.tmp / "engine")
+    try:
+        out = shop("fire", "what matters here?", "--root", shop.root, "--shape", "3,2,1,1", "--slice", "2", "--wait", *home)
+        assert out.index("the rate is a tenth") < out.index("the tax is added here")      # in the order the last model picked
+        assert "made up" not in out                                                       # a place that is not there never gets through
+        looped = shop("fire", "again", "--root", shop.root, "--shape", "1,1,1,1", "--slice", "2", "--loop", "0", "--wait", *home)
+        assert "not wiped" not in looped and "wave(s)" in looped
+        now = json.loads(shop("watch", "--json", *home))
+        assert now["spent_usd"] > 0 and now["pools"]["haiku"]["busy"] == 0
+    finally:
+        shop("stop", *home)

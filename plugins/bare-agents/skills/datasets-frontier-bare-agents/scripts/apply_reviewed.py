@@ -154,6 +154,8 @@ def locate(root, rel):
     if never_open(p):
         return None, "path %s in %s is never-open: refused, not opened" % (rel, root)
     real = os.path.realpath(p)
+    if never_open(real):
+        return None, "path %s in %s links to a never-open file: refused, not opened" % (rel, root)
     if not inside(real, os.path.realpath(root)):
         return None, "path %s in %s leads outside it through a link" % (rel, root)
     if ".git" in (n.lower() for n in parts(real)):

@@ -9,7 +9,21 @@ Pick the agent, limit its tools and measure the result.
 
 Cost follows turns times context: every tool call re-reads the whole conversation. So scripts fetch, cheap no-tools agents read, and a strong model is spent only where judgement is needed. Keep inputs small and gather evidence once.
 
-## Start here: one line does the whole job
+## Many quick answers: fire a wave
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/engine.py" fire "WHAT YOU WANT" --root "PROJECT" --cap-usd APPROVED_USD
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/engine.py" show
+```
+
+30 haikus draft, 8 sonnets and 3 opuses refine, 1 fable picks, and about 10 outputs come back in 6 to 25 seconds. A script checks every place named between the stages. `fire` returns at once, so fire more while it runs. `--loop 0` goes on until the project is covered. `--shape 1000,30,4,1 --slice 15` goes wide and tiny. Leave `--root` out for ideas and writing.
+
+- Use it first for finding, listing, naming, checking and ideas. Use the next section for one hard question or a fix.
+- Read only `show`. `watch --once` gives speed, money and the machine. Do not read the drafts.
+- Outputs are leads. Check one against the file before you act on it.
+- The words and each stage's settings are in [the engine](references/engine.md).
+
+## One hard question, or a fix
 
 ```sh
 python -I -B "${CLAUDE_SKILL_DIR}/scripts/frontier.py" do "THE QUESTION OR JOB, IN PLAIN WORDS" --root "PROJECT" --cap-usd APPROVED_USD

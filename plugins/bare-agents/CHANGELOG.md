@@ -4,6 +4,10 @@ From 2.8.10 the plugin was released from two repositories, and the same version 
 
 ## 2.9.0
 
+- The engine: loaded workers that stay up, and waves of haiku, sonnet, opus and fable fired at them. `engine.py`, or `frontier.py fire`, `show`, `watch` and `stop`. See `references/engine.md`.
+- `do`: one line from a question to a checked answer or a tested patch.
+- About a dozen faults that a 1,000-wide wave found in these scripts are fixed.
+
 This release restores capabilities lost in earlier rewrites, most of them on 4 December 2026, and adds new ones. A run of an existing launcher without the new flags behaves as before, except as noted under task files. No paid run was part of this release.
 
 **One-shot readers, `run_oneshot.py`.** [Guide](skills/datasets-frontier-bare-agents/references/commands.md#limit-what-an-agent-starts-with)

@@ -653,7 +653,7 @@ def run_one(cmd: list[str], env: dict, steps: str, packet: Path, out: Path, time
         # a limit is looked for in the whole message, by the detector the other error returns use, not in the 300 shown
         limited = bool(LIMIT_PATTERN.search(whole)) or bare.limit_hit(proc.stderr, proc.stdout)
         detail = whole[:300]
-        if "too long" in detail.lower():
+        if "too long" in whole.lower():
             detail = (f"too long for one agent at {row['prompt_bytes'] / 1e6:.2f} MB: split this packet in two. Notes, tables and logs "
                       "hold more tokens in each byte than source code does. | " + detail)[:400]
         return row | {"error": noted(detail), "limit_hit": limited}

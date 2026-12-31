@@ -801,7 +801,7 @@ def run_one(cmd: list[str], folder: Path, template: str, timeout: int) -> dict:
     unwritten = None
     try:   # as in timed_out: a lone surrogate or a removed folder must not stop the other workers
         save_files(folder, {"result.json": json.dumps(outer | info, ensure_ascii=False), "stderr.txt": proc.stderr}, before)
-    except OSError as write_error:
+    except (OSError, UnicodeEncodeError) as write_error:
         unwritten = f"could not write its result files: {write_error}"
     else:
         drop_aside(folder)
@@ -914,7 +914,7 @@ def main() -> int:
         print("run_tool_worker: --per-key needs --key-file: name the file in each folder whose first line is its key",
               file=sys.stderr)
         return 4
-    if a.max_turns <= 0 or a.timeout <= 0:
+    if a.max_turns <= 0 or not a.timeout > 0:
         ap.error("--max-turns and --timeout must be above 0")
     if a.timeout > threading.TIMEOUT_MAX:   # a longer wait overflows and would end the wave
         ap.error(f"--timeout must be at most {int(threading.TIMEOUT_MAX)}")

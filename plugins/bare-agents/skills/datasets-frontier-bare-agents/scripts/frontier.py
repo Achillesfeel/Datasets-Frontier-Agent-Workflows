@@ -64,6 +64,10 @@ GROUPS = {
     "learn": "what it cost and what to do next time",
 }
 TOOLS = [Tool(*row) for row in (
+    ("do", "fire", B, "engine.py", ("fire",), True, "a wave: 30 haiku, 8 sonnet, 3 opus, 1 fable, about 10 outputs. Comes back at once"),
+    ("do", "show", B, "engine.py", ("show",), False, "the finished outputs of a wave"),
+    ("do", "watch", B, "engine.py", ("watch",), False, "live: waves, workers, speed, money and the machine"),
+    ("do", "stop", B, "engine.py", ("stop",), False, "stop a wave, or the engine"),
     ("do", "do", B, "do.py", (), True, "ask one thing and get one answer. With --fix, get one patch"),
     ("stage", "stage", P, "stage.py", (), False, "run a list of read-only commands once, into a packet"),
     ("stage", "github", P, "prefetch.py", (), False, "many GitHub reads in one call"),
@@ -251,7 +255,7 @@ def doctor(flag):
     lost = []
     if sys.version_info < (3, 10):
         lost.append("Python 3.10 or newer")
-    print(f"python       {sys.version.split()[0]}  {python("")[0]}")
+    print(f"python       {sys.version.split()[0]}  {python(None)[0]}")
     print(f"Bare Agents  {version_of(HERE)}  {HERE}")
     folders = {B: HERE}
     try:
@@ -798,7 +802,8 @@ def cited_lines(job, reply):
             count = len(path.read_bytes().splitlines()) if job.root in path.parents else 0
         except OSError:
             count = 0
-        if type(c.get("end_line")) is int and c["end_line"] <= count:
+        first, last = c.get("start_line"), c.get("end_line")
+        if type(first) is int and type(last) is int and 1 <= first <= last <= count:
             good += 1
         else:
             bad.append(f"{c.get('file')}:{c.get('start_line')}-{c.get('end_line')}")
@@ -848,7 +853,7 @@ def job_check(job, a):
                 reply = json.loads(contract_text(answer, row))
             except ValueError:
                 reply = None
-        if reply is None:
+        if not isinstance(reply, dict) or "status" not in reply:
             results[name], bad = quotes(job, answer)
         elif reply["status"] == "needs_context":
             wants = ", ".join(str(m.get("symbol_or_range")) for m in reply["missing_context"])

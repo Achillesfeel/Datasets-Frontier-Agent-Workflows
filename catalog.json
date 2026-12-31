@@ -829,6 +829,34 @@
       ],
       "tools": [
         {
+          "name": "engine.py",
+          "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/engine.py",
+          "use": "Keep workers loaded and fire waves at them: many haiku drafts, refined by sonnet and opus, picked by fable.",
+          "capabilities": [
+            "waves",
+            "loops",
+            "live monitor"
+          ],
+          "inputs": [
+            "What you want, in plain words",
+            "Optional --root, --files, --run, --shape, --slice, --want, --loop, --cap-usd"
+          ],
+          "outputs": [
+            "About 10 outputs a wave",
+            "RESULT.md, wave.json and receipts.jsonl in ~/.frontier/engine"
+          ],
+          "requires": [
+            "Claude Code",
+            "Prefetch, for the lane, the meaning gate and --run"
+          ],
+          "model_calls": "paid",
+          "launches_agents": true,
+          "side_effects": [
+            "Runs one background process and its loaded workers. Spends up to --cap-usd (default 5). Sends slices of the files to models. Workers have no tools."
+          ],
+          "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/engine.md"
+        },
+        {
           "name": "do.py",
           "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/do.py",
           "use": "Ask one thing about a project and get one checked answer, or have it fixed and get one tested patch.",

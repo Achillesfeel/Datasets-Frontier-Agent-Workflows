@@ -1312,8 +1312,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         if args.out is not None:
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            with args.out.open("x", encoding="utf-8", newline="\n") as handle:
-                handle.write(rendered)
+            try:
+                with args.out.open("x", encoding="utf-8", newline="\n") as handle:
+                    handle.write(rendered)
+            except FileExistsError:
+                raise SlicePacketError("output_exists", f"{args.out} is there already. Name a new file") from None
     except SlicePacketError as exc:
         payload = {
             "schema_version": SCHEMA_VERSION,

@@ -34,7 +34,15 @@ On 31 December 2026 three published Python libraries were each given one bug and
 
 Each fix was one line, at the cause. Three is a small sample, and a model may have met these well-known libraries in training.
 
-## What happens
+## Fire waves
+
+```sh
+python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/frontier.py fire "Find real bugs. Say the input, what goes wrong and the fix." --root PROJECT --loop 0
+```
+
+Loaded workers stay up and take job after job. 30 haikus draft, 8 sonnets and 3 opuses refine, 1 fable picks, and about 10 outputs come back in 6 to 25 seconds, while you fire the next one. `watch` shows speed, money and the machine. [How it works, and what it measured](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/engine.md)
+
+## What happens in `do`
 
 | Step | Who | What you can trust |
 |---|---|---|

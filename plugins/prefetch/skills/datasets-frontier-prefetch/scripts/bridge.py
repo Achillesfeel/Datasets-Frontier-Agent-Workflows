@@ -254,6 +254,9 @@ def main(argv):
             else:
                 print(out["packet"])
             return 0
+        if verb == "copies" and not rest:
+            print("bridge.py INDEX copies PATH needs the path")
+            return 2
         if verb == "copies":
             print(json.dumps(call(index, "/copies", {"path": rest[0]}), indent=1))
             return 0

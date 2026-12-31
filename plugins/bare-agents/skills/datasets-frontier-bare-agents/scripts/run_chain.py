@@ -699,6 +699,8 @@ class Chain:
             # The launcher confirms only what is left to run, so ask it how many that is.
             plan = subprocess.run([*cmd, "--plan"], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                   env=env, stdin=subprocess.DEVNULL, check=False)
+            if plan.returncode:
+                raise Stop(4, f"{stage} could not be resumed: {(plan.stderr.strip().splitlines() or ['no message'])[-1]}")
             confirm = json.loads(plan.stdout)["confirm_count"]
         if confirm:
             cmd += ["--confirm-count", str(confirm)]

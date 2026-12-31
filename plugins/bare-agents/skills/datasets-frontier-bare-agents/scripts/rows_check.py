@@ -407,7 +407,7 @@ def cited_lines(path, root):
     full = os.path.normpath(os.path.join(root, path))
     if not below(full, root) and not below(full, os.path.realpath(root)):  # root may be spelt through a link
         return None, "outside root"
-    if is_secret(full):
+    if is_secret(full) or is_secret(os.path.realpath(full)):
         return None, "secret"
     try:
         if not below(os.path.realpath(full), os.path.realpath(root)):

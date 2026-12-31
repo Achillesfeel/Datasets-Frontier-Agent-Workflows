@@ -267,7 +267,7 @@ class Run:
         if not fits:                    # a shortened folder: good enough when only one file has that name
             fits = [f for f in self.names if f.rsplit("/", 1)[-1] == path.rsplit("/", 1)[-1]]
             fits = fits if len(fits) == 1 else []
-        return any(n <= (self.root / f).read_text(encoding="utf-8", errors="replace").count("\n") + 1 for f in fits)
+        return any(n <= (self.root / f).read_text(encoding="utf-8", errors="replace").rstrip("\n").count("\n") + 1 for f in fits)
 
     # the change
 
