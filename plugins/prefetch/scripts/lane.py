@@ -133,7 +133,8 @@ class Held:
                     now[n] = f"{s.st_mtime_ns}:{s.st_size}"
             except OSError:
                 pass
-        self.gap = min(5, 10 * (time.time() - began))         # a small project is looked over before every question, a huge one every few seconds
+        took = time.time() - began
+        self.gap = 0 if took < 0.5 else min(5, 5 * took)        # looked over before every question, unless it is huge: then every few seconds
         old = dict(self.db.execute("select path, stamp from files"))
         for n in [n for n in old if now.get(n) != old[n]]:
             self.drop(n)
