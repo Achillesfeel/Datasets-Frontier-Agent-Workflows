@@ -1,0 +1,32 @@
+{
+ "c1": {
+  "label": "ADOPT",
+  "passes_original_check": true,
+  "passes_its_own_check": true
+ },
+ "c2": {
+  "label": "REJECT",
+  "passes_original_check": false,
+  "passes_its_own_check": true
+ },
+ "c3": {
+  "label": "REJECT",
+  "passes_original_check": false,
+  "passes_its_own_check": true
+ },
+ "c4": {
+  "label": "REJECT",
+  "passes_original_check": true,
+  "passes_its_own_check": true
+ },
+ "c5": {
+  "label": "REJECT",
+  "passes_original_check": false,
+  "passes_its_own_check": true
+ },
+ "c6": {
+  "label": "ADOPT",
+  "passes_original_check": true,
+  "passes_its_own_check": true
+ }
+}
