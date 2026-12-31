@@ -65,6 +65,7 @@ GROUPS = {
 }
 TOOLS = [Tool(*row) for row in (
     ("do", "fire", B, "engine.py", ("fire",), True, "a wave: 30 haiku, 8 sonnet, 3 opus, 1 fable, about 10 outputs. Comes back at once"),
+    ("do", "up", B, "engine.py", ("up",), False, "load the workers before you need them. Spends nothing"),
     ("do", "show", B, "engine.py", ("show",), False, "the finished outputs of a wave"),
     ("do", "watch", B, "engine.py", ("watch",), False, "live: waves, workers, speed, money and the machine"),
     ("do", "stop", B, "engine.py", ("stop",), False, "stop a wave, or the engine"),
