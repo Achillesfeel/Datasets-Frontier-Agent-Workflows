@@ -138,6 +138,13 @@ def test_the_builder_killed_after_every_step_still_finishes(shop):
     assert (shop.root / "one.txt").read_text() == "mended\n" and (shop.root / "two.txt").is_file()
 
 
+def test_a_held_project_can_still_be_moved(shop):
+    shop("lane", "open", ".", "--wait", "20")
+    moved = shop.root.with_name("moved")
+    shop.root.rename(moved)                    # Windows refuses while anything still stands in the folder
+    moved.rename(shop.root)
+
+
 def test_a_second_fix_never_wipes_the_first(shop):
     run = shop.tmp / "run"
     (run / "files").mkdir(parents=True)

@@ -11,7 +11,7 @@
       "name": "frontier-loadout",
       "source": "./plugins/frontier-loadout",
       "description": "Load up for the job, then go. Everything in one call, a project held warm, bare agents in controlled batches, and a ten-step builder. From one tiny job to a whole thing.",
-      "version": "1.0.1"
+      "version": "1.0.2"
     }
   ]
 }

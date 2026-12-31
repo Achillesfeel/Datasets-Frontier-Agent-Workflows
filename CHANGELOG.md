@@ -1,5 +1,9 @@
 # Changes
 
+## Frontier Loadout 1.0.2, 1 January 2027
+
+A project that is held no longer stops Windows from moving or deleting its folder.
+
 ## Frontier Loadout 1.0.1, 1 January 2027
 
 From the first run on a real Windows laptop with a graphics card: preload no longer says the card is not in use while it is still loading.
