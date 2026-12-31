@@ -92,6 +92,19 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 
 **Picking the right comparison.** In `recipe-tradeoffs.review_cost` use `sample=all` and `wording=combined` to recover the four main rows. Each omission label leaves one anonymous job out. `trade_boundaries` records a change of winner as an exact ratio of wrong-answer cost to stop cost. A missing upper limit means the interval is unbounded. `grade_omissions` enumerates 42 possible placements of two changed verdicts per scenario. Those possibilities have no assigned probabilities.
 
+### Raw records outside the dataset
+
+[trials/2026-12-31-loop/](trials/2026-12-31-loop/README.md) holds the raw records of four trials, each run once on 31 December 2026. [The findings](../docs/evidence.md#tried-once-on-31-december-2026) give the counts and limits. The records are kept byte for byte. One input, `live-loop/source/job-packets.md`, is a copy of a guide as the trial read it. Its link to the earlier Bare Agents address and its four links to a `packets.md` that is not beside it are part of that record and lead nowhere here.
+
+| Folder | What is in it |
+|---|---|
+| [rehearsal/](trials/2026-12-31-loop/rehearsal/) | The chain config and one line for each of ten model-free cycles |
+| [live-loop/](trials/2026-12-31-loop/live-loop/) | Rules, two source files, receipts for four tiers and the final report and edits |
+| [drift/](trials/2026-12-31-loop/drift/) | Six packets, the expected verdicts, and the answers and receipts from Haiku and Fable |
+| [gate/](trials/2026-12-31-loop/gate/) | Two packets with Opus's answers and receipts |
+
+They are not in `results.json`, and `check.py` does not read them: the rules below say what a new trial must record and do not require a dataset row, and one run of each supports no rate.
+
 ### Which rows can I add?
 
 | Question | Use this selection | Unit |

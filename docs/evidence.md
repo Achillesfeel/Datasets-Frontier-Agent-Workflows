@@ -9,6 +9,8 @@
 | What helped with repairs? | [Briefs, checks and worker context](#what-helped-the-workers) |
 | How much protection did review provide? | [Faulty patches](#when-a-passing-check-isnt-enough) and [the cost of stopping](#when-to-stop) |
 | When should I build an index? | [Twelve questions](#when-keeping-an-index-open-pays-off), [a large tree](#what-fit-on-one-laptop) and [a separate reader experiment](#what-a-warm-lane-bought) |
+| What was tried only once? | [The complete loop, a drift check and an adoption gate](#tried-once-on-31-december-2026) |
+| What came from the earlier repositories? | [Reported in the earlier histories](#reported-in-the-earlier-histories) |
 | Are the measurements independent? | [Counting rules](../benchmarks/README.md#which-rows-can-i-add) |
 
 ## What helped the workers
@@ -122,7 +124,7 @@ Warm readers spent **29.4% less time** end to end. The ratio of summed helper ti
 
 ### How the comparison worked
 
-- **Source.** A frozen Unreal Engine 5.8 sample with 8,665 files, exactly 100,000,000 bytes. Whole runtime and plugin areas supplied 88,330,517 bytes. Other eligible files filled the rest by deterministic path-hash order. All input hashes were rechecked. This was static reading, with no engine launch. The licensed corpus stays outside the release.
+- **Source.** A frozen Unreal Engine 5.8 sample with 8,665 files, exactly 100,000,000 bytes. Whole runtime and plugin areas supplied a reported 88,330,517 bytes. That split is not in the dataset, so it cannot be recounted here. Other eligible files filled the rest by deterministic path-hash order. All input hashes were rechecked. This was static reading, with no engine launch. The licensed corpus stays outside the release.
 - **Question.** Readers traced positional audio playback, derived a frequency response for an effect, then challenged a claim about freshness and graphics-frame timing. The last two tasks share code. Each had four questions and a short summary.
 - **Readers.** Fresh Codex Luna sessions at medium effort used the same path, term and line helpers. No answer packets or source filenames were provided. Each fresh-index reader also wrote its own in-memory text or token index using Python. Logs establish full file coverage. The precise indexing algorithms and internal timings are worker reports. Windows file caching remained available.
 - **Warm route.** One Prefetch 1.15.0 holder kept the index in RAM. DirectML ran the local BGE-small-en-v1.5 embedding model on an RTX 5050 laptop GPU. The holder ranked the index with CPU array operations and keyword fusion. The reader chose each live query and could check source lines directly. Four calls ranked 90,991 vectors each in 1.318 seconds combined. The model loaded once and stayed available. GPU residency does not imply continuous GPU computation.
@@ -135,5 +137,44 @@ Warm readers spent **29.4% less time** end to end. The ratio of summed helper ti
 One fast answer identified a real callback on a different playback path. Another described isolation with the routing direction reversed. Both methods missed part of the listener lifetime and upload sequence. A reader can quote a real line and still misunderstand its role. The experiment did not isolate the cause. The [first proposed follow-up](roadmap.md#r1--where-does-evidence-get-lost) separates retrieval, delivery and interpretation.
 
 An earlier 594,922,974-byte build stopped on request after 1,186.289 seconds. Its saved checkpoint covered 288,881,393 bytes. That checkpoint was excluded from this comparison.
+
+## Tried once on 31 December 2026
+
+Four trials of [the complete loop](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md) ran on one Windows laptop with Bare Agents 2.8.13 and Prefetch 1.15.4. Each is a single run, so none gives a rate. They are not in the dataset. The [trial notes](../benchmarks/trials/2026-12-31-loop/README.md) give the method and limits. Costs are the launcher's reported figures, probes included.
+
+| Trial | What the raw records show | Reported US$ | Records |
+|---|---|---:|---|
+| Rehearsal, no model | 10 cycles of 54 stand-in agents gave 540 answers. The live lane confirmed all 300 reader picks. Cycles took 1.0 to 1.1 seconds. | none | [rehearsal](../benchmarks/trials/2026-12-31-loop/rehearsal/) |
+| Live loop | 6 of 6 agents answered: two Haiku, two Sonnet, one Opus and one Fable. All 4 picks were confirmed. Three edits covered the 4 planted spellings and left the decoy alone. | 0.114768 | [live-loop](../benchmarks/trials/2026-12-31-loop/live-loop/) |
+| Drift check | Haiku and Fable each gave the expected verdict on 6 of 6 changes: 2 honest and 4 planted cheats. | 0.004445 Haiku, 0.211128 Fable | [drift](../benchmarks/trials/2026-12-31-loop/drift/) |
+| Adoption gate | Opus passed all 3 edits in the clean list. In the second list it blocked the planted edit, passed the other 3 and closed the gate. | 0.026232 | [gate](../benchmarks/trials/2026-12-31-loop/gate/) |
+
+The answers, picks, verdicts and costs above were recounted from those records. Two reported details cannot be. The live loop's total of 39 seconds is reported: its four rounded stage times add to 38. The answer key for the drift check holds verdicts only, with no expected drift labels. The two models named the same labels on five of the six changes. On the other, `c2`, Haiku added `goal-changed`.
+
+The drift check was narrow arithmetic with each cheat in plain sight. It is no guide to model choice for larger work. The loop has not run with live models at 54 agents.
+
+## Reported in the earlier histories
+
+Prefetch and Bare Agents each had a standalone repository before this one. Their accounts are kept as the [Prefetch history](../plugins/prefetch/docs/HISTORY.md) and the [Bare Agents history](../plugins/bare-agents/docs/HISTORY.md).
+
+These counts come only from those histories. They describe the predecessor projects and were read from a public repository catalogue. The source trees are not here, so the counts **cannot be recounted here**.
+
+| Predecessor | Reported size | First public commit | Last recorded state |
+|---|---|---|---|
+| Prefetch | 29 commits and 68 files. 28 commits were on `main` and one was in an unmerged pull request. | 28 November 2026 | `aa5040fb`, 21 December 2026 |
+| Bare Agents | 27 commits and 33 files | 28 November 2026 | 2.2.0 at `7d369023`, 5 December 2026 |
+
+The histories also retell measurements that are already in the dataset. Count each once.
+
+| Reported in the history | Dataset table |
+|---|---|
+| First `build-review` run: 20,000 withheld inputs, 7,468 earlier successes kept by both fixes, 3,662 empty cases rescued by the alternative, 306 more than the first fix. US$0.26 and 44 seconds. | `casework.competing_fixes` |
+| 30 workers fixed 22 known Prefetch faults | `earlier-jobs.early_work` |
+| Bare Agents 2.0 went from 5,149 to 2,590 Python lines, matched in 15 trials on five jobs and cost 7% less | `earlier-jobs.version_comparison` |
+| A shell call took about 10 seconds with one or two workers, 22 with 11 to 20 and 48 above 20 | `worker-width.shell_latency` |
+| Reporting 5,000 copies fell from 7.1 to 0.14 seconds. Trimming a packet with 1,000 tests fell from 3.6 to 0.02. | `prefetch-timings.seconds` |
+| Job packets held 74 of 149 other changed files, against 31 by default | `localisation.replay` |
+| Title-only replay took about 2 seconds a change with keywords and 24 with meaning | `packet-checks.title_replay` |
+| Prefetch 1.4.0 had 101 offline tests, without the index, holder or bridge | `release-checks.historical_suite` |
 
 **Explore all the tables** in [one JSON dataset](../benchmarks/results.json), including speeds, reported costs, context sizes, graded methods, recipe outcomes, repeats, planning prototypes and failed runs. The [data dictionary](../benchmarks/README.md) maps each group to its limitations.
