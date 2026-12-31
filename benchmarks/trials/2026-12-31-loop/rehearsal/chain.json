@@ -1,0 +1,91 @@
+{
+ "source_root": "source",
+ "rules_file": "RULES.md",
+ "workflows": [
+  {
+   "name": "A",
+   "slices": [
+    [
+     "ba/SKILL.md"
+    ],
+    [
+     "ba/chains.md"
+    ],
+    [
+     "ba/commands.md"
+    ],
+    [
+     "ba/full-guide.md"
+    ],
+    [
+     "ba/skilled-agents.md"
+    ]
+   ]
+  },
+  {
+   "name": "B",
+   "slices": [
+    [
+     "ba/synthesis.md"
+    ],
+    [
+     "ba/wide-waves.md"
+    ],
+    [
+     "ba/workflows.md"
+    ],
+    [
+     "pf/SKILL.md"
+    ],
+    [
+     "pf/full-guide.md"
+    ]
+   ]
+  },
+  {
+   "name": "C",
+   "slices": [
+    [
+     "pf/github-reads.md"
+    ],
+    [
+     "pf/job-packets.md"
+    ],
+    [
+     "pf/live-directory.md"
+    ],
+    [
+     "pf/local-git.md"
+    ],
+    [
+     "pf/meaning-packets.md"
+    ]
+   ]
+  }
+ ],
+ "tiers": {
+  "readers": {
+   "model": "haiku",
+   "jobs": 4,
+   "budget_usd": 0.01,
+   "lenses": 2
+  },
+  "writers": {
+   "model": "sonnet",
+   "jobs": 4,
+   "budget_usd": 0.01
+  },
+  "reviewers": {
+   "model": "opus",
+   "jobs": 4,
+   "budget_usd": 0.01,
+   "lenses": 2
+  },
+  "deciders": {
+   "model": "fable",
+   "jobs": 4,
+   "budget_usd": 0.01
+  }
+ },
+ "output": "cycle-10"
+}
