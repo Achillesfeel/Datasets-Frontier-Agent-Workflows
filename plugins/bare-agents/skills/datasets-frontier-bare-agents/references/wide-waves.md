@@ -38,7 +38,7 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 
 ## Launch a bounded wave
 
-Save `WORK/control.json` as UTF-8. Its values override the launch flags. `jobs` is how many run at once, `per_key` how many of one key, `stagger` the seconds between two starts, and `pause` holds new starts.
+Save `WORK/control.json` as UTF-8. Its values override the launch flags, `--stagger` included. `jobs` is how many run at once, `per_key` how many of one key, `stagger` the seconds between two starts, and `pause` holds new starts.
 
 ```json
 {"jobs": 2, "per_key": 1, "stagger": 5, "pause": false}

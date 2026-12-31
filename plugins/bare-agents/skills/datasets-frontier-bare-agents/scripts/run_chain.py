@@ -15,6 +15,8 @@ Usage:
   python run_chain.py dry   CONFIG [w1|w2|w3|w4]    plan from the named stage without starting agents
   python run_chain.py run   CONFIG [w1|w2|w3|w4]    every stage from the one named on (default w1)
   python run_chain.py apply CONFIG --target FOLDER  put the deciders' edits into FOLDER
+  python run_chain.py apply CONFIG --target FOLDER --skip ID [ID ...]   every decided edit but the ones named
+  python run_chain.py apply CONFIG --target FOLDER --only ID [ID ...]   the named decided edits and no others
 
 Examples from the scripts folder (use python3 if needed):
   python run_chain.py dry chain.json
@@ -53,6 +55,14 @@ every pick asked in this process; a bridge that cannot be imported safely runs a
 A pick the bridge fails on (the holder refuses or is busy, the bridge crashes or gives no verdict, or it takes over
 120 s) is dropped
 and counted with its reason in the summary and in w1/bridge_failures.json; the run goes on.
+
+An id is the "id" of an edit in final/<workflow>-edits.json. Where two edits share an id, apply stops and lists
+them: name one by its place instead, WORKFLOW:INDEX counting from 0 in that file (A:0 is the first edit of A).
+An id that no decided edit has stops apply before anything is written. An edit left out this way is listed as
+`left out` in APPLY.md and does not make the exit code 1; a later apply without the option puts it in.
+--skip and --only never take an edit out of the target: one an earlier apply put in stays, listed as `already in`.
+Put --skip or --only after CONFIG and --target, and write an id that starts with a dash as --skip=-ID.
+The decision files are never to be edited by hand.
 
 Exit codes: 0 done; 1 apply left one or more edits out; 2 bad usage or config; 3 over the cap, nothing started;
 4 no successful answers, failed launcher or incomplete deciders; 5 the live index is not live;
@@ -1079,14 +1089,37 @@ class Chain:
             raise Stop(2, "edit outside the permitted files")
         return path
 
-    def apply(self, target):
+    def apply(self, target, skip=None, only=None):
         # One at a time: the whole record of applied edits is loaded once and rewritten at each edit.
         with only_run(self.out):
-            return self.apply_edits(target)
+            return self.apply_edits(target, skip, only)
 
-    def apply_edits(self, target):
+    def apply_edits(self, target, skip=None, only=None):
         self.checked([*STAGES, "final"])
         decisions = {w: self.load(f"final/{w}-edits.json")["edits"] for w in self.wf}
+        # The user's choice among the decided edits, by id. The decision files stay as the deciders left them.
+        named = skip if skip is not None else only if only is not None else []
+        keyed = {f"{w}:{i}": e for w, edits in decisions.items() for i, e in enumerate(edits)}
+        # An id is the decider's own text and two edits may share one. A name is an id first; where no edit has
+        # that id it is a place, WORKFLOW:INDEX from 0, which names exactly one edit.
+        places = {}
+        for k, e in keyed.items():
+            places.setdefault(str(e["id"]), []).append(k)
+        chosen, unknown, shared = set(), [], []
+        for name in dict.fromkeys(named):
+            at = places.get(name) or [k for k in keyed if k == name]
+            if not at:
+                unknown.append(name)
+            elif len(at) > 1:
+                shared.append(f"{name} is the id of " + ", ".join(
+                    f"{k} ({keyed[k]['path']} line {keyed[k]['line'] or '?'})" for k in at))
+            chosen.update(at)
+        if unknown:
+            raise Stop(2, f"no decided edit has the id {', '.join(unknown)}. Nothing was written. "
+                          f"The decided ids are: {', '.join(sorted(places)) or 'none'}")
+        if shared:
+            raise Stop(2, f"an id names more than one decided edit: {'; '.join(shared)}. Nothing was written. "
+                          "Name each one you mean by its place instead, WORKFLOW:INDEX as listed here")
         for w, edits in decisions.items():
             for e in edits:
                 self.edit_target(target, w, e["path"])
@@ -1095,10 +1128,18 @@ class Chain:
         book, report = self.out / "final/applied.json", self.out / "final/APPLY.md"
         record = self.load("final/applied.json") if book.is_file() else {}
         seen = record.setdefault(str(target), {})
-        keyed = {f"{w}:{i}": e for w, edits in decisions.items() for i, e in enumerate(edits)}
         for w, edits in decisions.items():
             for i, e in enumerate(edits):
                 f = self.edit_target(target, w, e["path"])
+                key = f"{w}:{i}"
+                # The choice only keeps an edit from going in. It is looked up in the record all the same,
+                # so an edit that an earlier apply put in is never reported as left out.
+                out = ("--skip", "named in --skip") if skip is not None and key in chosen else \
+                      ("--only", "not named in --only") if only is not None and key not in chosen else None
+                left_out = f"left out     {e['id']}  {e['path']}: {out[1]}" if out else None
+                if out and not f.is_file():
+                    rep.append(left_out)
+                    continue
                 if not f.is_file():
                     rep.append(f"NOT APPLIED  {e['id']}  {e['path']}: the file is not in the target")
                     continue
@@ -1106,10 +1147,10 @@ class Chain:
                     data = f.read_bytes()
                     raw = data.decode("utf-8")
                 except (OSError, UnicodeDecodeError) as exc:
-                    rep.append(f"NOT APPLIED  {e['id']}  {e['path']}: cannot read the file as UTF-8 text: {exc}")
+                    rep.append(left_out or f"NOT APPLIED  {e['id']}  {e['path']}: cannot read the file as UTF-8 text: {exc}")
                     continue
                 body = raw.replace("\r\n", "\n")
-                key, state = f"{w}:{i}", hashlib.sha256(data).hexdigest()
+                state = hashlib.sha256(data).hexdigest()
                 states = seen.setdefault(e["path"], {})
                 if state not in states:
                     # New here, or changed by someone else since: keep the recorded edits that were not undone.
@@ -1117,7 +1158,11 @@ class Chain:
                     states[state] = [k for k, o in keyed.items() if k in ever and o["after"] in body
                                      and (o["before"] in o["after"] or fit(o["before"], body)[0] is None)]
                 if key in states[state]:
-                    rep.append(f"already in   {e['id']}  {e['path']}: applied by an earlier run, left as it is")
+                    rep.append(f"already in   {e['id']}  {e['path']}: applied by an earlier run, "
+                               + (f"{out[0]} does not take it out" if out else "left as it is"))
+                    continue
+                if out:
+                    rep.append(left_out)
                     continue
                 cand, _ = fit(e["before"], body)
                 if cand is None:
@@ -1163,8 +1208,10 @@ class Chain:
             print(f"run_chain: cannot write the report {report}, the list below is the only copy: {exc}", file=sys.stderr)
         n = sum(r.startswith("applied") for r in rep)
         already = sum(r.startswith("already in") for r in rep)
-        left = len(rep) - n - already
-        print(f"{n} applied, " + (f"{already} already applied, " if already else "") + f"{left} not")
+        chosen = sum(r.startswith("left out") for r in rep)
+        left = len(rep) - n - already - chosen
+        print(f"{n} applied, " + (f"{already} already applied, " if already else "")
+              + (f"{chosen} left out, " if chosen else "") + f"{left} not")
         print("\n".join(r for r in rep if not (written and r.startswith("applied"))))
         if written:
             print(f"report: {self.out / 'final/APPLY.md'}")
@@ -1186,10 +1233,15 @@ def main(argv=None):
     ap.add_argument("--live-index", help="with --bridge: the live index folder that bridge.py confirms picks in")
     ap.add_argument("--bridge", help="with --live-index: path to Prefetch's bridge.py for w1 confirmation")
     ap.add_argument("--target", help="with apply: the folder to write the edits into (default: the config's target)")
+    choice = ap.add_mutually_exclusive_group()
+    choice.add_argument("--skip", nargs="+", metavar="ID", help="with apply: leave out the decided edits with these ids (or places, WORKFLOW:INDEX)")
+    choice.add_argument("--only", nargs="+", metavar="ID", help="with apply: put in only the decided edits with these ids (or places, WORKFLOW:INDEX)")
     ap.add_argument("--launcher-overhead-usd", type=float,
                     help="Custom launcher only: per-stage overhead in USD, e.g. 0 for a free stub")
     ap.add_argument("--launcher", help="the launcher to start agents with (default: run_oneshot.py beside this script; "
                                        "the RUN_CHAIN_LAUNCHER variable works too). For tests.")
+    # `--o` alone meant --over-cap-ok before --only came, and still does.
+    argv = ["--over-cap-ok" if x == "--o" else x for x in (sys.argv[1:] if argv is None else argv)]
     a = ap.parse_args(argv)
     if bool(a.live_index) != bool(a.bridge):
         ap.error("--live-index and --bridge go together")
@@ -1197,6 +1249,8 @@ def main(argv=None):
         ap.error(f"no bridge at {a.bridge}")
     if a.live_index and not Path(a.live_index).is_dir():
         ap.error(f"no live index folder at {a.live_index}")
+    if a.command != "apply" and (a.skip or a.only):
+        ap.error("--skip and --only go with apply")
     if not 0 < a.cap_usd < math.inf:
         ap.error("--cap-usd must be above zero")
     try:
@@ -1210,7 +1264,7 @@ def main(argv=None):
         target = Path(a.target).resolve() if a.target else chain.target
         if not target or not target.is_dir():
             raise Stop(2, "apply needs a target folder: --target FOLDER, or \"target\" in the config")
-        return chain.apply(target)
+        return chain.apply(target, a.skip, a.only)
     except Stop as stop:
         print(f"run_chain: {stop.why}", file=sys.stderr)
         return stop.code

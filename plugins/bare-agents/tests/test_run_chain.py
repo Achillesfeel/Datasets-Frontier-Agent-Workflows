@@ -2455,3 +2455,138 @@ def test_the_stand_in_launcher_rehearses_a_whole_chain_without_a_model(tmp_path)
     assert "picks: 4 handed back, 4 confirmed on their line" in summary and "edits that fit their file 2" in summary
     assert "9/9 answered" in summary                     # 4 readers, 2 writers, 2 reviewers and 1 decider
     assert (tmp_path / "src" / "a.md").read_text(encoding="utf-8").startswith("# a.md")   # nothing is applied
+
+
+# apply --skip and --only: the user chooses among the decided edits by id, and the decision files stay as they are.
+CHOICE_BODY = b"one\ntwo\nthree\n"
+
+
+def choice_job(tmp_path, monkeypatch, ids=("F1", "F2", "F3")):
+    out, f, argv = job(tmp_path, monkeypatch, CHOICE_BODY, {"before": "one", "after": "1"})
+    edits = [{"id": i, "path": "a.md", "line": str(n), "rule": "R1", "why": "w", "before": b, "after": a}
+             for n, (i, (b, a)) in enumerate(zip(ids, (("one", "1"), ("two", "2"), ("three", "3"))), 1)]
+    run_chain.dump(out / "final/A-edits.json", {"edits": edits, "dropped": []})
+    chain = run_chain.Chain(argv[1], argparse.Namespace(launcher=None, launcher_overhead_usd=None))
+    progress = json.loads((out / "progress.json").read_text(encoding="utf-8"))
+    progress["completed"]["final"] = chain.fingerprint("final")
+    run_chain.dump(out / "progress.json", progress)
+    return out, f, argv
+
+
+def test_apply_skip_leaves_the_named_edit_out_and_says_so(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    assert run_chain.main([*argv, "--skip", "F2"]) == 0      # left out by choice is not a failure
+    assert f.read_bytes() == b"1\ntwo\n3\n"
+    report = (out / "final/APPLY.md").read_text(encoding="utf-8")
+    assert "applied      F1  a.md" in report and "applied      F3  a.md" in report
+    assert "left out     F2  a.md: named in --skip" in report
+    said = capsys.readouterr().out
+    assert "2 applied, 1 left out, 0 not" in said and "left out     F2" in said
+    # A later plain apply puts the rest in: nothing about the choice is kept in the decisions or the record.
+    assert run_chain.main(argv) == 0
+    assert f.read_bytes() == b"1\n2\n3\n"
+    assert "1 applied, 2 already applied, 0 not" in capsys.readouterr().out
+
+
+def test_apply_only_puts_in_the_named_edits_and_lists_the_rest(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    assert run_chain.main([*argv, "--only", "F3", "F1"]) == 0
+    assert f.read_bytes() == b"1\ntwo\n3\n"
+    report = (out / "final/APPLY.md").read_text(encoding="utf-8")
+    assert "left out     F2  a.md: not named in --only" in report
+    assert "2 applied, 1 left out, 0 not" in capsys.readouterr().out
+
+
+def test_apply_with_an_unknown_id_writes_nothing(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    for flag in ("--skip", "--only"):
+        assert run_chain.main([*argv, flag, "F2", "F9", "nope"]) == 2
+        err = capsys.readouterr().err
+        assert "F9, nope" in err and "F1, F2, F3" in err, err
+    assert f.read_bytes() == CHOICE_BODY
+    assert not (out / "final/applied.json").exists() and not (out / "final/APPLY.md").exists()
+
+
+def test_apply_skip_and_only_do_not_go_together_or_with_run(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    for bad in ([*argv, "--skip", "F1", "--only", "F2"], ["run", argv[1], "--skip", "F1"], ["dry", argv[1], "--only", "F1"]):
+        with pytest.raises(SystemExit) as stop:
+            run_chain.main(bad)
+        assert stop.value.code == 2
+    assert f.read_bytes() == CHOICE_BODY
+
+
+def test_apply_skip_still_refuses_a_hand_edited_decision_file(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    decided = json.loads((out / "final/A-edits.json").read_text(encoding="utf-8"))
+    decided["edits"].pop(1)                                   # pruned by hand instead of with --skip
+    run_chain.dump(out / "final/A-edits.json", decided)
+    assert run_chain.main([*argv, "--skip", "F3"]) == 2
+    assert "incomplete or changed final" in capsys.readouterr().err
+    assert f.read_bytes() == CHOICE_BODY
+
+
+def test_apply_without_a_choice_reports_as_before(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    assert run_chain.main(argv) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "3 applied, 0 not"
+    assert "left out" not in (out / "final/APPLY.md").read_text(encoding="utf-8")
+
+
+def test_guide_shows_how_to_leave_a_decided_edit_out():
+    assert 'run_chain.py apply "JOB/chain.json" --target "JOB/worktree" --skip ' in GUIDE
+    assert "`--skip ID [ID ...]`" in line_with("| `--skip ID") and "`--only ID [ID ...]`" in line_with("| `--only ID")
+    assert "`left out`" in line_with("To leave a decided edit out")
+
+
+def test_apply_refuses_an_id_that_two_decided_edits_share_and_takes_the_place_instead(tmp_path, monkeypatch, capsys):
+    # Ids are the deciders' own text and may repeat: a choice by such an id would take both edits with no warning.
+    out, f, argv = choice_job(tmp_path, monkeypatch, ids=("F1", "F1", "F3"))
+    for flag in ("--skip", "--only"):
+        assert run_chain.main([*argv, flag, "F1"]) == 2
+        err = capsys.readouterr().err
+        assert "F1" in err and "A:0" in err and "A:1" in err and "Nothing was written" in err, err
+    assert f.read_bytes() == CHOICE_BODY
+    assert not (out / "final/applied.json").exists() and not (out / "final/APPLY.md").exists()
+    # WORKFLOW:INDEX, the key applied.json uses, names one edit.
+    assert run_chain.main([*argv, "--only", "A:1", "F3"]) == 0
+    assert f.read_bytes() == b"one\n2\n3\n"
+    report = (out / "final/APPLY.md").read_text(encoding="utf-8")
+    assert "left out     F1  a.md: not named in --only" in report
+    assert "2 applied, 1 left out, 0 not" in capsys.readouterr().out
+    assert run_chain.main([*argv, "--skip", "A:0"]) == 0
+    assert f.read_bytes() == b"one\n2\n3\n"
+    assert run_chain.main([*argv, "--skip", "A:7"]) == 2      # no such place
+    assert "A:7" in capsys.readouterr().err
+
+
+def test_the_short_form_of_over_cap_ok_still_works_beside_only(tmp_path, monkeypatch, capsys):
+    # `--o` meant --over-cap-ok before --only came; a command that ran then must run now.
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    assert run_chain.main(["dry", argv[1], "--o"]) == 0
+    assert run_chain.main(["dry", argv[1], "--ov"]) == 0
+    assert run_chain.main([*argv, "--on", "F1"]) == 0         # a longer short form still reaches --only
+    assert f.read_bytes() == b"1\ntwo\nthree\n"
+
+
+def test_apply_skip_says_when_the_named_edit_is_already_in(tmp_path, monkeypatch, capsys):
+    out, f, argv = choice_job(tmp_path, monkeypatch)
+    assert run_chain.main(argv) == 0
+    assert f.read_bytes() == b"1\n2\n3\n"
+    capsys.readouterr()
+    assert run_chain.main([*argv, "--skip", "F2"]) == 0
+    said = capsys.readouterr().out
+    assert f.read_bytes() == b"1\n2\n3\n"                    # the choice never takes an edit out
+    assert "left out" not in said, said
+    assert "already in   F2  a.md: applied by an earlier run, --skip does not take it out" in said
+    assert "0 applied, 3 already applied, 0 not" in said
+    assert run_chain.main([*argv, "--only", "F1"]) == 0
+    said = capsys.readouterr().out
+    assert said.count("--only does not take it out") == 2 and "left out" not in said, said
+
+
+def test_guide_says_where_the_choice_goes_and_what_it_cannot_do():
+    line = line_with("To leave a decided edit out")
+    assert "after `CONFIG` and `--target`" in line and "`--skip=-ID`" in line
+    assert "`WORKFLOW:INDEX`" in line and "never take" in line
+    assert "example" in line_with("E-A1-02` and the others")

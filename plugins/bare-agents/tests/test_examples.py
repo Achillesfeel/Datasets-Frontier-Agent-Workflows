@@ -54,6 +54,7 @@ def load(path):
 
 
 @pytest.mark.parametrize("bare,prefetch", [
+    ("datasets-frontier-bare-agents/2.9.0", "datasets-frontier-prefetch/1.16.0"),
     ("datasets-frontier-bare-agents/2.8.13", "datasets-frontier-prefetch/1.15.4"),
     ("datasets-frontier-bare-agents/2.8.12", "datasets-frontier-prefetch/1.15.3"),
     ("datasets-frontier-bare-agents/2.8.11", "datasets-frontier-prefetch/1.15.2"),

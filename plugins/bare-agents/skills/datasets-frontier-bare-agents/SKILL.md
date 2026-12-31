@@ -47,6 +47,10 @@ After each result, ask what a careful engineer would do now. Failed: find out wh
 - State the request precisely before you pay for a stronger model. On the same 12 jobs, precise requests passed 83% and vague ones 43%.
 - Pick the model from [which model for which job](references/full-guide.md#which-model-for-which-job).
 - Use `run_oneshot.py` to read a complete packet without tools. Supply your own text or use a [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) packet.
+- Use `run_worker.py` when each packet is a JSON slice whose cited lines must be checked, or when you want every answer as one JSON line in one file. It has no free plan and no total cap, so set `--max-budget-usd`. Otherwise prefer `run_oneshot.py --contract`. See [reader workers](references/reader-workers.md).
+- Use `build_slice_packet.py` to pack one function with its callers or callees from a call graph. It runs through `uv`. Use `chunk_packets.py` to pack exact line ranges, many packets from a spec file, or a whole tree, with no graph. Neither starts an agent. See [slice packets](references/slice-packet.md).
+- Use `playbook.py` before you quote a cost and after a run the user found useful. `estimate` works out a range from past runs: a starting guess, not a cap. `add` writes one line from the run's receipts. Tell the user, and keep the file outside the plugin and any checkout. See [the Playbook](references/playbook.md).
+- Use `frontier.py` to reach every script of both plugins from one command, or to carry one job through one folder. `list`, `help VERB` and `doctor` start nothing. Verbs marked PAID can spend. See [one system](references/one-system.md).
 - Use `run_tool_worker.py` for a doer that must edit or test, with its own folder and the fewest tools. To give the doer a skill, read [skilled agents](references/skilled-agents.md) first.
 - Use `run_chain.py` for [one-shots across models](references/chains.md). To repeat it over a held Prefetch lane and read only the last tier's result, follow [the complete loop](references/complete-loop.md).
 - Use `workflow.py` to propose a locally checked patch to known text files, by a pair or a longer recipe. See the [examples](examples/README.md).
@@ -92,7 +96,7 @@ The next command spends money. Replace `APPROVED_USD` with the total the user ap
 python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --execute --cap-usd APPROVED_USD
 ```
 
-- Only `run_oneshot.py` takes `--plan`. Remove it to launch. `workflow.py` plans with its `plan` command and `run_chain.py` with `dry`. `run_tool_worker.py` has no free plan, so its first run is paid.
+- Of the launchers, only `run_oneshot.py` takes `--plan`. Remove it to launch. `workflow.py` plans with its `plan` command and `run_chain.py` with `dry`. `run_tool_worker.py` and `run_worker.py` have no free plan, so their first run is paid.
 - Each launcher takes different flags. Get them from [commands](references/commands.md) before you launch.
 - A workflow can include an extra `context` file. Check it for private data first: every model stage sends it to a model.
 - `workflow.py` does not search for the script its `prefetch` key names. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user to install it: `/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows`, after `/plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows` if that marketplace is not added yet.
@@ -102,6 +106,40 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --exe
 - Allow a nominal 5 US cents per one-shot batch for its probe, not per agent. Doers probe separately.
 - Keep secrets out. Keep permission checks and guard hooks on. Report blocked work.
 - Use `--contract` for one JSON object per packet, when you need `needs_context`. Ask for `PICK` lines when a script will confirm the quotes. Omit `--contract` for [grouped questions](references/commands.md#grouped-questions), which return an array for `questions.py check`.
+
+### Limit, resume and steer a launch
+
+Add these to a launch when you need them. Each command below is a free plan until you remove `--plan`, except the doer and `apply` lines.
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_oneshot.py" --prompt-file "WORK/steps.md" --packets-dir "WORK/packets" --out-dir "WORK/answers" --model haiku --jobs 3 --budget-usd 0.50 --cap-usd 1.55 --max-overhead-tokens 1600 --max-input-tokens 10000 --plan
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_oneshot.py" --prompt-file "WORK/steps.md" --packets-dir "WORK/packets" --out-dir "WORK/answers" --model haiku --jobs 3 --budget-usd 0.50 --cap-usd 1.55 --resume --plan
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_oneshot.py" --prompt-file "WORK/steps.md" --packet "WORK/packet.md" --model sonnet --budget-usd 0.70 --cap-usd 0.75 --system-file "WORK/role.txt" --plan
+```
+
+- `--max-overhead-tokens N` sets the most an agent may load before its task. `--max-input-tokens N` caps one agent's input and has no default. See [limit what an agent starts with](references/commands.md#limit-what-an-agent-starts-with).
+- `--resume` with the same `--out-dir` skips packets that already have a good, matching answer and runs the rest. It checks each answer file against its receipt. Without it every packet is paid again. See [resume a batch](references/commands.md#resume-a-batch).
+- `NAME.task` beside `NAME.md` gives that packet its own question. Leave it out of a job whose answers Prefetch checks. `--no-packet-tasks` ignores such files. See [give one packet its own task](references/commands.md#give-one-packet-its-own-task).
+- `--system TEXT` or `--system-file FILE` replaces the one-line system prompt. See [replace the system prompt](references/commands.md#replace-the-system-prompt).
+
+The next command starts paid doers at once. Allow one `--budget-usd` per worker, one for the probe and one per folder for discovery.
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_tool_worker.py" --prompt-file "WORK/task.md" --dirs "WORK/a" "WORK/b" --model sonnet --tools Bash,Read,Edit,Glob,Grep --skills on --only-skills debugging --max-overhead-tokens 18000 --stagger 2 --budget-usd 1 --jobs 2 --out "WORK/live.jsonl"
+```
+
+- `--only-skills a,b` keeps the named skills already in each folder and switches the others off. It needs `--skills on` and can be repeated. See [skilled agents](references/skilled-agents.md).
+- `--max-overhead-tokens N` sets the doer's load limit for one run. The defaults are 12,000 tokens, or 15,000 with skills on.
+- `--stagger SECONDS` spaces the starts. A `stagger` in a `--control` file replaces it. See [control a wide wave](references/commands.md#control-a-wide-wave).
+
+The next commands change files in the target. They call no model. Ask first unless [applying a result](#check-the-result) allows it.
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_chain.py" apply "WORK/chain.json" --target "WORK/worktree" --skip E-A1-02
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/run_chain.py" apply "WORK/chain.json" --target "WORK/worktree" --only E-A1-01 E-A1-03
+```
+
+- `--skip` leaves the named decided edits out. `--only` puts in just the named ones. The ids here are examples: take the real ones from `final/<workflow>-edits.json`, and use `WORKFLOW:INDEX` when two edits share one. Never prune that file by hand: `apply` refuses it. See [chains](references/chains.md).
 
 ## Hand over a whole fan-out
 

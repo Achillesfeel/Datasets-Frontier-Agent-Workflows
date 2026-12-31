@@ -1969,3 +1969,453 @@ def test_a_failed_rerun_keeps_the_earlier_answer_and_a_good_one_replaces_it(tmp_
     assert ro.main(argv) == 0
     assert rows_of(out)[-1]["ok"] is True and "earlier_answer" not in rows_of(out)[-1] and answer.is_file()
     assert [p.name for p in out.iterdir() if ro.PART.fullmatch(p.name)] == [kept.name]   # the good run set nothing new aside
+
+
+# The five flags below were lost when the reader launcher was folded into this one. A run without them is unchanged.
+
+def _agent(sent):
+    def agent(cmd, **kw):
+        sent.append((cmd, kw["input"]))
+        return subprocess.CompletedProcess(cmd, 0, stream(said_answer("the answer"), RESULT), "")
+    return agent
+
+
+def _rows(out: Path) -> list[dict]:
+    return [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines() if line]
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_max_overhead_tokens_sets_the_load_limit_and_shows_in_the_plan(tmp_path, monkeypatch, capsys):
+    packet = tmp_path / "a.md"
+    packet.write_text("the packet", encoding="utf-8")
+    assert run(tmp_path, "--packet", str(packet), "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["max_overhead_tokens"] == ro.MAX_OVERHEAD == 3000
+    assert run(tmp_path, "--packet", str(packet), "--plan", "--max-overhead-tokens", "1600") == 0
+    assert json.loads(capsys.readouterr().out)["max_overhead_tokens"] == 1600
+
+    sent = []
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+    assert run(tmp_path, "--packet", str(packet), "--max-overhead-tokens", "500") == 12   # tighter than the default: refused
+    assert sent == [] and "over the 500 limit" in capsys.readouterr().err
+    assert json.loads((tmp_path / "answers/probes.jsonl").read_text(encoding="utf-8"))["ok"] is False
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 3500})
+    assert run(tmp_path, "--packet", str(packet)) == 12 and sent == []                      # the default is still 3,000
+    assert run(tmp_path, "--packet", str(packet), "--max-overhead-tokens", "4000") == 0   # looser: allowed
+    assert len(sent) == 1 and "(limit 4000)" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        run(tmp_path, "--packet", str(packet), "--max-overhead-tokens", "0")
+    assert "--max-overhead-tokens must be above zero" in capsys.readouterr().err
+
+
+def _two_sizes(tmp_path):
+    packets = tmp_path / "in"
+    packets.mkdir()
+    (packets / "big.md").write_text("x" * 2400, encoding="utf-8")   # about 1,000 tokens at 2.4 bytes a token
+    (packets / "small.md").write_text("abc", encoding="utf-8")
+    return packets
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_plan_lists_packets_over_the_input_cap(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(ro, "probe", lambda *a: pytest.fail("paid probe"))
+    packets = _two_sizes(tmp_path)
+    assert run(tmp_path, "--packets-dir", str(packets), "--jobs", "2", "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert "over_input_cap" not in plan and "max_input_tokens" not in plan and plan["warnings"] == []   # no default cap
+    assert run(tmp_path, "--packets-dir", str(packets), "--jobs", "2", "--plan", "--max-input-tokens", "500") == 10
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["max_input_tokens"] == 500 and plan["over_input_cap"] == ["big.md"]
+    assert plan["packets"] == 2 and plan["too_large"] == []
+    assert any(w.startswith("big.md is about 1,005 tokens") and "--max-input-tokens 500" in w for w in plan["warnings"]), plan["warnings"]
+    assert run(tmp_path, "--packets-dir", str(packets), "--jobs", "2", "--plan", "--max-input-tokens", "5000") == 0
+    assert json.loads(capsys.readouterr().out)["over_input_cap"] == []
+    with pytest.raises(SystemExit):
+        run(tmp_path, "--packets-dir", str(packets), "--jobs", "2", "--plan", "--max-input-tokens", "0")
+    assert "--max-input-tokens must be above zero" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_packet_over_the_input_cap_is_a_failed_row_and_the_rest_still_run(tmp_path, monkeypatch, capsys):
+    packets, out, sent = _two_sizes(tmp_path), tmp_path / "out", []
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+    code = run(tmp_path, "--packets-dir", str(packets), "--out-dir", str(out), "--jobs", "1", "--max-input-tokens", "500")
+    assert code == 10 and [prompt for _, prompt in sent] == ["Summarise.\n\nabc"]
+    rows = {Path(r["packet"]).name: r for r in _rows(out)}
+    big = rows["big.md"]
+    assert big["ok"] is False and big["cost_usd"] == 0 and big["over_input_cap"] is True
+    assert big["error"].startswith("not sent: about 1,005 tokens") and "--max-input-tokens 500" in big["error"]
+    assert big["prompt_bytes"] == 2412 and "packet_path" in big
+    assert rows["small.md"]["ok"] is True and "over_input_cap" not in rows["small.md"]
+    err = capsys.readouterr().err
+    assert "WARNING big.md is about 1,005 tokens" in err and "1/2 answered" in err
+
+    # every packet over the cap: nothing is sent, so no probe is paid for either
+    monkeypatch.setattr(ro, "probe", lambda *a: pytest.fail("paid probe"))
+    assert run(tmp_path, "--packet", str(packets / "big.md"), "--out-dir", str(tmp_path / "out2"), "--max-input-tokens", "500") == 10
+    assert len(sent) == 1 and _rows(tmp_path / "out2")[0]["ok"] is False
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_reply_that_reports_more_input_than_the_cap_is_flagged(tmp_path, monkeypatch, capsys):
+    packet = tmp_path / "a.md"
+    packet.write_text("abc", encoding="utf-8")
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent([]))
+    assert run(tmp_path, "--packet", str(packet), "--max-input-tokens", "100") == 0   # the estimate is 6 tokens; RESULT reports 213
+    row = _rows(tmp_path / "answers")[-1]
+    assert row["ok"] is True and row["input_tokens"] == 213 and row["over_input_cap"] is True
+    assert any("213 input tokens" in w and "--max-input-tokens 100" in w for w in row["warnings"])
+    assert "a.md: WARNING" in capsys.readouterr().err
+    assert run(tmp_path, "--packet", str(packet), "--max-input-tokens", "213") == 0   # at the cap is not over it
+    assert run(tmp_path, "--packet", str(packet)) == 0                                # and without the flag nothing is flagged
+    assert all("over_input_cap" not in r and "warnings" not in r for r in _rows(tmp_path / "answers")[1:])
+
+
+def _resumable(tmp_path, monkeypatch):
+    packets, out, sent = tmp_path / "in", tmp_path / "out", []
+    packets.mkdir()
+    (packets / "a.md").write_text("packet a", encoding="utf-8")
+    (packets / "b.md").write_text("this one times out", encoding="utf-8")
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    fail = [True]
+
+    def agent(cmd, **kw):
+        if "times out" in kw["input"] and fail[0]:
+            raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+        sent.append(kw["input"])
+        return subprocess.CompletedProcess(cmd, 0, stream(said_answer("answer to " + kw["input"][-8:]), RESULT), "")
+    monkeypatch.setattr(ro.bare, "run_tree", agent)
+    args = ("--packets-dir", str(packets), "--out-dir", str(out), "--jobs", "1")
+    assert run(tmp_path, *args) == 10 and sent == ["Summarise.\n\npacket a"]
+    fail[0] = False
+    del sent[:]
+    return packets, out, sent, args
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_resume_skips_packets_already_answered_and_runs_the_rest(tmp_path, monkeypatch, capsys):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    capsys.readouterr()
+    assert run(tmp_path, *args, "--resume", "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["resume"] == {"skipped": ["a.md"], "to_run": ["b.md"]}
+    assert plan["packets"] == 2 and plan["ceiling_usd"] == pytest.approx(0.15)   # one agent and the probe, not two
+
+    assert run(tmp_path, *args, "--resume") == 0
+    assert sent == ["Summarise.\n\nthis one times out"]
+    err = capsys.readouterr().err
+    assert "resume: 1 packet(s) already answered are skipped (a.md), 1 to run" in err and "1/1 answered" in err
+    rows = _rows(out)
+    assert [(Path(r["packet"]).name, r["ok"]) for r in rows] == [("a.md", True), ("b.md", False), ("b.md", True)]
+    assert (out / "a.answer.md").read_text(encoding="utf-8") == "answer to packet a"
+
+    # all done: nothing is sent and no probe is paid for
+    monkeypatch.setattr(ro, "probe", lambda *a: pytest.fail("paid probe"))
+    del sent[:]
+    assert run(tmp_path, *args, "--resume") == 0 and sent == [] and len(_rows(out)) == 3
+    assert "resume: 2 packet(s) already answered are skipped (a.md, b.md), 0 to run" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("claude_on_path")
+@pytest.mark.parametrize("change", ["packet", "steps", "contract", "system", "answer_gone", "failed_since", "digest"])
+def test_resume_runs_again_what_no_longer_matches_its_receipt(tmp_path, monkeypatch, capsys, change):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    assert run(tmp_path, *args, "--resume") == 0
+    del sent[:]
+    extra = []
+    if change == "packet":
+        (packets / "a.md").write_text("packet A", encoding="utf-8")
+    elif change == "contract":
+        extra = ["--contract"]
+    elif change == "system":
+        extra = ["--system", "Be terse."]
+    elif change == "answer_gone":
+        (out / "a.answer.md").unlink()
+    elif change == "failed_since":   # only the latest row for a packet counts
+        with (out / "results.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(_rows(out)[0] | {"ok": False, "error": "later failure"}) + "\n")
+    elif change == "digest":         # a receipt that records the packet's bytes must still match them
+        with (out / "results.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(_rows(out)[0] | {"packet_sha256": "0" * 64}) + "\n")
+    elif change == "steps":
+        (tmp_path / "steps.md").write_text("Summarise!", encoding="utf-8")
+    capsys.readouterr()
+    code = ro.main(["--prompt-file", str(tmp_path / "steps.md"), "--model", "haiku", "--budget-usd", "0.1", *args, "--resume", "--plan", *extra])
+    plan = json.loads(capsys.readouterr().out)
+    assert code == 0
+    both = change in ("steps", "contract", "system")
+    assert plan["resume"] == ({"skipped": [], "to_run": ["a.md", "b.md"]} if both else {"skipped": ["b.md"], "to_run": ["a.md"]})
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_resume_accepts_a_matching_packet_digest_and_a_first_run(tmp_path, monkeypatch, capsys):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    digest = hashlib.sha256((packets / "a.md").read_bytes()).hexdigest()
+    with (out / "results.jsonl").open("a", encoding="utf-8") as f:
+        f.write("not json\n" + json.dumps(_rows(out)[0] | {"packet_sha256": digest}) + "\n")
+    capsys.readouterr()
+    assert run(tmp_path, *args, "--resume", "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["resume"] == {"skipped": ["a.md"], "to_run": ["b.md"]}
+    # with no results.jsonl yet, --resume runs everything
+    fresh = ("--packets-dir", str(packets), "--out-dir", str(tmp_path / "fresh"), "--jobs", "1")
+    assert run(tmp_path, *fresh, "--resume") == 0 and len(sent) == 2
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_without_resume_every_packet_is_sent_again(tmp_path, monkeypatch, capsys):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    assert run(tmp_path, *args) == 0 and len(sent) == 2
+    assert run(tmp_path, *args, "--plan") == 0
+    assert "resume" not in json.loads(capsys.readouterr().out.splitlines()[-1])
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_system_text_replaces_the_default_line_and_its_digest_is_in_the_row(tmp_path, monkeypatch, capsys):
+    packet, sent = tmp_path / "a.md", []
+    packet.write_text("the packet", encoding="utf-8")
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+
+    def system_of(*extra):
+        del sent[:]
+        assert run(tmp_path, "--packet", str(packet), *extra) == 0
+        cmd = sent[0][0]
+        return cmd[cmd.index("--system-prompt") + 1], _rows(tmp_path / "answers")[-1]
+
+    text, row = system_of()
+    assert text == ro.DEFAULT_SYSTEM and "system_sha256" not in row
+    text, row = system_of("--system", "You are a tax lawyer.")
+    assert text == "You are a tax lawyer."
+    assert row["system_sha256"] == hashlib.sha256(b"You are a tax lawyer.").hexdigest()
+    role = tmp_path / "role.txt"
+    role.write_bytes("\ufeffYou are a careful editor.\r\n".encode("utf-8"))
+    text, row = system_of("--system-file", str(role))
+    assert text == "You are a careful editor."
+    assert row["system_sha256"] == hashlib.sha256(b"You are a careful editor.").hexdigest()
+
+    for extra, message in ((["--system", "a", "--system-file", str(role)], "not allowed with"),
+                           (["--system", "  "], "empty system prompt"),
+                           (["--system-file", str(tmp_path / "none.txt")], "none.txt")):
+        with pytest.raises(SystemExit) as stopped:
+            run(tmp_path, "--packet", str(packet), "--plan", *extra)
+        assert stopped.value.code == 2 and message in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_contract_system_text_stays_after_a_replaced_system_prompt(tmp_path, monkeypatch):
+    packet, sent = tmp_path / "a.md", []
+    packet.write_text("the packet", encoding="utf-8")
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", lambda cmd, **kw: sent.append(cmd) or subprocess.CompletedProcess(
+        cmd, 0, stream(said_answer(json.dumps(good())), RESULT), ""))
+    assert run(tmp_path, "--packet", str(packet), "--contract") == 0
+    assert sent[-1][sent[-1].index("--system-prompt") + 1] == ro.CONTRACT_SYSTEM
+    assert run(tmp_path, "--packet", str(packet), "--contract", "--system", "You are a tax lawyer.") == 0
+    whole = "You are a tax lawyer. " + ro.CONTRACT_SYSTEM
+    assert sent[-1][sent[-1].index("--system-prompt") + 1] == whole
+    assert _rows(tmp_path / "answers")[-1]["system_sha256"] == hashlib.sha256(whole.encode("utf-8")).hexdigest()
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_task_file_beside_a_packet_is_added_to_that_packets_prompt_only(tmp_path, monkeypatch, capsys):
+    packets, out, sent = tmp_path / "in", tmp_path / "out", []
+    packets.mkdir()
+    for name, text in (("a.md", "packet a"), ("b.md", "packet b"), ("a.task", "\ufeffOnly the parser.\r\n"), ("c.task", "no packet")):
+        (packets / name).write_bytes(text.encode("utf-8"))
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+
+    assert run(tmp_path, "--packets-dir", str(packets), "--glob", "*", "--jobs", "2", "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["packet_names"] == ["a.md", "b.md"] and plan["packet_tasks"] == ["a.md"]   # a .task file is never a packet
+    assert plan["prompt_bytes"] == len("Summarise.\n\nPACKET TASK:\nOnly the parser.\n\npacket a") + len("Summarise.\n\npacket b")
+
+    assert run(tmp_path, "--packets-dir", str(packets), "--glob", "*", "--out-dir", str(out), "--jobs", "1") == 0
+    with_task = "Summarise.\n\nPACKET TASK:\nOnly the parser.\n\npacket a"
+    assert [prompt for _, prompt in sent] == [with_task, "Summarise.\n\npacket b"]
+    rows = {Path(r["packet"]).name: r for r in _rows(out)}
+    assert rows["a.md"]["prompt_sha256"] == hashlib.sha256(with_task.encode("utf-8")).hexdigest()
+    assert rows["a.md"]["packet_task"] == "a.task" and "packet_task" not in rows["b.md"]
+    assert rows["b.md"]["prompt_sha256"] == hashlib.sha256(b"Summarise.\n\npacket b").hexdigest()
+
+    # the same beside a packet named with --packet, and with the contract the task stays ahead of the shape
+    del sent[:]
+    monkeypatch.setattr(ro.bare, "run_tree", lambda cmd, **kw: sent.append(kw["input"]) or subprocess.CompletedProcess(
+        cmd, 0, stream(said_answer(json.dumps(good())), RESULT), ""))
+    assert run(tmp_path, "--packet", str(packets / "a.md"), "--out-dir", str(tmp_path / "out2"), "--contract") == 0
+    assert sent[0].startswith("Summarise.\n\nPACKET TASK:\nOnly the parser.\n\n" + ro.CONTRACT[:20])
+
+    # a changed task is a changed prompt, so --resume runs that packet again
+    (packets / "a.task").write_text("Only the lexer.", encoding="utf-8")
+    assert run(tmp_path, "--packets-dir", str(packets), "--out-dir", str(out), "--jobs", "1", "--resume", "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["resume"] == {"skipped": ["b.md"], "to_run": ["a.md"]}
+
+    for extra in (["--packet", str(packets / "a.task")], ["--packets-dir", str(packets), "--glob", "*.task"]):
+        with pytest.raises(SystemExit) as stopped:
+            run(tmp_path, *extra, "--plan")
+        assert stopped.value.code == 2
+    assert "a .task file is a packet's own task, not a packet" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_folder_with_no_task_files_plans_none(tmp_path, capsys):
+    (tmp_path / "a.md").write_text("the packet", encoding="utf-8")
+    assert run(tmp_path, "--packet", str(tmp_path / "a.md"), "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["packet_tasks"] == []
+
+
+# Faults a blind review of the five flags proved.
+
+@pytest.mark.usefixtures("claude_on_path")
+@pytest.mark.parametrize("change", ["emptied", "overwritten", "emptied_old_row", "kept_old_row"])
+def test_resume_runs_again_an_answer_that_is_empty_or_not_the_one_in_the_row(tmp_path, monkeypatch, capsys, change):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    assert run(tmp_path, *args, "--resume") == 0
+    first = _rows(out)[0]
+    assert first["answer_sha256"] == hashlib.sha256((out / "a.answer.md").read_bytes()).hexdigest()
+    if change.endswith("old_row"):   # a receipt from 2.8.12 or earlier has no digest of its answer
+        old = {k: v for k, v in first.items() if k not in ("answer_sha256", "answer_bytes")}
+        with (out / "results.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(old) + "\n")
+    if change == "overwritten":
+        (out / "a.answer.md").write_text("TAMPERED\n", encoding="utf-8")
+    elif change.startswith("emptied"):
+        (out / "a.answer.md").write_text(" \n", encoding="utf-8")
+    capsys.readouterr()
+    assert run(tmp_path, *args, "--resume", "--plan") == 0
+    kept = change == "kept_old_row"
+    assert json.loads(capsys.readouterr().out)["resume"] == (
+        {"skipped": ["a.md", "b.md"], "to_run": []} if kept else {"skipped": ["b.md"], "to_run": ["a.md"]})
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_resume_runs_again_a_packet_whose_answer_name_has_changed(tmp_path, monkeypatch, capsys):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    assert run(tmp_path, *args, "--resume") == 0
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "a.md").write_text("another a", encoding="utf-8")
+    # a second a.md from another folder renames both answers; the row for in/a.md is about a.answer.md, and a file
+    # that happens to sit under the new name, even with the same bytes, is not the answer that row recorded
+    (out / "in-a.answer.md").write_bytes((out / "a.answer.md").read_bytes())
+    named = ("--packet", str(packets / "a.md"), "--packet", str(packets / "b.md"), "--packet", str(other / "a.md"), "--out-dir", str(out), "--jobs", "1")
+    capsys.readouterr()
+    assert run(tmp_path, *named, "--resume", "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["resume"] == {"skipped": ["b.md"], "to_run": ["a.md", "a.md"]}
+    del sent[:]
+    assert run(tmp_path, *named, "--resume") == 0
+    assert sent == ["Summarise.\n\npacket a", "Summarise.\n\nanother a"]
+    assert [r["answer_name"] for r in _rows(out)[-2:]] == ["in-a.answer.md", "other-a.answer.md"]
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_resume_passes_over_a_deeply_nested_line_in_the_results(tmp_path, monkeypatch, capsys):
+    packets, out, sent, args = _resumable(tmp_path, monkeypatch)
+    with (out / "results.jsonl").open("a", encoding="utf-8") as f:
+        f.write("[" * 100000 + "\n")
+    capsys.readouterr()
+    assert run(tmp_path, *args, "--resume", "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["resume"] == {"skipped": ["a.md"], "to_run": ["b.md"]}
+
+
+def _tasked(tmp_path):
+    packets = tmp_path / "in"
+    packets.mkdir()
+    for name, text in (("a.md", "packet a"), ("b.md", "packet b"), ("a.task", "Only the parser.")):
+        (packets / name).write_text(text, encoding="utf-8")
+    return packets
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_launch_says_which_packets_got_a_task(tmp_path, monkeypatch, capsys):
+    packets, sent = _tasked(tmp_path), []
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+    assert run(tmp_path, "--packets-dir", str(packets), "--out-dir", str(tmp_path / "out"), "--jobs", "1") == 0
+    err = capsys.readouterr().err
+    assert "a.md: its own task from a.task is added to the prompt (--no-packet-tasks turns this off)" in err
+    assert "b.md: its own task" not in err
+    assert err.index("a.md: its own task") < err.index("load check passed")   # said before anything is paid for
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_no_packet_tasks_reads_no_task_file_and_sends_one_as_a_packet_again(tmp_path, monkeypatch, capsys):
+    packets, out, sent = _tasked(tmp_path), tmp_path / "out", []
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+    off = ("--packets-dir", str(packets), "--glob", "*", "--jobs", "1", "--no-packet-tasks")
+    assert run(tmp_path, *off, "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["packet_names"] == ["a.md", "a.task", "b.md"] and plan["packet_tasks"] == []
+    assert plan["ceiling_usd"] == pytest.approx(0.35)
+    assert run(tmp_path, *off, "--out-dir", str(out)) == 0
+    assert [prompt for _, prompt in sent] == ["Summarise.\n\npacket a", "Summarise.\n\nOnly the parser.", "Summarise.\n\npacket b"]
+    assert all("packet_task" not in r for r in _rows(out)) and "its own task" not in capsys.readouterr().err
+    assert run(tmp_path, "--packet", str(packets / "a.task"), "--no-packet-tasks", "--plan") == 0
+    capsys.readouterr()
+    # the switch is part of the prompt, so --resume sends a.md again once its task is back on
+    assert run(tmp_path, "--packets-dir", str(packets), "--out-dir", str(out), "--jobs", "1", "--resume", "--plan") == 0
+    assert json.loads(capsys.readouterr().out)["resume"] == {"skipped": ["b.md"], "to_run": ["a.md"]}
+    with pytest.raises(SystemExit):
+        run(tmp_path, "--packet", str(packets / "a.task"), "--plan")
+    assert "or pass --no-packet-tasks to send it as a packet" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_task_file_with_its_suffix_in_capitals_is_still_that_packets_task(tmp_path, monkeypatch, capsys):
+    packets, out, sent = tmp_path / "in", tmp_path / "out", []
+    packets.mkdir()
+    for name, text in (("a.md", "packet a"), ("b.md", "packet b"), ("b.TASK", "Only the lexer."), ("B.Task", "another name")):
+        (packets / name).write_text(text, encoding="utf-8")
+    if len(list(packets.iterdir())) < 4:
+        pytest.skip("this file system holds b.TASK and B.Task as one file")
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent(sent))
+    args = ("--packets-dir", str(packets), "--glob", "*", "--jobs", "1")
+    assert run(tmp_path, *args, "--plan") == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["packet_names"] == ["a.md", "b.md"] and plan["packet_tasks"] == ["b.md"]
+    assert run(tmp_path, *args, "--out-dir", str(out)) == 0
+    assert [prompt for _, prompt in sent] == ["Summarise.\n\npacket a", "Summarise.\n\nPACKET TASK:\nOnly the lexer.\n\npacket b"]
+    assert _rows(out)[-1]["packet_task"] == "b.TASK"
+    assert "b.md: its own task from b.TASK is added" in capsys.readouterr().err
+    # the exact name wins when both are there
+    (packets / "b.task").write_text("Only the parser.", encoding="utf-8")
+    os.utime(packets, ns=(1, 1))
+    assert ro.packet_task(packets / "b.md") == "Only the parser."
+
+
+@pytest.mark.usefixtures("claude_on_path")
+def test_a_packet_not_sent_still_records_the_system_prompt_of_its_run(tmp_path, monkeypatch, capsys):
+    packets, out = _two_sizes(tmp_path), tmp_path / "out"
+    monkeypatch.setattr(ro, "probe", lambda cmd, env, timeout: {"input_tokens": 700})
+    monkeypatch.setattr(ro.bare, "run_tree", _agent([]))
+    args = ("--packets-dir", str(packets), "--out-dir", str(out), "--jobs", "1", "--max-input-tokens", "500")
+    assert run(tmp_path, *args, "--system", "ROLE") == 10
+    rows = {Path(r["packet"]).name: r for r in _rows(out)}
+    assert rows["big.md"]["ok"] is False and rows["big.md"]["error"].startswith("not sent")
+    assert rows["big.md"]["system_sha256"] == rows["small.md"]["system_sha256"] == hashlib.sha256(b"ROLE").hexdigest()
+    assert run(tmp_path, *args) == 10   # the default line: no row has the field
+    assert all("system_sha256" not in r for r in _rows(out)[2:])
+
+
+@pytest.mark.usefixtures("claude_on_path")
+@pytest.mark.parametrize("extra", [[], ["--plan"]])
+def test_a_system_prompt_too_long_for_a_command_line_is_a_usage_error(tmp_path, monkeypatch, capsys, extra):
+    monkeypatch.setattr(ro, "probe", lambda *a: pytest.fail("paid probe"))
+    packet, role = tmp_path / "a.md", tmp_path / "role.txt"
+    packet.write_text("the packet", encoding="utf-8")
+    role.write_text("s" * (ro.MAX_SYSTEM_BYTES + 1), encoding="utf-8")
+    with pytest.raises(SystemExit) as stopped:
+        run(tmp_path, "--packet", str(packet), "--system-file", str(role), *extra)
+    assert stopped.value.code == 2 and "the system prompt is 30,001 bytes, over the 30,000" in capsys.readouterr().err
+    # the contract's own text counts: it is sent in the same argument
+    role.write_text("s" * (ro.MAX_SYSTEM_BYTES - len(ro.CONTRACT_SYSTEM)), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run(tmp_path, "--packet", str(packet), "--system-file", str(role), "--contract", "--plan")
+    assert "over the 30,000" in capsys.readouterr().err
+    role.write_text("s" * ro.MAX_SYSTEM_BYTES, encoding="utf-8")   # at the limit is allowed
+    assert run(tmp_path, "--packet", str(packet), "--system-file", str(role), "--plan") == 0

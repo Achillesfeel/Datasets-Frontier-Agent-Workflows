@@ -44,7 +44,7 @@ It gives three settings, **low**, **middle** and **upper**. Use middle only when
 
 ## Rules for every wave
 
-- **The load check.** Before starting workers the launcher runs a paid probe. The probe limit is 3,000 tokens for one-shots, 12,000 for doers and 15,000 for skilled doers. Exceeding it gives exit 12. With `--skill`, [discovery](commands.md#add-skills) runs first: the launcher starts Claude Code to read each folder's skill list, and that can already have incurred costs.
+- **The load check.** Before starting workers the launcher runs a paid probe. The probe limit is 3,000 tokens for one-shots, 12,000 for doers and 15,000 for skilled doers. `--max-overhead-tokens N` sets another limit for one run of either launcher. Exceeding it gives exit 12. With `--skill`, [discovery](commands.md#add-skills) runs first: the launcher starts Claude Code to read each folder's skill list, and that can already have incurred costs.
 - **Fan out with these launchers, not the Agent tool**, whose subagents carry the full context: about 43,000 tokens before they read the task. A one-shot starts at about 660, and a doer at about 3,900 with three tools or 8,600 with one skill. If blocked, report the actual cause and preserve the completed work.
 - **Tools are granted by name**, so permission checks stay on. Never pass `--dangerously-skip-permissions`. Give agents that run code a shell, or label their results "unrun".
 - **Check before you launch.** See what is already running and what earlier readers produced. When told to stop launching, consolidate and list the remaining gaps.

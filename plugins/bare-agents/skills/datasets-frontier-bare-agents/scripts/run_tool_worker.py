@@ -2,7 +2,7 @@
 """Run doers: bare headless Claude agents with the tools (and optionally skills) you name, one per folder.
 
 Each doer runs in its own folder with the user's PreToolUse guard hooks, permission checks on, and its whole
-process tree stopped on timeout or exit. One launch can run a wide wave (--key-file, --per-key, --control).
+process tree stopped on timeout or exit. One launch can run a wide wave (--key-file, --per-key, --stagger, --control).
 
 Usage:
   run_tool_worker.py --prompt-file task.md --dirs work/*/ --model sonnet --effort medium
@@ -238,7 +238,7 @@ def skills_to_hide(listed: list[str], keep: list[str]) -> list[str]:
     """Every listed skill that is not kept. Raises if a kept name is not listed (a typo would hide everything)."""
     missing = [k for k in keep if k not in listed]
     if missing:
-        raise ValueError(f"--skill names not found in the folder: {', '.join(missing)} (listed: {', '.join(listed)})")
+        raise ValueError(f"--skill or --only-skills names not found in the folder: {', '.join(missing)} (listed: {', '.join(listed)})")
     return [s for s in listed if s not in keep]
 
 
@@ -360,12 +360,13 @@ def _remove(path) -> None:
         pass
 
 
-def replace_text(path: Path, text: str, errors: str | None = None) -> None:
+def replace_text(path: Path, text: str | bytes, errors: str | None = None) -> None:
     """Write text to a new file beside path, then move it into place: a write that fails or is interrupted leaves
-    the file that was there whole. The new file is never opened through a link. Raises OSError."""
+    the file that was there whole. The new file is never opened through a link. Bytes are written as they are.
+    Raises OSError."""
     fd, name = tempfile.mkstemp(prefix=f".{path.name}-", suffix=".tmp", dir=path.parent)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", errors=errors) as f:
+        with (os.fdopen(fd, "wb") if isinstance(text, bytes) else os.fdopen(fd, "w", encoding="utf-8", errors=errors)) as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
@@ -400,6 +401,28 @@ def unhide_skills(folder: Path, keep: list[str]) -> None:
         return
     data["skillOverrides"] = {n: v for n, v in overrides.items() if n not in keep or v != "off"}
     replace_text(path, json.dumps(data, indent=2) + chr(10))
+
+
+def settings_as_found(folders: list[Path], found: dict) -> None:
+    """Note each folder's .claude/settings.json as it is now (None: no file), adding to found as it goes."""
+    for folder in folders:
+        path = folder / ".claude" / "settings.json"
+        try:
+            found[path] = path.read_bytes()
+        except FileNotFoundError:
+            found[path] = None
+
+
+def restore_settings(found: dict) -> None:
+    """Put back each settings file a stopped launch changed, and remove one it made. Says which it could not."""
+    for path, data in found.items():
+        try:
+            if data is None:
+                path.unlink(missing_ok=True)   # the launch made it; a .claude folder made for it stays
+            elif path.read_bytes() != data:
+                replace_text(path, data)
+        except OSError as exc:
+            print(f"run_tool_worker: could not put {path} back as it was: {exc}", file=sys.stderr)
 
 
 def hide_skills(folder: Path, names: list[str]) -> None:
@@ -810,8 +833,21 @@ def run_one(cmd: list[str], folder: Path, template: str, timeout: int) -> dict:
     return row
 
 
+# Flags added after short forms such as --max (--max-turns) and --o (--out) were already in use.
+LATER_FLAGS = ("--max-overhead-tokens", "--only-skills", "--stagger")
+
+
+class Parser(argparse.ArgumentParser):
+    """A short form that an older flag matches still means the older flag: a later flag does not make it ambiguous."""
+
+    def _get_option_tuples(self, option_string):
+        found = super()._get_option_tuples(option_string)
+        older = [t for t in found if t[1] not in LATER_FLAGS]
+        return older if older and len(older) < len(found) else found
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prompt-file", type=Path, required=True, help="Task template; {DIR} and {NAME} are filled per folder")
     ap.add_argument("--dirs", type=Path, nargs="+", required=True, help="One working folder per worker")
     ap.add_argument("--model", required=True, help="haiku, sonnet, opus or fable (or a full claude-* ID)")
@@ -823,6 +859,8 @@ def main() -> int:
     ap.add_argument("--key-file", metavar="NAME",
                     help="A folder's key is the first line of <folder>/NAME; a folder without it is its own key")
     ap.add_argument("--per-key", type=int, help="With --key-file: at most this many workers of one key at once")
+    ap.add_argument("--stagger", type=float, default=0, metavar="SECONDS",
+                    help=f"At least this long between two worker starts (default 0, at most {MAX_PULSE})")
     ap.add_argument("--control", type=Path, metavar="FILE",
                     help="JSON file read about once a second while the wave runs: jobs, per_key, stagger, pause")
     ap.add_argument("--max-turns", type=int, default=100)
@@ -832,6 +870,12 @@ def main() -> int:
     ap.add_argument("--skill", type=Path, action="append", default=[],
                     help="Copy a skill into each fresh job folder (repeatable). Replaces same-name copies, edits project "
                          "settings and starts discovery, which can cost extra outside the printed estimate.")
+    ap.add_argument("--only-skills", metavar="NAMES", action="append",
+                    help="With skills on: comma-separated names of skills to keep, already in each folder or bundled "
+                         "(repeatable); all others are switched off in the folder's settings. Starts discovery, as "
+                         "--skill does.")
+    ap.add_argument("--max-overhead-tokens", type=int, metavar="N",
+                    help=f"Start-up load limit for the probe (default {MAX_OVERHEAD}, or {MAX_OVERHEAD_SKILLS} with skills on)")
     ap.add_argument("--confirm-count", type=int, help=f"Required above {CONFIRM_ABOVE} folders: the exact count; checked whenever given")
     ap.add_argument("--out", type=Path, help="Append one JSON summary line per worker here")
     ap.add_argument("--json-answer", action="store_true",
@@ -861,6 +905,8 @@ def main() -> int:
         ap.error(str(e))
     if not 1 <= a.jobs <= MAX_JOBS:
         ap.error(f"--jobs must be between 1 and {MAX_JOBS}")
+    if not 0 <= a.stagger <= MAX_PULSE:   # also false for nan
+        ap.error(f"--stagger must be 0 or more and at most {MAX_PULSE}")
     if a.per_key is not None and a.per_key < 1:
         ap.error("--per-key must be 1 or more")
     if a.per_key is not None and not a.key_file:
@@ -884,8 +930,18 @@ def main() -> int:
     named = list(dict.fromkeys(s.resolve().name for s in a.skill))
     if not all(named):   # D:\ has no name: its copy would replace .claude/skills itself
         ap.error("--skill cannot be a drive or share root")
-    keep = named   # --skill: only the skills given are kept
-    a.max_overhead_tokens = MAX_OVERHEAD_SKILLS if a.skills == "on" else MAX_OVERHEAD
+    # Kept: the --only-skills names (already in the folders, or bundled), then the --skill names. Others are switched off.
+    keep = list(dict.fromkeys(n.strip() for n in ",".join(a.only_skills or []).split(",") if n.strip()))
+    if a.only_skills is not None:
+        if a.skills != "on":
+            ap.error("--only-skills needs --skills on (or --skill, which turns skills on)")
+        if not keep:
+            ap.error("--only-skills names no skill")
+    keep += [n for n in named if n not in keep]
+    if a.max_overhead_tokens is None:
+        a.max_overhead_tokens = MAX_OVERHEAD_SKILLS if a.skills == "on" else MAX_OVERHEAD
+    elif a.max_overhead_tokens <= 0:
+        ap.error("--max-overhead-tokens must be above 0")
     folders = [d.resolve() for d in a.dirs]
     if len(set(folders)) != len(folders):
         ap.error("give each worker a different folder")
@@ -913,14 +969,16 @@ def main() -> int:
         if info.st_ino and (info.st_dev, info.st_ino) in seen:   # st_ino is 0 where the file system has none
             ap.error("give each worker a different folder")
         seen.add((info.st_dev, info.st_ino))
-    # --skill copies into .claude and switches the other skills off in its settings. Through a link, that would change the real project.
+    # --skill copies into .claude, and it and --only-skills switch the other skills off in its settings.
+    # Through a link, that would change the real project.
+    flag = "--skill" if a.skill else "--only-skills"
     try:
-        linked = [str(p) for d in folders for p in (d / ".claude", d / ".claude" / "skills", d / ".claude" / "settings.json") if a.skill and _is_link(p)]
+        linked = [str(p) for d in folders for p in (d / ".claude", d / ".claude" / "skills", d / ".claude" / "settings.json") if keep and _is_link(p)]
     except OSError as exc:
         print(f"run_tool_worker: no worker started: cannot look at a worker's .claude folder: {exc}", file=sys.stderr)
         return 5
     if linked:
-        print(f"run_tool_worker: {', '.join(linked)} is a link, and --skill would change what it points to; "
+        print(f"run_tool_worker: {', '.join(linked)} is a link, and {flag} would change what it points to; "
               "put a copy in the worker's folder instead. No worker started.", file=sys.stderr)
         return 5
     if a.confirm_count != len(folders) and (a.confirm_count is not None or len(folders) > CONFIRM_ABOVE):
@@ -1037,15 +1095,21 @@ def run_wave(a, cmd: list[str], folders: list[Path], keep: list[str], template: 
         print(f"run_tool_worker: no worker started: cannot copy a skill: {e}", file=sys.stderr)
         return 5
     if keep:
+        found = {}   # each folder's settings before this launch touched them, put back if it stops here
         try:
+            settings_as_found(folders, found)
             for folder in folders:   # before discovery, which may not list a skill that is still off
                 unhide_skills(folder, keep)
             hidden = discover_hidden(cmd, folders, keep, a.jobs)   # every folder passes before any skill is hidden
             for folder, names in zip(folders, hidden):
                 hide_skills(folder, names)
         except (OSError, RuntimeError, ValueError) as e:
+            restore_settings(found)
             print(f"run_tool_worker: no worker started: {e}", file=sys.stderr)
             return 5
+        except BaseException:   # interrupted or exiting on a signal during discovery: nothing started either
+            restore_settings(found)
+            raise
         print(f"run_tool_worker: skills kept: {', '.join(keep)}; all others switched off in each folder's "
               ".claude/settings.json", file=sys.stderr)
 
@@ -1098,7 +1162,7 @@ def run_wave(a, cmd: list[str], folders: list[Path], keep: list[str], template: 
         print(f"run_tool_worker: --key-file {a.key_file}: no folder has that file with a first line (the name must "
               "match exactly, capitals included, on Linux and macOS); every folder is its own key, so --per-key "
               "limits nothing", file=sys.stderr)
-    live = {"jobs": a.jobs, "per_key": a.per_key, "stagger": 0, "pause": False}   # --control may change these
+    live = {"jobs": a.jobs, "per_key": a.per_key, "stagger": getattr(a, "stagger", 0), "pause": False}   # --control may change these
     last_start = [float("-inf")]   # when the last worker really started
 
     def job(folder: Path):

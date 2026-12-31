@@ -78,6 +78,15 @@ python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree"
 ```
 
 - Expect at least one edit applied and `0 not`. Inspect the changed file.
+- To leave a decided edit out, name its `id` from `final/A-edits.json` with `--skip`, or name the ones to keep with `--only`. The two do not go together. Put the option after `CONFIG` and `--target`, and write an id that starts with a dash as `--skip=-ID`. Each edit left out is listed as `left out` with the reason in `final/APPLY.md` and does not make the exit code 1. An id that no decided edit has stops `apply` with exit 2 before anything is written, and so does an id that two decided edits share: name one of those by its place, `WORKFLOW:INDEX` counting from 0 in the file, as the error lists it (`A:0` is the first edit of `A`). A later `apply` without the option puts the rest in. `--skip` and `--only` never take an edit out of the target: one that an earlier `apply` put in stays and is listed as `already in`.
+
+```sh
+python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree" --skip E-A1-02
+python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree" --only E-A1-01 E-A1-03
+```
+
+- `E-A1-02` and the others here are example ids. Read the real ones from `final/A-edits.json`: a decider that gives no id gets one like `F-A-01`.
+
 - Add files, slices or lenses only after this check passes.
 
 ## Follow the tier rules
@@ -121,6 +130,8 @@ The syntax is `run_chain.py {dry,run,apply} CONFIG [w1|w2|w3|w4]`. The tier defa
 | `--live-index FOLDER` | Selects a live index, requires `--bridge` |
 | `--bridge PATH` | Selects prefetch's `bridge.py`, requires `--live-index` |
 | `--target FOLDER` | Overrides the config target for `apply` |
+| `--skip ID [ID ...]` | With `apply`: leaves out the decided edits with these ids or places, not with `--only` |
+| `--only ID [ID ...]` | With `apply`: puts in only the decided edits with these ids or places, not with `--skip` |
 | `--launcher PATH` | Selects a custom launcher |
 | `--launcher-overhead-usd N` | Sets custom launcher overhead per tier |
 
@@ -194,7 +205,7 @@ python -I -B scripts/run_chain.py run "JOB/chain.json" w3 --cap-usd 1.70
 ## Keep old results separate
 
 - Each rerun moves replaced tiers and `final/` into `previous/`.
-- `apply` rejects archived, incomplete or hand-edited decisions.
+- `apply` rejects archived, incomplete or hand-edited decisions. Do not prune `final/A-edits.json` by hand: use `apply --skip` or `apply --only`.
 - Use one run at a time per output folder.
 
 ## Use a custom launcher

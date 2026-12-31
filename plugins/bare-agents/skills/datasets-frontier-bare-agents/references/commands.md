@@ -32,7 +32,7 @@ python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packet "WORK
 - From 2.8.13 the plan also prints `packet_names` and `warnings`. A warning names a packet that is the prompt file, may be a brief (`brief*` or `steps*`), or is the wider packet (`NAME.wide.md`) of another packet in the same folder. A warning leaves nothing out: move the file, or the launch sends it and pays for it. A launch prints the same warnings on standard error.
 - The ceiling is packets times `--budget-usd`, plus US$0.05 for the probe, a small paid call that measures what an agent loads before its task.
 - Exit 0 means the inputs fit the checks. It does not predict a good answer.
-- Exit 10 means at least one packet is too large. Split it.
+- Exit 10 means at least one packet is too large, or over `--max-input-tokens`. Split it.
 - Remove only `--plan` once you have approval. Judge that one answer before adding packets.
 
 For multi-stage jobs, build `JOB.json` from the [examples](../examples/README.md) and read [workflows](workflows.md).
@@ -106,8 +106,8 @@ python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packets-dir 
 
 This cap fits up to three packets.
 
-- `--prompt-file`, `--model` and `--budget-usd` are required. One prompt file serves the whole batch: there is no per-packet question. When each packet needs its own question, either run one launch per question with `--packet`, or send copies of the packets with the question added and keep the originals. A Prefetch `job_packet.py` packet that you edit no longer matches `packet_sha256` in its `manifest.json`, so check answers against the original.
-- Choose `--packet FILE`, which you can repeat, or `--packets-dir`. `--glob` defaults to `*.md`. Every file the glob matches in that folder is sent as one paid agent each, the prompt file, a brief and a wider packet included. Only an earlier run's answers and logs are left out. Keep the packets in a folder of their own.
+- `--prompt-file`, `--model` and `--budget-usd` are required. One prompt file serves the whole batch. When a packet needs its own question, put it in a [task file](#give-one-packet-its-own-task) beside the packet. Do not edit a Prefetch `job_packet.py` packet to add a question: it would no longer match `packet_sha256` in its `manifest.json`.
+- Choose `--packet FILE`, which you can repeat, or `--packets-dir`. `--glob` defaults to `*.md`. Every file the glob matches in that folder is sent as one paid agent each, the prompt file, a brief and a wider packet included. Only an earlier run's answers and logs and any `NAME.task` file are left out; `--no-packet-tasks` sends the `.task` files too. Keep the packets in a folder of their own.
 - `--effort` is optional.
 - `--jobs` takes 1 to 16 and is required for more than one packet.
 - With more than 10 packets, add `--confirm-count N`. N is the full packet count: 14 for 14 packets. A plan does not need it.
@@ -116,7 +116,64 @@ This cap fits up to three packets.
 - `--timeout` defaults to 900 seconds per agent. The probe gets the same limit, at most 300 seconds.
 - `--out-dir` defaults to `answers` beside the first packet. One run at a time may use it: a second is refused with exit 5 before it spends. `run.lock` stays in the folder and does no harm.
 - `--pass-env NAME` passes one more environment variable. Repeat it as needed.
+- `--max-overhead-tokens N` sets the load check limit. The default is 3,000. See [limit what an agent starts with](#limit-what-an-agent-starts-with).
+- `--max-input-tokens N` caps the input of one agent. There is no default cap.
+- `--resume` skips packets that already have a good answer in `--out-dir`. See [resume a batch](#resume-a-batch).
+- `--system TEXT` or `--system-file FILE` replaces the one-line system prompt. See [replace the system prompt](#replace-the-system-prompt).
+- `--no-packet-tasks` reads no `NAME.task` file. See [give one packet its own task](#give-one-packet-its-own-task).
 - Prompt caching is off, because an agent that answers in one turn never reads its cache back. An answer longer than `--max-output-tokens` takes another turn, which then pays for the whole packet again at the plain price: raise the limit for long answers. To turn it on, set `DISABLE_PROMPT_CACHING=0` and add `--pass-env DISABLE_PROMPT_CACHING`.
+
+### Limit what an agent starts with
+
+```sh
+python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packets-dir "WORK/packets" --out-dir "WORK/answers" --model haiku --jobs 3 --budget-usd 0.50 --cap-usd 1.55 --max-overhead-tokens 1600 --max-input-tokens 10000 --plan
+```
+
+- `--max-overhead-tokens N` is the most the probe may load before any task. Above it no packet is sent and the launch exits 12. A one-shot measures about 660 tokens, so 1,600 catches a leak that the default 3,000 lets through. Raise it for a login whose baseline is higher, or for a long `--system-file`. The plan shows the limit as `max_overhead_tokens`.
+- `--max-input-tokens N` is checked three times. The estimate is the prompt's bytes, steps and packet together, divided by 2.4.
+  - The plan lists each packet over the cap in `over_input_cap`, adds a warning for each, and exits 10.
+  - A launch does not send those packets. Each gets a row with `"ok": false`, `"over_input_cap": true`, cost 0 and an error that starts `not sent: about`. The other packets still run, and the launch exits 10. When every packet is over the cap, no probe is paid for.
+  - After a run, a row whose reported `input_tokens` is over the cap gets `"over_input_cap": true` and a warning. The row stays ok, because the answer is already paid for.
+- The estimate suits numbered source code. Notes, tables and logs hold more tokens in each byte, so they can pass the estimate and still be flagged after the run.
+- Without `--max-input-tokens` nothing is checked beyond the 1.3 MB warning and the 2.4 MB refusal.
+
+### Resume a batch
+
+```sh
+python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packets-dir "WORK/packets" --out-dir "WORK/answers" --model haiku --jobs 3 --budget-usd 0.50 --cap-usd 1.55 --resume --plan
+```
+
+- Repeat the stopped launch with the same `--out-dir` and add `--resume`. A packet is skipped when its latest row in `results.jsonl` has `"ok": true`, its `packet_path` and `prompt_sha256` still match, its `packet_sha256` matches when the row has one, and its answer file still holds the answer. For a row with `answer_sha256`, written from 2.8.13 on, the file's bytes must match that digest. For an older row the file must hold some text. An answer file that was emptied, edited or replaced since is therefore run again, and the earlier file is set aside under a `.part` name while it runs. Every other packet runs: failed rows, rows that say `not started: usage limit`, new packets and changed packets.
+- A changed prompt file, task file, packet, `--contract` setting or system prompt changes the match, so those packets run again. A changed `--model` or `--effort` does not: use a fresh `--out-dir` to ask another model.
+- The plan shows the split as `resume.skipped` and `resume.to_run`. The ceiling, `--cap-usd`, `--jobs` and `--confirm-count` count only the packets to run.
+- A launch says how many were skipped. Skipped packets get no new row and their answers are not touched. When nothing is left, no probe is paid for and the launch exits 0.
+- Without `--resume` every packet is sent again, as before.
+
+### Give one packet its own task
+
+```sh
+python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packets-dir "WORK/packets" --out-dir "WORK/answers" --model haiku --jobs 3 --budget-usd 0.50 --cap-usd 1.55 --plan
+```
+
+- Put `NAME.task` beside `NAME.md` in `--packets-dir`, or beside a file named with `--packet`. Its text is added to the shared prompt for that packet alone, under the heading `PACKET TASK`, before the packet.
+- The plan lists those packets in `packet_tasks`, and a launch prints one line for each before the probe. The row's `prompt_sha256` covers the task, and the row names the file as `packet_task`.
+- The suffix is matched without regard to case, so `NAME.TASK` is read as the task of `NAME.md` on every system. When both are there, `NAME.task` is used.
+- A `.task` file is never sent as a packet, whatever `--glob` matches. Naming one with `--packet` is refused with exit 2. An empty task file adds nothing.
+- `--no-packet-tasks` turns task files off, for a folder whose `.task` files are something else. No task is added to any prompt, and a `.task` file is sent as a packet again when `--glob` matches it or `--packet` names it.
+- The packet itself is not changed, so a Prefetch `packet_sha256` still matches. Prefetch rebuilds `prompt_sha256` from the steps and the packet alone, so do not add task files to a job whose answers Prefetch checks.
+
+### Replace the system prompt
+
+```sh
+python -I -B scripts/run_oneshot.py --prompt-file "WORK/steps.md" --packet "WORK/packet.md" --model sonnet --budget-usd 0.70 --cap-usd 0.75 --system-file "WORK/role.txt" --plan
+```
+
+- `--system TEXT` or `--system-file FILE` replaces the default line, `You are a careful senior engineer.` Give one or the other.
+- With `--contract` the contract's own system text still follows yours.
+- Every row of the run records `system_sha256`, the digest of the whole system prompt the run sends, a row for a packet that was not sent or not started included. A run with the default line has no such field.
+- The system prompt is one command-line argument. One over 30,000 bytes in UTF-8, the contract's text included, is refused with exit 2, by `--plan` as well. Put long text in the prompt file instead.
+- The system prompt counts towards the load check. A long one may need a higher `--max-overhead-tokens`.
+- On Windows, when `claude` is a `.cmd` shim, a system prompt with a line break or one of `" % & | < > ^` is refused with exit 2.
 
 ### Use the contract
 
@@ -132,7 +189,7 @@ This cap fits up to three packets.
 
 ### Read the receipts
 
-- The probe must load at most 3,000 tokens. Its usage goes to `probes.jsonl`.
+- The probe must load at most 3,000 tokens, or the figure given with `--max-overhead-tokens`. Its usage goes to `probes.jsonl`.
 - `results.jsonl` gains one row per attempted packet, with tokens, cost, seconds, stop reason, contract result and any error. From 2.8.13 each row also says what it is about: `packet_path`, `answer_name`, `prompt_sha256` and, when the answer was written, `answer_sha256` beside `answer_bytes`. Prefetch uses them to refuse an answer that was changed after its run.
 - After a usage limit, each packet that never started gets a row with `"ok": false` and the error `not started: usage limit`. Check other failed rows for recoverable answers. Retry only unfinished work within the remaining approval.
 - The answer for `batch-0001.md` goes to `batch-0001.answer.md`. Duplicate names gain a folder name or number.
@@ -141,7 +198,7 @@ This cap fits up to three packets.
 - A timeout, Ctrl+C or launcher exit stops each agent's whole process tree, the probe included. After Ctrl+C no further packet is sent.
 - The launcher warns above 1.3 MB and does not send a prompt above 2.4 MB.
 - Measured: Haiku found 99 of 100 planted markers in packs from 0.5 to 2.3 MB of code, in 12 to 30 seconds each. Twelve of sixteen 2 MB packs of run notes were refused as too long (about 1.1 to 1.27 million tokens). Split in two, about 0.5 to 0.64 million tokens each, all 24 were read.
-- Both JSONL files append. Use a fresh `--out-dir` per launch. For grouped questions use one launch per job. Receipts from 2.8.12 and earlier identify answers by name, without digests. For those, Prefetch requires a successful last attempt and exactly one matching success, and says that it matched by name only. Receipts from 2.8.13 carry the digests, and Prefetch checks them. Keep completed work and use a new job for any approved retry. See [check and retry](#check-and-retry).
+- Both JSONL files append. Use a fresh `--out-dir` per launch, or the same one with `--resume`. For grouped questions use one launch per job. Receipts from 2.8.12 and earlier identify answers by name, without digests. For those, Prefetch requires a successful last attempt and exactly one matching success, and says that it matched by name only. Receipts from 2.8.13 carry the digests, and Prefetch checks them. Keep completed work and use a new job for any approved retry. See [check and retry](#check-and-retry).
 
 ## Run doers
 
@@ -183,6 +240,7 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 
 - `--skills on` loads each folder's `.claude/skills/`. The default is `off`.
 - With `--skill FOLDER`, use fresh worker folders. The launcher replaces any same-name `.claude/skills/<name>` before copying the skill. Repeat the flag to include more skills.
+- With `--skills on`, `--only-skills a,b` keeps the named skills already in each folder, or built in, and switches the other listed skills off in the job's `.claude/settings.json`. It copies nothing, starts the same discovery as `--skill`, and is refused when skills are off. With `--skill`, the skills of both are kept. See [skilled agents](skilled-agents.md).
 - It can clear an existing off switch in the job’s `.claude/settings.json` before discovery. After every list passes, it disables other listed skills there. Changes can persist after a failure.
 - Discovery starts Claude Code to read each skill list before the probe. It allows 120 seconds per read, at most four at once and no more than `--jobs`. Eligible siblings with identical `.claude` contents can share a read. Folders with their own `.git` get separate reads.
 - A model call may already be under way when the launcher stops discovery. The printed estimate and usage receipts exclude those calls. For N folders, reserve N worker budgets plus one probe budget, then another N budgets for `--skill` discovery. Each budget uses `--budget-usd`. The launcher enforces no total cap.
@@ -192,7 +250,7 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 ### Read doer receipts
 
 - The launcher uses invocation order when recorded and falls back to the order of tool results. For a result-only reply it can check the matching run. If only denials and a turn count are available, it counts the reported denials and estimates the other calls from turns.
-- The probe must load at most 12,000 tokens, or 15,000 with skills on.
+- The probe must load at most 12,000 tokens, or 15,000 with skills on. `--max-overhead-tokens N` sets another limit for one run.
 - Each finished worker writes `result.json` and `stderr.txt` in its folder.
 - `--out` rows hold status, turns, report, cost, models, tool calls and refusals.
 - `model_swap` lists each time the CLI swapped the model after a safeguards stop: `from`, `to` and `why`. A row that has it is not `ok`, and its error names both models. One-shot rows carry it too. `run_chain.py` and `workflow.py` have no reader of their own for it: a swap reaches them only as a launcher row that is not `ok`.
@@ -225,10 +283,16 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 ```
 
 - `jobs` takes 1 to 16. `per_key` takes 1 or more.
-- `stagger` takes 0 to 3,600 seconds between starts.
+- `stagger` takes 0 to 3,600 seconds between starts. `--stagger SECONDS` sets the starting value at launch (default 0). A `stagger` in the control file replaces it.
 - `pause` stops new starts while running workers finish. Set it to `false` to continue.
 - A good change prints one `control` line and never stops a running worker.
 - A missing file or bad value prints a warning and keeps the last good values.
+
+A skilled wave with the three launch flags together. It keeps one skill already in each folder, sets the load limit for this run and starts the workers two seconds apart. Allow US$3 for two workers and one probe, and another US$2 for discovery.
+
+```sh
+python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WORK/a" "WORK/b" --model sonnet --tools Bash,Read,Edit,Glob,Grep --skills on --only-skills debugging --max-overhead-tokens 18000 --stagger 2 --budget-usd 1 --jobs 2 --out "WORK/live.jsonl"
+```
 
 ## Check final claims
 
@@ -287,12 +351,12 @@ python -I -B scripts/questions.py pack "WORK/packets/wide" "WORK/second" --retry
 | 2 | Bad option or input, cap exceeded, or unconfirmed one-shot count | Fix the named input |
 | 4 | Unreadable doer prompt, output file failed to open, or `--per-key` without `--key-file` | Fix the input |
 | 5 | No `claude` on PATH, another one-shot run using the answers folder, or a doer folder, count or skill discovery problem | Read the message, then fix it |
-| 10 | An agent failed, or a plan found an oversize packet | Rerun only failed work, or split the packet |
+| 10 | An agent failed, a packet was over `--max-input-tokens`, or a plan found an oversize packet | Rerun only failed work, or split the packet |
 | 11 | A usage, rate or model limit, read from stderr or the CLI's error events and never from an answer, stopped new starts | Wait or choose an approved model, then run unfinished work |
 | 12 | The probe failed or loaded too much | Fix the login or find the extra context |
 | 129 or 143 | A hang-up or stop signal ended a doer launch on Linux or macOS | Check rows, then run unfinished folders |
 
-- No launcher here has `--resume`. List unfinished packets or folders yourself. A one-shot launch never skips a packet that already has an answer: in the same `--out-dir` it pays again. From 2.8.13 the earlier answer is set aside under a `.part` name while the new attempt runs. A good new answer replaces it. A failed attempt leaves it there, and the row names it as `earlier_answer`. After a pilot, launch only the packets that are left, with `--packet` or from a folder that holds only those, into a fresh `--out-dir`. For `workflow.py`, set a fresh `output` and use `--reuse PRIOR_OUTPUT` instead. See [Resume after a stop](workflows.md#resume-after-a-stop).
+- `run_oneshot.py --resume` runs only the unfinished packets of a one-shot batch. See [resume a batch](#resume-a-batch). The doer launcher has no `--resume`: list unfinished folders yourself. Without `--resume` a one-shot launch never skips a packet that already has an answer: in the same `--out-dir` it pays again. From 2.8.13 the earlier answer is set aside under a `.part` name while the new attempt runs. A good new answer replaces it. A failed attempt leaves it there, and the row names it as `earlier_answer`. After a pilot, add `--resume`, or launch only the packets that are left, with `--packet` or from a folder that holds only those, into a fresh `--out-dir`. For `workflow.py`, set a fresh `output` and use `--reuse PRIOR_OUTPUT` instead. See [Resume after a stop](workflows.md#resume-after-a-stop).
 - Inspect a failed doer's partial edits before you rerun it. Prefer a fresh copy.
 - Allow for another probe and any `--skill` discovery before each authorised retry.
 - `calibrate.py` exits 0, or 2 for a bad option.

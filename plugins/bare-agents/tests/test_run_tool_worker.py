@@ -2462,3 +2462,296 @@ def test_a_worker_with_a_helper_on_another_model_is_still_ok(tmp_path, monkeypat
     main = {"type": "assistant", "message": {"model": "claude-opus-5-6", "content": [{"type": "text", "text": "done"}]}}
     row = _worker_row(tmp_path, monkeypatch, [main, helper, _DONE])
     assert row["ok"] is True and "model_swap" not in row
+
+
+# --max-overhead-tokens, --only-skills and --stagger: launch flags that were cut and are back.
+def _seen_args(monkeypatch, tmp_path, *extra):
+    """main() for one folder with run_all swapped out: (exit code, the parsed arguments, the skills kept)."""
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    seen = []
+
+    def fake_run_all(a, cmd, folders, keep, template):
+        seen.append((a, keep, cmd))
+        return 0
+
+    code = run_main(monkeypatch, tmp_path, ["--dirs", str(work), *extra], run_all=fake_run_all)
+    return code, seen
+
+
+@pytest.mark.parametrize("extra, limit", [
+    ((), 12000),
+    (("--skills", "on"), 15000),
+    (("--max-overhead-tokens", "8000"), 8000),
+    (("--skills", "on", "--max-overhead-tokens", "20000"), 20000),
+])
+def test_load_limit_is_the_default_unless_given(tmp_path, monkeypatch, extra, limit):
+    code, seen = _seen_args(monkeypatch, tmp_path, *extra)
+    assert code == 0
+    assert seen[0][0].max_overhead_tokens == limit
+
+
+def test_load_limit_must_be_above_zero(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        _seen_args(monkeypatch, tmp_path, "--max-overhead-tokens", "0")
+    assert stopped.value.code == 2
+    assert "--max-overhead-tokens must be above 0" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("extra, code, words", [
+    (("--max-overhead-tokens", "5000"), 12, "over the 5000 limit"),
+    (("--max-overhead-tokens", "6000"), 0, "(limit 6000)"),
+    ((), 0, "(limit 12000)"),
+])
+def test_a_given_load_limit_decides_the_load_check(tmp_path, extra, code, words):
+    def worker(cmd, folder, template, timeout):
+        return {"folder": str(folder), "ok": True, "turns": 1, "report": "done", "error": None, "cost_usd": 0.0}
+
+    (tmp_path / "t.md").write_text("Work in {DIR}", encoding="utf-8")
+    argv = ["run_tool_worker.py", "--prompt-file", str(tmp_path / "t.md"), "--dirs", folder(tmp_path, "w"), "--model",
+            "haiku", "--tools", "Read", "--budget-usd", "1", "--jobs", "1", "--pulse-seconds", "0", *extra]
+    err = io.StringIO()
+    with mock.patch.object(tw.shutil, "which", lambda name: "/usr/bin/claude"), \
+            mock.patch.object(tw, "probe", ok_probe), mock.patch.object(tw, "run_one", worker), \
+            mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr", err):
+        assert tw.main() == code
+    assert words in err.getvalue()
+
+
+def test_only_skills_keeps_the_named_skills_and_adds_those_from_skill(tmp_path, monkeypatch):
+    code, seen = _seen_args(monkeypatch, tmp_path, "--skills", "on", "--only-skills", " review, debugging ,review,")
+    assert code == 0
+    a, keep, cmd = seen[0]
+    assert keep == ["review", "debugging"]
+    assert "The task names these skills" not in " ".join(cmd)   # only --skill names go into the system prompt
+
+    source = tmp_path / "source" / "helper"
+    source.mkdir(parents=True)
+    (source / "SKILL.md").write_text("---\nname: helper\n---\n", encoding="utf-8")
+    code, seen = _seen_args(monkeypatch, tmp_path, "--only-skills", "review,helper", "--skill", str(source))
+    assert code == 0
+    a, keep, cmd = seen[0]
+    assert a.skills == "on"
+    assert keep == ["review", "helper"]
+    assert "The task names these skills: helper." in " ".join(cmd)
+
+
+@pytest.mark.parametrize("extra, words", [
+    (("--only-skills", "review"), "--only-skills needs --skills on"),
+    (("--skills", "off", "--only-skills", "review"), "--only-skills needs --skills on"),
+    (("--skills", "on", "--only-skills", " , "), "--only-skills names no skill"),
+])
+def test_only_skills_is_refused_when_it_cannot_apply(tmp_path, monkeypatch, capsys, extra, words):
+    with pytest.raises(SystemExit) as stopped:
+        _seen_args(monkeypatch, tmp_path, *extra)
+    assert stopped.value.code == 2
+    assert words in capsys.readouterr().err
+
+
+def test_without_only_skills_nothing_is_kept_or_hidden(tmp_path, monkeypatch):
+    code, seen = _seen_args(monkeypatch, tmp_path, "--skills", "on")
+    assert code == 0
+    assert seen[0][1] == []
+
+
+def test_only_skills_switches_the_other_skills_off_in_the_folder(tmp_path, monkeypatch, capsys):
+    work = _worker(tmp_path, "work")          # holds .claude/skills/s
+    (work / ".claude" / "settings.json").write_text(
+        json.dumps({"model": "sonnet", "skillOverrides": {"s": "off", "mine": "name-only"}}), encoding="utf-8")
+    skill_folder = work / ".claude" / "skills" / "s"
+    before = sorted(p.name for p in skill_folder.iterdir())
+    monkeypatch.setattr(tw, "listed_skills", lambda cmd, folder, timeout=120: ["s", "other", "bundled"])
+    monkeypatch.setattr(tw, "probe", lambda *args: {"input_tokens": 1, "cost_usd": 0.0})
+    monkeypatch.setattr(tw, "run_one", lambda cmd, folder, template, timeout: {
+        "folder": str(folder), "ok": True, "turns": 1, "report": "done", "error": None, "cost_usd": 0.0})
+    a = argparse.Namespace(skill=[], skills="on", jobs=1, timeout=10, max_overhead_tokens=15000, out=None,
+                           pulse_seconds=0, key_file=None, per_key=None, control=None)
+
+    assert tw.run_all(a, ["claude"], [work], ["s"], "task") == 0
+
+    data = json.loads((work / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert data == {"model": "sonnet", "skillOverrides": {"mine": "name-only", "other": "off", "bundled": "off"}}
+    assert sorted(p.name for p in skill_folder.iterdir()) == before   # nothing copied in or cleared
+    assert "skills kept: s; all others switched off" in capsys.readouterr().err
+
+
+def test_only_skills_name_that_is_not_listed_starts_no_worker(tmp_path, monkeypatch, capsys):
+    work = _worker(tmp_path, "work")
+    monkeypatch.setattr(tw, "listed_skills", lambda cmd, folder, timeout=120: ["s", "other"])
+    monkeypatch.setattr(tw, "probe", lambda *args: pytest.fail("the probe ran"))
+    a = argparse.Namespace(skill=[], skills="on", jobs=1, timeout=10, max_overhead_tokens=15000, out=None,
+                           pulse_seconds=0, key_file=None, per_key=None, control=None)
+
+    assert tw.run_all(a, ["claude"], [work], ["s", "typo"], "task") == 5
+
+    err = capsys.readouterr().err
+    assert "no worker started" in err and "not found in the folder: typo (listed: s, other)" in err
+    assert not (work / ".claude" / "settings.json").exists()
+
+
+@pytest.mark.parametrize("short, name, value", [
+    ("--max", "max_turns", 5),            # also a prefix of --max-overhead-tokens
+    ("--ma", "max_turns", 5),
+    ("--o", "out", Path("rows.jsonl")),   # also a prefix of --only-skills
+])
+def test_short_forms_from_before_the_new_flags_still_work(tmp_path, monkeypatch, short, name, value):
+    code, seen = _seen_args(monkeypatch, tmp_path, short, str(value))
+    assert code == 0
+    assert getattr(seen[0][0], name) == value
+
+
+@pytest.mark.parametrize("short, name, value", [
+    ("--max-o", "max_overhead_tokens", 9000),
+    ("--on", "only_skills", ["review"]),
+    ("--st", "stagger", 2.0),
+])
+def test_new_flags_can_be_shortened_where_no_older_flag_matches(tmp_path, monkeypatch, short, name, value):
+    given = value[0] if isinstance(value, list) else str(value)
+    code, seen = _seen_args(monkeypatch, tmp_path, "--skills", "on", short, given)
+    assert code == 0
+    assert getattr(seen[0][0], name) == value
+
+
+def test_a_short_form_that_was_ambiguous_before_still_is(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        _seen_args(monkeypatch, tmp_path, "--s", "on")
+    assert stopped.value.code == 2
+    assert "ambiguous option" in capsys.readouterr().err
+
+
+def test_only_skills_given_twice_keeps_the_skills_of_both(tmp_path, monkeypatch):
+    code, seen = _seen_args(monkeypatch, tmp_path, "--skills", "on", "--only-skills", "s", "--only-skills",
+                            "debugging, s")
+    assert code == 0
+    assert seen[0][1] == ["s", "debugging"]
+
+
+def test_only_skills_given_twice_with_one_empty_is_still_refused_when_no_name_is_left(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        _seen_args(monkeypatch, tmp_path, "--skills", "on", "--only-skills", ",", "--only-skills", " ")
+    assert stopped.value.code == 2
+    assert "--only-skills names no skill" in capsys.readouterr().err
+
+
+def _only_skills_args():
+    return argparse.Namespace(skill=[], skills="on", jobs=1, timeout=10, max_overhead_tokens=15000, out=None,
+                              pulse_seconds=0, key_file=None, per_key=None, control=None)
+
+
+def test_only_skills_typo_leaves_the_folder_settings_as_they_were(tmp_path, monkeypatch, capsys):
+    work = _worker(tmp_path, "work")
+    settings = work / ".claude" / "settings.json"
+    before = b'{"skillOverrides": {"s": "off"}}\r\n'   # the user's own off, in the user's own layout
+    settings.write_bytes(before)
+    monkeypatch.setattr(tw, "listed_skills", lambda cmd, folder, timeout=120: ["s", "other"])
+    monkeypatch.setattr(tw, "probe", lambda *args: pytest.fail("the probe ran"))
+
+    assert tw.run_all(_only_skills_args(), ["claude"], [work], ["s", "typo"], "task") == 5
+
+    assert "no worker started" in capsys.readouterr().err
+    assert settings.read_bytes() == before
+    assert sorted(p.name for p in settings.parent.iterdir()) == ["settings.json", "skills"]   # no temporary file left
+
+
+def test_only_skills_failure_in_a_later_folder_restores_the_earlier_ones(tmp_path, monkeypatch, capsys):
+    first, second = _worker(tmp_path, "first"), _worker(tmp_path, "second")
+    (second / ".git").mkdir()   # its own repository, so it gets its own read
+    before = b'{"skillOverrides": {"s": "off"}}'
+    (first / ".claude" / "settings.json").write_bytes(before)
+    (second / ".claude" / "settings.json").write_text("[]", encoding="utf-8")   # not an object: stops the launch
+    monkeypatch.setattr(tw, "listed_skills", lambda cmd, folder, timeout=120: pytest.fail("discovery ran"))
+    monkeypatch.setattr(tw, "probe", lambda *args: pytest.fail("the probe ran"))
+
+    assert tw.run_all(_only_skills_args(), ["claude"], [first, second], ["s"], "task") == 5
+
+    assert "no worker started" in capsys.readouterr().err
+    assert (first / ".claude" / "settings.json").read_bytes() == before
+    assert (second / ".claude" / "settings.json").read_text(encoding="utf-8") == "[]"
+
+
+def test_only_skills_failure_removes_a_settings_file_the_launch_made(tmp_path, monkeypatch, capsys):
+    first, second = _worker(tmp_path, "first"), _worker(tmp_path, "second")
+    monkeypatch.setattr(tw, "discover_hidden", lambda cmd, folders, keep, jobs: [["other"], ["other"]])
+    real = tw.hide_skills
+
+    def hide(folder, names):
+        if folder == second:
+            raise OSError("disk full")
+        real(folder, names)
+
+    monkeypatch.setattr(tw, "hide_skills", hide)
+    monkeypatch.setattr(tw, "probe", lambda *args: pytest.fail("the probe ran"))
+
+    assert tw.run_all(_only_skills_args(), ["claude"], [first, second], ["s"], "task") == 5
+
+    assert "no worker started: disk full" in capsys.readouterr().err
+    assert not (first / ".claude" / "settings.json").exists()
+
+
+def test_only_skills_refuses_linked_settings(tmp_path, monkeypatch, capsys):
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "settings.json").write_text("{}", encoding="utf-8")
+    work = tmp_path / "work"
+    (work / ".claude").mkdir(parents=True)
+    try:
+        os.symlink(real / "settings.json", work / ".claude" / "settings.json")
+    except (OSError, NotImplementedError):
+        pytest.skip("this account cannot make links")
+
+    code = run_main(monkeypatch, tmp_path, ["--dirs", str(work), "--skills", "on", "--only-skills", "s"],
+                    run_all=lambda *a: pytest.fail("a worker was started"))
+
+    assert code == 5
+    said = capsys.readouterr().err
+    assert f"{work / '.claude' / 'settings.json'} is a link" in said and "--only-skills" in said
+    assert (real / "settings.json").read_text(encoding="utf-8") == "{}"
+
+
+@pytest.mark.parametrize("extra, stagger", [((), 0), (("--stagger", "2.5"), 2.5)])
+def test_stagger_flag_defaults_to_zero(tmp_path, monkeypatch, extra, stagger):
+    code, seen = _seen_args(monkeypatch, tmp_path, *extra)
+    assert code == 0
+    assert seen[0][0].stagger == stagger
+
+
+@pytest.mark.parametrize("value", ["-1", "3601", "nan"])
+def test_stagger_out_of_range_is_refused(tmp_path, monkeypatch, capsys, value):
+    with pytest.raises(SystemExit) as stopped:
+        _seen_args(monkeypatch, tmp_path, "--stagger", value)
+    assert stopped.value.code == 2
+    assert "--stagger must be 0 or more and at most 3600" in capsys.readouterr().err
+
+
+class StaggerFlag(Wave):
+    """--stagger SECONDS: the least time between two worker starts, from the first start on."""
+    set_control = Control.set_control   # Control's helpers without running its tests a second time
+    launcher_starts = Control.launcher_starts
+    changes = Control.changes
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(tw, "CONTROL_EVERY", 0.1)
+        p.start()
+        self.addCleanup(p.stop)
+        self.control = self.dir / "control.json"
+
+    def test_stagger_flag_spaces_the_starts(self):
+        self.recorder(1.5)
+        starts = self.launcher_starts()
+        code, err, rows = self.launch(self.folders(["w0", "w1", "w2"]), "--stagger", "0.4", jobs="3")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(starts), 3, starts)
+        steps = [b - a for a, b in zip(starts, starts[1:])]
+        self.assertTrue(all(g >= 0.4 - 1e-9 for g in steps), steps)
+        self.assertEqual(self.changes(err), [])
+        self.assertEqual(len(rows), 3)
+
+    def test_control_file_overrides_the_stagger_flag(self):
+        self.set_control({"stagger": 0})
+        log = self.recorder(0.3)
+        code, err, _ = self.launch(self.folders(["w0", "w1", "w2"]), "--stagger", "30", "--control", str(self.control),
+                                   jobs="3")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.changes(err), ["run_tool_worker: control: stagger 30 -> 0"])
+        self.assertLess(log[-1][1] - log[0][1], 5)
