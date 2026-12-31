@@ -47,6 +47,27 @@ python -I -B scripts/count.py report COUNT --depth 1
 - Run the count first on any large tree. It is free, it says how much is worth reading at all, and it is the check a delete needs.
 - Hand agents the count index instead of a walk. Walk only with a pruned, time-limited `os.walk`, because raw walks of deep folders time out readers and can hang a search for over an hour.
 
+## Work a lane from open to close
+
+This is the whole procedure. The commands are under [Hot path](#hot-path) and [Work in two grabs](#work-in-two-grabs).
+
+1. **Find or open.** Keep one lane per tree and share its `LANE/index` path, because each extra lane holds its own copy of the index in RAM.
+   - There is no list of lanes: ask the user or the chat that opened it for the lane folder.
+   - Reuse a lane when its owner permits access and the authorised readers, source tree and version match. Give `LANE/index` only to readers with the same access to the source.
+   - If another chat's holder is out of date, open your own in a new folder and leave that one running.
+   - Otherwise, within the agreed scope, run `lane.py open`. It stores the index in `LANE`, a private folder outside the project, and starts a separate holder process. Its use of disk, RAM and GPU memory can outlast the reader. Tell the user where the lane is, and record the owner, location and expected lifetime.
+2. **Check it is live.** Run `lane.py status`. Use the index only when `held` and `live` are both true. With `held` false the lane has a count only, and a count cannot answer a search by meaning.
+3. **Ask.** Run `meaning_packet.py --live-index LANE/index` for both widths, or query `bridge.py` for a known line.
+4. **Check before you use a finding.** Run both `lane.py changed` and `lane.py check`. A current holder re-reads the file for confirmation, while search and change lists still depend on size and modified time. Use a finding only when `check` marks it `CONFIRMED` and `changed` does not list its file. Otherwise open that file and confirm the finding there first.
+5. **Close.** When the work that needed the lane is finished, run `lane.py close` on the lane you opened and on no other, unless the user assigns you that job.
+   - When asked to keep it warm for another batch, leave it open and report its status. A request to stop an index build or finish a measurement is not a request to release the holder.
+   - Continue only when the output shows `state` `closed`. Without that the lane is still open, so show the user that output.
+   - An `error` beside `state` `closed` means the lane closed but the project could not be compared. Show the user that too, and do not close it again.
+   - When the error says the holder has not stopped yet, check `lane.py status` and close your lane again only once the holder has gone.
+   - Read the closing page and report the added, changed and deleted files you did not expect.
+
+You never read the whole lane. Go to the files you wanted changed, or let `changed` show you where to look.
+
 ## Hot path
 
 Start with a small subfolder as `project`, one report in `reports` and one finding. Broaden only after these three checks pass:
@@ -66,7 +87,6 @@ python -I -B scripts/lane.py status LANE
 - **Count-only.** `held` is false. The lane has the opening count, so `changed`, `close` and a disk `check` still work. Live packets and `bridge.py` calls need a holder. Read `why_not_held`.
 - **Held.** `held` is true. It records that the holder started at opening.
 - **Live.** `live` is true. The holder answers now.
-- Continue only when `held` and `live` are both true.
 
 Build the packets.
 
@@ -74,6 +94,7 @@ Build the packets.
 python -I -B scripts/meaning_packet.py --live-index LANE/index --root project --reports-dir reports --out-dir packets --code-first --max-bytes 8000 --wide-bytes 24000
 ```
 
+- Leave out `--keywords-only`, `--model-dir`, `--device`, `--batch` and `--vector-cache`. The holder uses its own model, so the command is refused with any of them.
 - A live batch refreshes once. Finish your edits first, and run the batch again after later edits.
 - A build or refresh that finds no text file at all is refused and keeps the index, because a drive that is not plugged in looks like an empty folder. If the files are really gone, delete the index folder.
 - A refresh that meets a running one waits for it (up to 240 seconds), then runs its own, so it includes every edit made before the call.
@@ -113,7 +134,6 @@ After you upgrade the skill, restart any holder that is still running. For a lan
 
 ## GPU and reservation
 
-- Keep one lane per tree and share its `LANE/index` path, unless another chat's holder is out of date: then open your own and leave that one running. Each extra lane holds its own copy of the index in RAM. Coordinate with the owner before reusing a lane. Give `LANE/index` only to readers with the same access to the source. Only the owner should close the holder unless the user explicitly assigns that job.
 - The holder loads the model at start, then frees the GPU after 30 idle seconds. The index stays in RAM.
 - The next packet, `ask` or new chunk reloads the model on demand.
 - In `status`, `holder.card` names the device and `holder.card_held` shows whether the model is loaded.
@@ -176,10 +196,7 @@ The default is 4,096 tokens a call up to 256 tokens a chunk, and 8,192 above. On
 
 ### Work in two grabs
 
-1. **First grab.** Open the lane, then run the work.
-2. **Second grab.** Run `changed` and `check` to see where the work went and confirm it, then `close`.
-
-You never read the whole lane. Go to the files you wanted changed, or let `changed` show you where to look.
+The first grab is to open the lane and run the work: steps 1 to 3 of [the procedure](#work-a-lane-from-open-to-close). The second is `changed`, `check` and `close`: steps 4 and 5. These are the commands for the second.
 
 After the run, list the changes and check the findings.
 

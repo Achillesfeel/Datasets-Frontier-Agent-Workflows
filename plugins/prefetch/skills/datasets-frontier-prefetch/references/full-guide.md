@@ -80,9 +80,20 @@ When you give a folder packet to [another AI reader](#ask-a-reader), add this li
 
 Give the reader a packet instead of tools to search with. On the same 12 repair jobs, Sonnet passed 58% from a 24,000-byte search packet at 2.5 US cents a run. As an agent that searched for itself it passed 50% at 2.3 to 2.9 times the cost, not counting a memory file those agents carried. The agent costs more because it re-reads its context at every step. With the exact code in the packet it passed 65% at 1.9 US cents, so a narrower packet is worth the effort for its cost alone. The report names twelve jobs but omits the attempt count per condition. The percentages are historical estimates and the gaps could be chance.
 
-Prefetch launches no reader. The chat that launches the readers runs these scripts. The readers get the packet in their prompt and need neither this skill nor a tool.
+The chat that launches the readers runs these scripts, or a doer does it for that chat. The readers get the packet in their prompt and need neither this skill nor a tool.
 
 If the task needs judgement, use `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents). Ask the user for the model and the per-reader budget, then run `--plan` with both and show the user the plan. Launch a reader only after the user approves that plan. If Bare Agents is not installed, ask the user whether to install it or use [the plain command](#without-bare-agents).
+
+**A doer that carries this skill** is a tool-using Bare Agents worker, the orchestrator. Its brief gives the full path of this skill, the one `run_oneshot.py` command it may call, the maximum batches and a time limit. Within those it may:
+
+- build one packet per unit with one Prefetch command, without reading the project itself
+- fire one no-tools reader per packet with that command
+- build one wider packet with `--missing-from` for each `needs_context` answer whose receipt passed, and ask a fresh reader once
+- hand back a table.
+
+Its readers spend outside its own budget. The user approves one total first, covering the doer, its skill discovery, every probe and all reader batches. Nothing in the launchers limits how many batches it starts, so the brief must. Bare Agents' [Run it](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md#run-it) has the launch.
+
+The rules for each kind of question:
 
 - **One packet.** Use `--packet` with `--prompt-file`. For a single structured reply use `--contract`. Check the cited lines against the packet and current source. A job or slice can take the saved `needs_context` reply via `--missing-from`.
 - **Grouped questions.** Use [`questions.py pack`](meaning-packets.md#grouped-questions) on the meaning packets. Omit `--contract` because the group returns an array. Keep the manifest and `JOB/out/results.jsonl`. Run `questions.py check PACKETS JOB --root PROJECT`. Use `--retry` with the checked result for a second group.
@@ -111,12 +122,7 @@ claude -p --model haiku --tools "" --disable-slash-commands --strict-mcp-config 
 
 ## Keep a live project
 
-1. Within the agreed scope, `lane.py open` writes a saved index in a [private folder](#safety) and starts a separate holder. Tell the user where the lane is, and record the owner, location and expected lifetime. If the tree already has an open lane you may use, share that one. Reuse a lane when the owner permits access and the tree and version match. Check `lane.py status` for both `held` and `live`. A count alone cannot answer a semantic query.
-2. Ask `meaning_packet.py` for both widths or query `bridge.py` for a known line.
-3. Run `lane.py changed` and `lane.py check` before using a finding. A current holder re-reads the file for confirmation. Search and change lists still depend on size and modified time. Use a finding only when `check` marks it `CONFIRMED` and `changed` does not list its file. Otherwise open that file and confirm the finding there first.
-4. When the work that needed the lane is finished, run `lane.py close` on the lane you opened and on no other, unless the user asked to keep it open. Continue only when the output shows `state` `closed`. Without that the lane is still open, so show the user that output. An `error` beside `state` `closed` means the lane closed but the project could not be compared: show the user that too, and do not close it again. When the error says the holder has not stopped yet, check `lane.py status` and close your lane again only once the holder has gone. Read the closing page and report the added, changed and deleted files you did not expect.
-
-See [live directory](live-directory.md) for the lower-level `count.py`, `index.py`, `holder.py` and `bridge.py` commands.
+Use a lane when repeated batches need one tree. The whole procedure, from opening the lane to reading its closing page, is in [work a lane from open to close](live-directory.md#work-a-lane-from-open-to-close). Put the lane in a [private folder](#safety). The same page covers the lower-level `count.py`, `index.py`, `holder.py` and `bridge.py` commands.
 
 ## Safety
 

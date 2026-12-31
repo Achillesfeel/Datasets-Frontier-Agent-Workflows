@@ -57,7 +57,7 @@ Try one real brief or small folder before you broaden the run.
 
 ## Everything a job needs
 
-`packet.py --for slice` and `--for job` read the brief, then fetch what surrounds the code it names.
+`packet.py --for slice` and `--for job` read the brief, then fetch what surrounds the code it names. A slice here is the smaller of the two packets, not the list of files that a Bare Agents chain calls a slice.
 
 | Section | slice | job | How it is found |
 |---|:-:|:-:|---|
