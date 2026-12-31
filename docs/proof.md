@@ -2,6 +2,69 @@
 
 What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/prefetch/scripts/db.py "words"`.
 
+## One call in place of many is about 30 times quicker
+
+**Before:** 14.3 s and 15.5 s for eight separate calls  
+**After:** 0.52 s and 0.48 s for one call
+
+Eight dependent hash commands in Claude Code, two pairs, November 2026.
+
+*Limits: One Windows laptop. Nearly all of the time saved is the wait between calls, so it depends on how many calls there would have been.*
+
+## Many GitHub reads at once
+
+**Before:** 15.9 s for 30, one by one  
+**After:** 2.8 s for 30, eight at a time
+
+Two rounds, same answers in the same order, November 2026.
+
+*Limits: One laptop and one connection.*
+
+## A tracer answers for a tenth of a cent
+
+**Before:** 42 s and US$0.26 for one chat looking for itself  
+**After:** 2.5 s and US$0.001
+
+One question about a library, answered from its code.
+
+*Limits: Single runs, and the question was worded a little differently.*
+
+## Haiku first is enough for many small fixes
+
+**Before:** 79 s and US$0.29 for one chat  
+**After:** 25 s and US$0.18, with a judge at the end
+
+A real fault put back into a small library, with a check that fails on it.
+
+*Limits: One fix, one run each.*
+
+## No prompt cache for a worker that answers once
+
+**Before:** US$0.30  
+**After:** US$0.16, same time
+
+100 reports read by 4 sonnets.
+
+*Limits: One run each.*
+
+## A big project answers while it is still loading
+
+**Before:** nothing until all of it was loaded  
+**After:** words after 14 s, 0.18 s a question
+
+17,732 files, opened by two chats at once. One loader. Killed half way, it was back in 4.5 s.
+
+*Limits: One Linux machine, no graphics card.*
+
+## The right skill comes at the right moment
+
+**Before:** 28 of 52 with the first wording  
+**After:** 41 of 52, and 41 of 44 without one-call, which works unloaded
+
+26 requests in everyday words, twice each, to a new sonnet chat.
+
+*Limits: Written by the same hand as the skills. The first wording was scored on the first move only, the second on the first four.*
+
 ## A precise ask gets about twice as much right as a vague one
 
 **Before:** 312 of 720 right (43%)  
@@ -143,6 +206,11 @@ Tested with Anthropic's skill-creator method: the same request to a fresh sonnet
 
 ## What it taught us
 
+- **Nearly all the time goes between the steps.** Not in the thinking. Eight commands took 14 s in eight calls and half a second in one.
+- **Big and full packets beat many small ones.** A worker that starts with everything in front of it does not go looking.
+- **Name a skill for its moment.** Its description is in front of the chat all the time, so the name and the moment do the calling.
+- **When a thing is wiped, look at what lived inside it.** The fastest helper of all sat inside an app that did nothing, and went with it.
+- **Push it until it breaks, then fix the cause.** Most guards were written for things that never happened. The real faults showed up in one afternoon of pushing.
 - **Start from the finished thing and work backwards.** A crew sent out with 'find bugs' brings back a list. One that knows what the finished thing looks like brings back parts of it.
 - **Say exactly what to find.** It is worth more than a dearer model: 83% against 43%.
 - **Do not tell a reviewer to be harsh.** Asked to challenge work, 89 of 89 reviewers asked for a change. Tell them a good thing may pass.
