@@ -25,7 +25,7 @@
 The work spreads wide. The judgement comes back in. The lane never goes cold.
 
 ```sh
-python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/loop.py "what you want" --root PROJECT
+python plugins/bare-agents/scripts/loop.py "what you want" --root PROJECT
 ```
 
 Add `--read "*.md"` and haiku reads every line of those files first, in big packets, two readers on each. It can answer a question, write a plan, fix a fault or build something from nothing. Your project is never changed: the result lands in a folder of its own.
@@ -49,13 +49,13 @@ Add `--read "*.md"` and haiku reads every line of those files first, in big pack
 **Prefetch** is free and for anyone, at any stage. One command reads the project off the drive into RAM and holds it, puts search on the graphics card, runs your commands side by side, and hands back a full packet of what the job needs.
 
 ```sh
-python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/prefetch.py PROJECT "what the job is" --run "npm test"
+python plugins/prefetch/scripts/prefetch.py PROJECT "what the job is" --run "npm test"
 ```
 
 **Bare Agents** are cheap workers for the small things. One call sends them to find it, read it, check it and bring it back.
 
 ```sh
-python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/trace.py PROJECT "where is the late fee worked out?" "is old_export still used?"
+python plugins/bare-agents/scripts/trace.py PROJECT "where is the late fee worked out?" "is old_export still used?"
 ```
 
 **Together** they do the huge runs, with `loop.py`: the picture above.
@@ -88,7 +88,7 @@ python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/trace.py
 Python 3.10 or later, and Git. Without the next line the lane searches by words. With it, by meaning too, on your graphics card. Once for each computer:
 
 ```sh
-python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/lane.py setup .
+python plugins/prefetch/scripts/lane.py setup .
 ```
 
 [MIT licence](LICENSE)

@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from loop import KEEP_ENV, LIMIT, quiet, remember
+from crew import KEEP_ENV, LIMIT, quiet, remember
 
 LEAN = "You work alone in one folder with a few tools. Do the task you are given, prove it works, and report plainly what is true. No preamble."
 TRIPS = """Work in as few round trips as you can. Reading: send every Read, Grep and Glob you need together in one message, never one file per turn, or read several

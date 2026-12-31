@@ -25,7 +25,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from loop import LANE, Crew, Lane, Stop, remember
+from crew import LANE, Crew, Lane, Stop, remember
 
 ASK = """# Find this out
 {q}
@@ -84,7 +84,7 @@ def note():
 
 
 def version():
-    return str([p.stat().st_mtime_ns for p in (Path(__file__), Path(__file__).with_name("loop.py"))])
+    return str([p.stat().st_mtime_ns for p in (Path(__file__), Path(__file__).with_name("crew.py"))])
 
 
 async def hold(minutes):
@@ -102,7 +102,11 @@ async def hold(minutes):
                 return
             if ask.get("stop"):
                 end.set()
+                note().unlink(missing_ok=True)      # nobody new comes here
                 return
+            if ask.get("ping"):
+                w.write(b'["here", 0]\n')
+                return await w.drain()
             b, mine = argparse.Namespace(**ask), copy.copy(crew)            # the same workers, its own purse
             mine.a, mine.spent, mine.stats = b, 0.0, {}
             if b.project not in lanes:
@@ -129,16 +133,20 @@ async def hold(minutes):
                     p = crew.idle[tier].pop()
                     crew.all.remove(p)
                     p.kill()
+    if call({"ping": True}, 5) is not None:                     # another chat was quicker
+        return crew.close()
     server = await asyncio.start_server(serve, "127.0.0.1", 0, limit=1 << 24)
     note().parent.mkdir(exist_ok=True)
     note().write_text(json.dumps(dict(port=server.sockets[0].getsockname()[1], key=key, version=version())), encoding="utf-8")
     note().chmod(0o600)
-    while not end.is_set() and (busy or time.time() - last < minutes * 60):
+    while busy or (not end.is_set() and time.time() - last < minutes * 60):         # whoever is waiting gets their answer first
         try:
-            await asyncio.wait_for(end.wait(), 5)
+            await asyncio.wait_for(end.wait(), 5) if not end.is_set() else await asyncio.sleep(0.1)
         except asyncio.TimeoutError:
             pass
-    if key in note().read_text(encoding="utf-8"):
+        if not note().is_file() or key not in note().read_text(encoding="utf-8"):       # another crew took over, so this one goes home
+            end.set()
+    if note().is_file() and key in note().read_text(encoding="utf-8"):
         note().unlink()
     crew.close()
     shutil.rmtree(out, ignore_errors=True)
@@ -159,6 +167,7 @@ def call(body, wait=600):
                 if isinstance(row, list):
                     return row
                 print(row, flush=True)
+                body["questions"].remove(row[3:].split("\n")[0])       # if the crew is lost, only the rest is asked again
     except (OSError, ValueError, KeyError):
         return None
 
@@ -175,6 +184,7 @@ def main():
     ap.add_argument("--cap-usd", type=float, default=1.0)
     ap.add_argument("--stay", type=float, default=15, metavar="MINUTES", help="how long the crew stands by after the last call (default 15)")
     a = ap.parse_args()
+    a.questions = list(dict.fromkeys(" ".join(q.split()) for q in a.questions))
     if a.project == "hold":
         return asyncio.run(hold(a.stay))
     if a.stop:

@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--out", help="save it all here as a packet for a worker")
     a = ap.parse_args()
     t0, root = time.time(), Path(a.project).resolve()
+    if not root.is_dir():
+        sys.exit(f"prefetch: no such folder: {root}")
     tool = lambda name, *x: subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py"), *map(str, x)], capture_output=True, text=True, encoding="utf-8", errors="replace")  # noqa: E731
     first = ["git status -sb", "git log -8 --date=short --format='%h %ad %s'"] if (root / ".git").exists() else []
     with ThreadPoolExecutor(3) as pool:
@@ -53,7 +55,7 @@ def main():
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
     slow = at.get("loading")
     head = "\n".join(["# Prefetch", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
-                      f"GPU    {gpu}", f"search {on or 'none'}", *(["size   too big for one chat to read: send tracers with trace.py, or loop.py --read, in Bare Agents"] if at.get("chunks", 0) > 3000 else []), f"ready in {time.time() - t0:.1f} s"])
+                      f"GPU    {gpu}", f"search {on or 'none'}", *(["next   too big for one chat to read, so do not try: send tracers to find things, or a swarm to read it all"] if at.get("chunks", 0) > 3000 else []), f"ready in {time.time() - t0:.1f} s"])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)
     if not a.out:                   # one tool call shows about 30,000 characters, so it has to fit

@@ -11,7 +11,7 @@
 
 The index is one SQLite file under ~/.frontier/lanes. Words are always searched. Meaning is searched too when onnxruntime, tokenizers and
 numpy are installed and there is a model folder (model.onnx and tokenizer.json) in ~/.cache/prefetch, or --model names one. It runs on
-the graphics card when there is one, lets go of it after 30 quiet seconds, and leaves it alone while a game or anything else keeps it busy. A changed file is read again at the next question. It never writes in PROJECT.
+the graphics card when there is one, lets go of it after 30 quiet seconds, and leaves it alone while a game or anything else keeps it busy. After two quiet hours it closes. A changed file is read again at the next question. It never writes in PROJECT.
 """
 import argparse
 import hashlib
@@ -125,7 +125,7 @@ class Held:
 
     def refresh(self):
         from concurrent.futures import ThreadPoolExecutor
-        now = {}
+        began, now = time.time(), {}
         for n in listing(self.root):
             try:
                 s = (self.root / n).stat()
@@ -133,6 +133,7 @@ class Held:
                     now[n] = f"{s.st_mtime_ns}:{s.st_size}"
             except OSError:
                 pass
+        self.gap = min(5, 10 * (time.time() - began))         # a small project is looked over before every question, a huge one every few seconds
         old = dict(self.db.execute("select path, stamp from files"))
         for n in [n for n in old if now.get(n) != old[n]]:
             self.drop(n)
@@ -187,7 +188,7 @@ class Held:
         self.db.execute("insert or replace into files values(?,?)", (n, stamp))
 
     def ask(self, words, n):
-        if not self.busy and time.time() - self.checked > 5:
+        if not self.busy and time.time() - self.checked > self.gap:
             self.refresh()
         row = lambda i: self.db.execute("select path, first, text, same from chunks where id=?", (i,)).fetchone()  # noqa: E731
         score, terms = {}, " OR ".join(f'"{w}"' for w in dict.fromkeys(re.findall(r"\w{3,}", words.replace("_", " "))))
@@ -211,7 +212,7 @@ class Held:
 
     def find(self, text):
         """Every line that holds this text."""
-        if not self.busy and time.time() - self.checked > 5:
+        if not self.busy and time.time() - self.checked > self.gap:
             self.refresh()
         low = text.lower()
         return [(p, f + i, t[:300]) for p, f, x in self.db.execute("select path, first, text from chunks where instr(lower(text), ?) order by path, first", (low,)) for i, t in enumerate(x.split("\n")) if low in t.lower()]
@@ -219,6 +220,8 @@ class Held:
     def read(self, where):
         m = re.match(r"(.+?)(?::(\d+)(?:-(\d+))?)?$", where)
         s, have = (self.root / m[1]).stat() if (self.root / m[1]).is_file() else None, self.db.execute("select stamp from files where path=?", (m[1],)).fetchone()
+        if have and not s:
+            return [(m[1], 0, "this file is gone")]
         if s and have and have[0] != f"{s.st_mtime_ns}:{s.st_size}":       # only this file is looked at, not the project
             return [(m[1], i, t) for i, t in enumerate((self.root / m[1]).read_text(encoding="utf-8", errors="replace").split("\n"), 1) if int(m[2] or 1) <= i <= int(m[3] or m[2] or 10**9)]
         first, last = int(m[2] or 1), int(m[3] or m[2] or 10**9)
@@ -247,7 +250,7 @@ def hold(a):
             said[0] = ""
         except Exception as e:
             broke.append(f"{type(e).__name__}: {e}")
-    said = ["starting"]
+    said, last = ["starting"], [time.time()]
     step = lambda x: said.__setitem__(0, x)  # noqa: E731
 
     class Door(BaseHTTPRequestHandler):
@@ -255,6 +258,7 @@ def hold(a):
             b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if b.get("key") != key:
                 return self.send_error(403)
+            last[0] = time.time()
             h = held[0] if held else None
             if h is None:
                 out = dict(broken=broke[0]) if broke else dict(loading=said[0], seconds=round(time.time() - began))
@@ -277,7 +281,7 @@ def hold(a):
     live.chmod(0o600)
     threading.Thread(target=load, daemon=True).start()
     server.timeout = 10
-    while not server.stop:
+    while not server.stop and time.time() - last[0] < 7200:         # two quiet hours and it goes home
         server.handle_request()
         for m in held[0].models if held and not held[0].busy else []:
             m.rest()
@@ -341,6 +345,8 @@ def main():
         return hold(a)
     if a.do == "setup":
         return setup()
+    if not Path(a.project).is_dir():
+        sys.exit(f"lane: no such folder: {a.project}")
     if a.do == "close":
         print("closed" if post(a.project, stop=True) is not None else "it was not open")
     elif a.do == "ask":

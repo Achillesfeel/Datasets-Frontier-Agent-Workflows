@@ -1,6 +1,6 @@
 # The proof
 
-What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/prefetch/skills/datasets-frontier-prefetch/scripts/db.py "words"`.
+What was tested, how, and where it stops. The numbers behind it, 35 studies and 1,158 results, are in the database: `python plugins/prefetch/scripts/db.py "words"`.
 
 ## A precise ask gets about twice as much right as a vague one
 

@@ -71,18 +71,20 @@ def main():
 
 def build(a, about, out, root, names):
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
-    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
+    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t[:2000]}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
     git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout  # noqa: E731
     places, words, exact = [], [], {}
     for x in about:
         m = re.match(r"(.+?):(\d+)(?:-(\d+))?$", x)
         hit = [n for n in names if n == (m[1] if m else x) or n.endswith("/" + (m[1] if m else x))]
         if hit:
+            if m and int(m[2]) > len(text(hit[0])):
+                sys.exit(f"pack: {hit[0]} has {len(text(hit[0]))} lines, so there is no {m[2]}")
             places.append((hit[0], int(m[2]) if m else 1))
             if m and m[3]:
                 exact[hit[0], int(m[2])] = int(m[3])
-        elif re.fullmatch(r"\w+", x):
-            places += [(n, i) for n in names if n.endswith((".py", ".js", ".ts", ".ps1", ".go", ".rs", ".java", ".cs")) for i, t in enumerate(text(n), 1) if (g := NAME.match(t)) and x in g.groups()]
+        elif re.fullmatch(r"\w+", x) and (named := [(n, i) for n in names if n.endswith((".py", ".js", ".ts", ".ps1", ".go", ".rs", ".java", ".cs")) for i, t in enumerate(text(n), 1) if (g := NAME.match(t)) and x in g.groups()]):
+            places += named
         else:
             words.append(x)
     if words:
@@ -105,6 +107,8 @@ def build(a, about, out, root, names):
         deep = lambda k: len(rows[k - 1]) - len(rows[k - 1].lstrip())  # noqa: E731
         last = next((k for k in range(first + 1, len(rows) + 1) if rows[k - 1].strip() and deep(k) <= deep(first) and rows[k - 1].strip()[0] not in ")]}"), len(rows) + 1) - 1
         g = NAME.match(rows[first - 1]) if rows else None
+        if i - first > 200:                 # deep inside something huge: the part around the line
+            first = i - 60
         while last > first and not rows[last - 1].strip():
             last -= 1
         while first > 1 and rows[first - 2].strip()[:1] in ("@", ")") and deep(first - 1) == deep(first):     # its decorators
@@ -179,12 +183,12 @@ def build(a, about, out, root, names):
             if size + len(x) > a.max and whole + keep[1:]:
                 left.append(x.split("\n")[0][3:])
                 continue
-            keep.append(x)
-            size += len(x)
+            keep.append(x if len(x) <= a.max else x[:a.max] + "\n(cut here: it was longer)\n\n")
+            size += len(keep[-1])
         size += len(title)
         if len(keep) > 1 or not pieces:
             whole.append("".join(keep))
-    packet = "\n\n".join(whole) + (f"\n\n# Left out, there was no room\n" + "\n".join(left) if left else "")
+    packet = "\n\n".join(whole) + ("\n\n# Left out, there was no room\n" + "\n".join(left) if left else "")
     Path(out).write_text(packet + "\n", encoding="utf-8")
     print(f"{out}: {len(packet):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
 

@@ -20,6 +20,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -64,12 +65,16 @@ def main():
         if left <= 0:
             return None, "not started, the time was up", 0
         own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-        p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **own)
-        try:
-            text, code = p.communicate(timeout=min(a.timeout, left))[0], p.returncode
-        except subprocess.TimeoutExpired:           # it goes, and everything it started
-            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else os.killpg(p.pid, signal.SIGKILL)
-            text, code = p.communicate()[0] + f"\nstopped after {time.time() - t:.0f} s".encode(), 124
+        with tempfile.TemporaryFile() as told:       # a file, not a pipe: what a command leaves running cannot hold the batch up
+            p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **own)
+            try:
+                code, late = p.wait(min(a.timeout, left)), b""
+            except subprocess.TimeoutExpired:       # it goes, and everything it started
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else os.killpg(p.pid, signal.SIGKILL)
+                code, late = 124, f"\nstopped after {time.time() - t:.0f} s".encode()
+                p.wait()
+            told.seek(0)
+            text = told.read() + late
         return 0 if want and code == int(want[1]) else code or (1 if want else 0), text.decode("utf-8", "replace"), time.time() - t
 
     def put(i, text):
@@ -87,8 +92,11 @@ def main():
         cut = [f"... {len(rows) - most} earlier lines left out"] if len(rows) > most else []
         put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *(x if len(x) < 1200 else x[:1200] + " ..." for x in rows[-most:])]))
     for k, p in enumerate(a.read, len(todo) + 1):
-        with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
-            put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
+        try:
+            with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
+                put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
+        except OSError as e:
+            put(k, f"== {p}\nNOT READ: {e.strerror}")
     jobs = list(enumerate(todo, 1))[a.first - 1:]
     if a.steps:
         for i, c in jobs:
@@ -110,6 +118,8 @@ def main():
     ran = sum(d[0] is not None for d in done.values())
     end = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s"
     print(end + (f"  {a.out}" if a.out else ""))
+    if a.steps and failed:
+        print(f"next: fix it, then run the same again with --from {failed[0]}")
     return 1 if failed or skipped else 0
 
 

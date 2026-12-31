@@ -2,7 +2,7 @@
   "name": "datasets-frontier-prefetch",
   "displayName": "Datasets-Frontier-Prefetch",
   "version": "2.0.0",
-  "description": "Keep a project warm and hand workers exactly what they need. Batch many commands into one, search by meaning, pack a job into one file.",
+  "description": "Free speed for any job: everything in one call, a project held warm in RAM and searched on the graphics card, and one full packet for whoever does the work.",
   "author": {
     "name": "Datasets Frontier"
   },

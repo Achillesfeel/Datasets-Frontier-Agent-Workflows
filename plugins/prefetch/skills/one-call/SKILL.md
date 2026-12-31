@@ -1,0 +1,26 @@
+---
+name: one-call
+description: "Do it in one call. Always: when you already know two or more commands, reads, searches or GitHub look-ups, send them all together in one call, never one by one. Load this for its script when there are three or more shell commands, steps that run in order (install, test, build), waves of jobs, several GitHub reads or pull requests, or a step that failed half way through. Eight commands in one call took half a second, and one by one they took fourteen."
+---
+
+# One call
+
+Nearly all the time goes in the wait between calls, and each call reads the whole conversation again. So put everything you already know into one.
+
+| You have | Run |
+|---|---|
+| Things that do not wait for each other | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" "git diff" "npm test" "npm run lint" --read src/a.py src/b.py` |
+| Steps in order | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" --steps "npm ci" "npm test" "npm run build"` |
+| A step that failed, now fixed | the same with `--from 2` |
+| Waves: all of these, then all of those | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" "build a" "build b" --then "test a" "test b"` |
+| Something slow | `--deadline 1800`, in the background. The normal clock is 110 s, just inside a tool call |
+| GitHub reads | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" repos/O/R/pulls/1 repos/O/R/commits/main --jq .title`, with `--all` for every page |
+| Every open pull request, its checks, can it merge | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" --prs O/R OTHER_OWNER` |
+
+Use `python3` where there is no `python`.
+
+- **Do not look around first.** If you know the commands, run them. If you must look, look once: every read and search in the same message.
+- **Wait only for what you have to judge.** A step that depends on reading a result comes after you have read it.
+- **Hard to undo goes alone.** `batch.py` refuses deletes, pushes, merges and publishing. Run those by themselves.
+- **On Windows, forward slashes.** Git Bash eats half of every backslash. Put a command that needs one in a file: `--file commands.txt`.
+- **Any agent you brief gets this rule in its prompt.** It took a haiku reader from 9 round trips to 2.

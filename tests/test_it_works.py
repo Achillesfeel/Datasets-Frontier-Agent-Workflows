@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/*/skills/*/scripts/*.py")}
+SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/*/scripts/*.py") if p.stem != "crew"}
 CLAUDE = r'''
 import json, sys
 held = 0
@@ -83,6 +83,9 @@ def test_lane_and_pack(shop):
     assert '"files": 3' in shop("lane", "open", shop.root)
     assert "tax.py:1" in shop("lane", "ask", shop.root, "where is the tax worked out")
     assert "tax.py:2" in shop("lane", "find", shop.root, "x // 10") and "2      return x // 10" in shop("lane", "read", shop.root, "tax.py:2-2")
+    (shop.root / "just.py").write_text("def just_now():\n    pass\n")
+    assert "just.py:1" in shop("lane", "find", shop.root, "just_now")          # no gap in which an old answer comes back
+    (shop.root / "just.py").unlink()
     (shop.root / "new.py").write_text("def discount(x):\n    return x - 1\n")
     shop("pack", shop.root, "shop.py:4", "--out", shop.tmp / "p.md")
     shop("pack", shop.root, "how the tax is worked out", "--out", shop.tmp / "w.md")
@@ -119,6 +122,7 @@ def test_send_and_doers(shop):
 def test_batch_keeps_what_is_done_when_time_runs_out(shop):
     out = shop("batch", "echo quick", "sleep 30", "3: exit 3", "--deadline", "3", code=1)
     assert "quick" in out and "2/3 FAILED, exit 124" in out and "3/3 ok" in out
+    assert "beside" in shop("batch", "sleep 20 &" if os.name != "nt" else "echo x", "echo beside", "--read", "gone.py") and "tax" in shop("batch", "--read", "gone.py", "tax.py")
     assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
 
 

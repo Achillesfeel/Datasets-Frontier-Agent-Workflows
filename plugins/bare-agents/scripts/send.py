@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from loop import Crew, Stop, remember
+from crew import Crew, Stop, remember
 
 
 async def run(a):

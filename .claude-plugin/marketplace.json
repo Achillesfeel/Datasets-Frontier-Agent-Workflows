@@ -10,13 +10,13 @@
     {
       "name": "datasets-frontier-prefetch",
       "source": "./plugins/prefetch",
-      "description": "Keep a project warm and hand workers exactly what they need. Batch many commands into one, search by meaning, pack a job into one file.",
+      "description": "Free speed for any job: everything in one call, a project held warm in RAM and searched on the graphics card, and one full packet for whoever does the work.",
       "version": "2.0.0"
     },
     {
       "name": "datasets-frontier-bare-agents",
       "source": "./plugins/bare-agents",
-      "description": "One ask in, one finished thing out. Many cheap workers look, better ones check and build, one judges, and it goes round until it is right.",
+      "description": "Cheap workers: tracers that find things for a cent, a ladder that fixes from the cheapest model up, and a swarm for what is too big for one chat.",
       "version": "3.0.0"
     }
   ]
