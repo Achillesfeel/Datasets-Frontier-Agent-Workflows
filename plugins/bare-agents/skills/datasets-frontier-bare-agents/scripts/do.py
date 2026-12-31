@@ -54,7 +54,8 @@ WRITE = """# The question
 The packet holds notes from several readers who each saw part of the project, and the real code around every line they
 quoted (looked up just now, so trust the code over the notes). Write the one answer a busy person needs.
 - First the answer itself, in one to three plain sentences.
-- Then how it works or what is wrong, in the order it happens, short lines, each claim ending with (path:LINE).
+- Then how it works or what is wrong, in the order it happens, short lines, each claim ending with (file.py:LINE).
+  Use the file's own name, or its path when two files share the name. Never a made-up short form.
 - Where readers disagree, let the code decide. Leave out what the code does not show, and say what is still unknown.
 - If something is broken, say what to change, where, and how to tell that it worked.
 Plain words, short sentences, no preamble. Markdown.
@@ -261,7 +262,11 @@ class Run:
         return text
 
     def there(self, path, n):
+        path = path.replace("\\", "/").removeprefix("./")
         fits = [f for f in self.names if f == path or f.endswith("/" + path)]
+        if not fits:                    # a shortened folder: good enough when only one file has that name
+            fits = [f for f in self.names if f.rsplit("/", 1)[-1] == path.rsplit("/", 1)[-1]]
+            fits = fits if len(fits) == 1 else []
         return any(n <= (self.root / f).read_text(encoding="utf-8", errors="replace").count("\n") + 1 for f in fits)
 
     # the change

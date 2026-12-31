@@ -128,16 +128,8 @@ Before running a job, confirm approval covers the account, data, tools and spend
 
 The plugin carries a Codex manifest and skill card. Nobody has loaded it in Codex, and the workers are still Claude Code. [What is untested](docs/CODEX.md)
 
-## Run the tests
+## Test it
 
-From the repository root, run the Bare Agents suite on its own.
-
-```sh
-cd plugins/bare-agents
-python -m pip install pytest
-python -m pytest -q -rs tests
-```
-
-There is one test file for each script, and one each for shared rules, worker limits, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
+From the root of the repository: `python -m pytest -q tests/test_it_works.py`. It runs the real commands on a small project, for free, in a few seconds.
 
 **2.9.0** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

@@ -152,15 +152,8 @@ For repeated queries, compare the cost of opening a saved index with the cost of
 
 The plugin carries a Codex manifest and skill card. Nobody has loaded it in Codex. [What is untested](docs/CODEX.md)
 
-## Run the tests
+## Test it
 
-From `plugins/prefetch` in a development checkout, use a Python environment with the test dependencies.
-
-```sh
-python -m pip install pytest numpy
-python -m pytest -q -rs tests
-```
-
-There is one test file for each script, and one each for shared rules, the replay benchmark and the guides. They need nothing from the rest of the repository. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
+From the root of the repository: `python -m pytest -q tests/test_it_works.py`. It runs the real commands on a small project, for free, in a few seconds.
 
 **1.16.0** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows#readme) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md)

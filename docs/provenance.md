@@ -101,7 +101,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [skills/datasets-frontier-prefetch/references/local-git.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/local-git.md) | adapted | Its link follows the packet guide's renamed section, a head start on a job. |
 | [skills/datasets-frontier-prefetch/references/meaning-packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md) | adapted | Folder path and Bare Agents links are the ones here, and the launcher is named. |
 | [skills/datasets-frontier-prefetch/references/packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md) | adapted | Paths and links are the ones here. Says that a second pass replaces a first packet of the same name and which slice is meant. The section on --for slice and --for job is headed a head start on a job. |
-| [tests/test_docs.py](../plugins/prefetch/tests/test_docs.py) | adapted | Adds checks that links stay inside the plugin, that no code imports Bare Agents and that the handover contract is present. |
+| [tests/test_docs.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/prefetch/tests/test_docs.py) | adapted | Adds checks that links stay inside the plugin, that no code imports Bare Agents and that the handover contract is present. |
 
 ### Bare Agents files
 
@@ -142,7 +142,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [skills/datasets-frontier-bare-agents/references/synthesis.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/synthesis.md) | adapted | Names the skill folder by its path here. |
 | [skills/datasets-frontier-bare-agents/references/wide-waves.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/wide-waves.md) | adapted | Says that the probe is the paid load check each launch runs before its workers start. |
 | [skills/datasets-frontier-bare-agents/references/workflows.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md) | adapted | Paths are the ones here, commands start from the skill folder and the study figures moved from the skill page are here. |
-| [tests/test_docs.py](../plugins/bare-agents/tests/test_docs.py) | adapted | Adds the first and last lines of the handover contract to the pinned lines. |
+| [tests/test_docs.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/bare-agents/tests/test_docs.py) | adapted | Adds the first and last lines of the handover contract to the pinned lines. |
 
 **The marketplace files.** Each standalone repository's `.claude-plugin/marketplace.json` listed both plugins, its own and the companion from the other repository. That pairing is now the [root marketplace](../.claude-plugin/marketplace.json). The file inside each plugin folder lists only its own plugin.
 
@@ -184,7 +184,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | 26 | Release Prefetch 1.15.1 | 2026-12-30 | 1.15.1 | [plugin.json](../plugins/prefetch/.claude-plugin/plugin.json) |
 | 27 | Prefetch 1.15.2 — trace the search history and clarify Claude Code paths | 2026-12-30 | 1.15.2 | [HISTORY.md](../plugins/prefetch/docs/HISTORY.md), [CLAUDE.md](../plugins/prefetch/.claude/CLAUDE.md), [SKILL.md](../plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md) |
 | 28 | Prefetch 1.15.3 — keep check reports in the job and clarify index freshness | 2026-12-30 | 1.15.3 | [meaning-packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md), [live-directory.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md) |
-| 29 | Prefetch 1.15.4: say how answers were matched and restore guide lessons | open draft | 1.15.4 | [questions.py](../plugins/prefetch/skills/datasets-frontier-prefetch/scripts/questions.py), [holder.py](../plugins/prefetch/skills/datasets-frontier-prefetch/scripts/holder.py), [test_docs.py](../plugins/prefetch/tests/test_docs.py) |
+| 29 | Prefetch 1.15.4: say how answers were matched and restore guide lessons | open draft | 1.15.4 | [questions.py](../plugins/prefetch/skills/datasets-frontier-prefetch/scripts/questions.py), [holder.py](../plugins/prefetch/skills/datasets-frontier-prefetch/scripts/holder.py), [test_docs.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/prefetch/tests/test_docs.py) |
 
 ### Bare Agents pull requests
 
@@ -214,12 +214,12 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | 20 | Workers: free an unresumable check's name, keep early children in the job, pass deny rules, name a billed API key | 2026-12-30 | 2.8.9 | In git, `9c38f1f` |
 | 21 | Bare Agents 2.8.9 | 2026-12-30 | 2.8.9 | In git, `27a8b39` |
 | 22 | Clarify the one wider packet handoff | 2026-12-30 | 2.8.10 | [commands.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md), [full-guide.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md) |
-| 23 | Require completed adoption before reusing a copied batch | 2026-12-30 | 2.8.10 | [workflow.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/workflow.py), [test_workflow.py](../plugins/bare-agents/tests/test_workflow.py) |
-| 24 | Release Bare Agents 2.8.10 | 2026-12-30 | 2.8.10 | [test_calibrate.py](../plugins/bare-agents/tests/test_calibrate.py) |
+| 23 | Require completed adoption before reusing a copied batch | 2026-12-30 | 2.8.10 | [workflow.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/workflow.py), [test_workflow.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/bare-agents/tests/test_workflow.py) |
+| 24 | Release Bare Agents 2.8.10 | 2026-12-30 | 2.8.10 | [test_calibrate.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/bare-agents/tests/test_calibrate.py) |
 | 25 | Bare Agents 2.8.11 — preserve completed work and document the worker history | 2026-12-30 | 2.8.11 | [HISTORY.md](../plugins/bare-agents/docs/HISTORY.md), [CLAUDE.md](../plugins/bare-agents/.claude/CLAUDE.md), [run_chain.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_chain.py) |
 | 26 | Bare Agents 2.8.12 — correct the retry, cost and timeout guidance | 2026-12-30 | 2.8.12 | [run_oneshot.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py), [chains.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) |
 | 27 | Document what survives worktree and clone cleanup | 2026-12-30 | 2.8.13* | [commands.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md) |
-| 28 | Bare Agents 2.8.13: receipt digests, plan warnings and restored guide lessons | open draft | 2.8.13 | [run_oneshot.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py), [complete-loop.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md), [test_docs.py](../plugins/bare-agents/tests/test_docs.py) |
+| 28 | Bare Agents 2.8.13: receipt digests, plan warnings and restored guide lessons | open draft | 2.8.13 | [run_oneshot.py](../plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/run_oneshot.py), [complete-loop.md](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md), [test_docs.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/bare-agents/tests/test_docs.py) |
 
 Prefetch 29 and Bare Agents 28 were never merged into the earlier `main`. Their files are here.
 
@@ -298,7 +298,7 @@ Commits on `review/skills-and-alignment` that are not on `main`:
 
 ### One commit that was never published
 
-A comment in [test_questions.py](../plugins/prefetch/tests/test_questions.py) names Bare Agents commit `a89d57b`. It is in neither earlier repository and not in this one, so there is nothing to fetch. Bare Agents 2.8.13 is the first release that writes the receipt fields the comment describes. See the [Bare Agents history](../plugins/bare-agents/docs/HISTORY.md).
+A comment in [test_questions.py](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/039a119/plugins/prefetch/tests/test_questions.py) names Bare Agents commit `a89d57b`. It is in neither earlier repository and not in this one, so there is nothing to fetch. Bare Agents 2.8.13 is the first release that writes the receipt fields the comment describes. See the [Bare Agents history](../plugins/bare-agents/docs/HISTORY.md).
 
 ## Settings on GitHub
 
