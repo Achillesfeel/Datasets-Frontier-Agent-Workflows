@@ -27,6 +27,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1138,6 +1139,8 @@ def run_wave(a, cmd: list[str], folders: list[Path], keep: list[str], template: 
     print(f"run_tool_worker: load check passed: {p['input_tokens']} tokens before the task "
           f"(limit {a.max_overhead_tokens}){scope}", file=sys.stderr)
 
+    # --out is appended to: the id tells this wave's rows from an earlier wave's
+    run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
     lock = threading.Lock()
     state = {"cost": float(p.get("cost_usd") or 0), "unknown": int(p.get("cost_usd") is None), "stop": False}
     rows: list[dict] = []
@@ -1178,6 +1181,7 @@ def run_wave(a, cmd: list[str], folders: list[Path], keep: list[str], template: 
                 busy.discard(folder)
                 changed.notify_all()
             return
+        r["run_id"] = run_id
         if a.key_file:
             r["key"] = keys[folder]
         with lock:

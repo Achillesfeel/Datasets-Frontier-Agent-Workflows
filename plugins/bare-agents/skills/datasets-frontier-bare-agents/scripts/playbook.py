@@ -22,7 +22,7 @@ An entry is one line:
 clock. The cost is what the agents reported: a launch's load check is extra. Other lines in the file are left alone.
 
 Exit codes: 0 done; 1 `estimate` found no entry to go on; 2 a wrong argument, an unreadable file, a Playbook that is
-not UTF-8, a refused path or a run already in the Playbook.
+not UTF-8, a refused path, a run already in the Playbook or runs that cannot be told apart.
 """
 from __future__ import annotations
 
@@ -263,11 +263,30 @@ def summarise(rows: list[dict], *, date: str, note: str, model: str | None = Non
     return entry
 
 
+def one_shape(row: dict) -> dict:
+    """run_worker.py nests its verdict and tokens: lift them to where run_oneshot.py puts them."""
+    verdict = row.get("validation")
+    if "ok" in row or not isinstance(verdict, dict):
+        return row
+    usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
+    errors = verdict.get("errors") if isinstance(verdict.get("errors"), list) else []
+    error = "; ".join(str(e) for e in errors)
+    if row.get("input_error") is True:
+        error = f"not sent: {error}"
+    return row | {"ok": verdict.get("ok") is True, "error": error or None,
+                  "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens")}
+
+
 def pick_run(rows: list[dict], run_id: str | None, every: bool, path: Path) -> list[dict]:
     if every:
         return rows
     if run_id is None:
         run_id = rows[-1].get("run_id")   # results.jsonl is only ever appended to, so the last row is the latest run
+        if run_id is None:   # an older launcher's rows: a repeated name means more than one launch
+            names = [str(n) for n in (r.get("folder") or r.get("packet") for r in rows if r.get("run_id") is None) if n]
+            if len(set(names)) < len(names):
+                raise Stop(f"{path} repeats a folder or packet in rows with no run_id, so its runs cannot be told apart. "
+                           f"Split the file by hand, or use --all-runs to take every row as one entry")
     chosen = [r for r in rows if r.get("run_id") == run_id]
     if not chosen:
         held = list(dict.fromkeys(str(r.get("run_id")) for r in rows if r.get("run_id")))
@@ -316,7 +335,7 @@ def cmd_add(a) -> int:
                    f"outside any checkout, or add --allow-inside to write it here anyway")
     if book.is_dir():
         raise Stop(f"{book} is a folder: name the Playbook file")
-    rows = pick_run(read_receipts(Path(a.from_results)), a.run_id, a.all_runs, Path(a.from_results))
+    rows = pick_run([one_shape(r) for r in read_receipts(Path(a.from_results))], a.run_id, a.all_runs, Path(a.from_results))
     entry = summarise(rows, date=a.date or today(), note=a.note, model=a.model, kind=a.kind)
     if book.exists():
         refuse_or_warn_twice(book, entry)
@@ -419,7 +438,7 @@ def arguments(argv):
     add = sub.add_parser("add", help="Append one dated line built from a run's receipts")
     add.add_argument("--file", required=True, metavar="PLAYBOOK.md", help="Your Playbook; made if it is not there. Its folder must exist")
     add.add_argument("--from-results", required=True, metavar="RESULTS.jsonl",
-                     help="A run's receipts: results.jsonl from run_oneshot.py, or the --out file of run_tool_worker.py")
+                     help="A run's receipts: results.jsonl from run_oneshot.py, or the --out file of run_worker.py or run_tool_worker.py")
     add.add_argument("--note", required=True, help="What was sliced, the prompt shape and what missed. Kept on one line")
     add.add_argument("--run-id", help="The run to take from a file that holds several (default: the latest)")
     add.add_argument("--all-runs", action="store_true", help="Take every row in the file as one entry")

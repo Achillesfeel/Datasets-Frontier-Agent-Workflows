@@ -188,8 +188,10 @@ python -I -B "BRIDGE" "INDEX" confirm GUIDE.md 1 "Choose the color for the statu
 | 4 | Launcher failed, no answers succeeded or decisions were incomplete |
 | 5 | Live index unavailable |
 | 6 | The chain wrote `final/`, but at least one worker failed in a new or reused tier. `final/SUMMARY.md` gives the count. |
+| 11 | The launcher exited 11, a usage limit. Once the limit has reset, run again from the tier `STOPPED.md` names |
 
 - Resuming from `w2` keeps failures from `w1`. To identify missing answers, compare each tier’s `packets/` with its `answers/results.jsonl` and accepted answer files. Include tiers reused from earlier attempts.
+- A run that starts at an unfinished tier keeps its answers and passes `--resume`, so only the rest are paid for. This needs the built-in launcher and the same inputs, model, effort and lenses. Start at that tier: an earlier start moves it to `previous/`.
 - If a run stopped early, inspect `STOPPED.md` when present and the affected tier’s `launch.log`. The chain does not retry tiers itself.
 - Reconcile any `in_flight` entry in `progress.json` with `spend.jsonl` before retrying.
 - After exit 4, 5 or 6, report the failed agents and ask whether to retry. Subtract reported spend and [unresolved allowances](#control-cost) from the approved total. Retry only if the remainder covers the `dry` ceiling for the failed tier and all later tiers you will rerun.
@@ -204,7 +206,7 @@ python -I -B scripts/run_chain.py run "JOB/chain.json" w3 --cap-usd 1.70
 
 ## Keep old results separate
 
-- Each rerun moves replaced tiers and `final/` into `previous/`.
+- Each rerun moves replaced tiers and `final/` into `previous/`. A resumed tier stays in place.
 - `apply` rejects archived, incomplete or hand-edited decisions. Do not prune `final/A-edits.json` by hand: use `apply --skip` or `apply --only`.
 - Use one run at a time per output folder.
 

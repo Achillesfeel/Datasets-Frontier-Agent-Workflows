@@ -66,7 +66,8 @@ The decision files are never to be edited by hand.
 
 Exit codes: 0 done; 1 apply left one or more edits out; 2 bad usage or config; 3 over the cap, nothing started;
 4 no successful answers, failed launcher or incomplete deciders; 5 the live index is not live;
-6 the chain ran to its end and final/ is written, but one or more readers, writers or reviewers failed.
+6 the chain ran to its end and final/ is written, but one or more readers, writers or reviewers failed;
+11 the launcher exited 11 (usage limit): run again from the stage it names, which keeps that stage's answers.
 A workflow whose writers produced no edits starts no reviewer and no decider.
 Results go in the output folder: w1..w4 (packets, answers, launch.log, picks.json, edits.json) and final/
 (SUMMARY.md, <workflow>-edits.json, <workflow>-FINAL.md, APPLY.md with the newest report first, and
@@ -381,6 +382,7 @@ def resolve(path, pool):
 
 class Chain:
     flight = None  # the stage whose agents are running now, until their receipts are counted
+    resume = None  # the unfinished stage whose folder begin kept, so its answers are not paid for twice
 
     def __init__(self, cfg_path, args):
         self.args = args
@@ -586,6 +588,27 @@ class Chain:
         dump(temp, self.progress)
         temp.replace(self.out / "progress.json")
 
+    def settings(self, stage):
+        """What shapes a stage's answers and is not in `inputs`."""
+        t = self.tiers[TIER_OF[stage]]
+        return [str(t["model"]), str(t["effort"]), t["lenses"]]
+
+    def unfinished(self, stage):
+        """The earlier progress record, when this stage's folder can be resumed: it was launched with these inputs
+        and settings, was not completed and still lacks an answer. Otherwise None."""
+        results = self.out / stage / "answers" / "results.jsonl"
+        if not self.builtin:  # a custom launcher may not know --resume
+            return None
+        try:
+            old = self.load("progress.json")
+            if (stage in old["completed"] or old["settings"][stage] != self.settings(stage)
+                    or not old["inputs"] == self.inputs(self.src) == self.inputs(self.snap)):
+                return None
+            ok, _ = self.accepted(stage, self.receipts(results))
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return old if results.is_file() and ok < len(list((self.out / stage / "packets").glob("*.md"))) else None
+
     def begin(self, start):
         index = STAGES.index(start)
         previous = self.checked(STAGES[:index]) if index else None
@@ -593,21 +616,25 @@ class Chain:
         archive = self.out / "previous" / attempt
         self.progress = {"attempt": attempt, "inputs": previous["inputs"] if previous else None,
                          "completed": {s: previous["completed"][s] for s in STAGES[:index]}}
+        kept = self.unfinished(start)
+        if kept:
+            self.resume = start
+            self.progress.update(inputs=kept["inputs"], settings={start: kept["settings"][start]})
         old = self.out / "progress.json"
         if old.exists():
             archive.mkdir(parents=True)
             shutil.copyfile(old, archive / old.name)
         # Invalidate the decision before moving any folder, even when resuming w4.
         self.save_progress()
-        names = ["final", "STOPPED.md", *STAGES[index:]]
-        if start == "w1":
+        names = ["final", "STOPPED.md", *STAGES[index + bool(kept):]]
+        if start == "w1" and not kept:
             names.append("src")
         for name in names:
             path = self.out / name
             if path.exists():
                 archive.mkdir(parents=True, exist_ok=True)
                 path.rename(archive / name)
-        if start == "w1":
+        if start == "w1" and not kept:
             self.snapshot(fresh=True)
             self.progress["inputs"] = self.inputs(self.snap)
             self.save_progress()
@@ -630,10 +657,10 @@ class Chain:
         return records
 
     def accepted(self, stage, rows):
-        """Only one successful receipt for a current packet can supply its answer."""
+        """Only one successful receipt for a current packet can supply its answer; a later run's receipt replaces it."""
         folder = self.out / stage
         expected = {p.stem: p for p in (folder / "packets").glob("*.md")}
-        seen, ok = set(), set()
+        seen, ok = {}, set()
         for row in rows:
             if not isinstance(row.get("packet"), str):
                 continue
@@ -642,12 +669,12 @@ class Chain:
             if name not in expected or packet not in (expected[name], Path(expected[name].name)):
                 continue
             answer = folder / "answers" / f"{name}.answer.md"
-            if (name not in seen and row.get("ok") is True and answer.is_file()
+            if ((name not in seen or seen[name] != row.get("run_id")) and row.get("ok") is True and answer.is_file()
                     and answer.stat().st_size and ("answer" not in row or row["answer"] in (str(answer), answer.name))):
                 ok.add(name)
             else:
                 ok.discard(name)
-            seen.add(name)
+            seen[name] = row.get("run_id")
         self.successful_stems[stage] = ok
         return len(ok), len(expected) - len(seen)
 
@@ -661,30 +688,41 @@ class Chain:
                "--budget-usd", str(t["budget_usd"]), "--out-dir", str(d / "answers")]
         if t["effort"] is not None:   # None is the model's own default
             cmd += ["--effort", str(t["effort"])]
-        if n > 10:
-            cmd += ["--confirm-count", str(n)]
+        env = {**os.environ, "PYTHONUTF8": "1"}
+        confirm = n if n > 10 else None
         # The packets actually written: fewer than planned when some workflows had nothing to review or decide.
         ceiling = Decimal(str(t["budget_usd"])) * n + self.overhead
         if self.builtin:
             cmd += ["--cap-usd", str(ceiling)]
+        if self.resume == stage:
+            cmd += ["--resume"]
+            # The launcher confirms only what is left to run, so ask it how many that is.
+            plan = subprocess.run([*cmd, "--plan"], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  env=env, stdin=subprocess.DEVNULL, check=False)
+            confirm = json.loads(plan.stdout)["confirm_count"]
+        if confirm:
+            cmd += ["--confirm-count", str(confirm)]
+        res = d / "answers" / "results.jsonl"
+        probes = res.with_name("probes.jsonl")
+        before, probed = len(self.receipts(res)), len(self.receipts(probes))  # rows already counted as spend
+        self.progress.setdefault("settings", {})[stage] = self.settings(stage)
         self.progress["in_flight"] = dict(stage=stage, agents=n, ceiling_usd=str(ceiling),
                                           unknown=n + int(bool(self.overhead)))
         self.flight = self.progress["in_flight"]
         self.save_progress()
         with open(d / "launch.log", "w", encoding="utf-8") as f:
-            rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUTF8": "1"},
+            rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env,
                                 stdin=subprocess.DEVNULL, check=False).returncode
-        res = d / "answers" / "results.jsonl"
         rows = self.receipts(res)
         ok, missing = self.accepted(stage, rows)
-        checks = self.receipts(res.with_name("probes.jsonl"))
-        costs = [r.get("cost_usd") if r.get("cost_known") is not False else None for r in rows + checks]
+        new, checks = rows[before:], self.receipts(probes)[probed:]
+        costs = [r.get("cost_usd") if r.get("cost_known") is not False else None for r in new + checks]
         known = [v for v in costs if type(v) in (int, float) and 0 <= v < math.inf]
         cost = sum(known)
         unknown = len(costs) - len(known) + missing + int(bool(self.overhead) and not checks)
         # Agent receipts only; cost and unknown above also cover the probes.
-        agent_known = [v for v in costs[:len(rows)] if type(v) in (int, float) and 0 <= v < math.inf]
-        agent_unknown = len(rows) - len(agent_known) + missing
+        agent_known = [v for v in costs[:len(new)] if type(v) in (int, float) and 0 <= v < math.inf]
+        agent_unknown = len(new) - len(agent_known) + missing
         agents = f"{ok}/{n} answered, {sum(agent_known):.2f} dollars"
         if agent_unknown:
             agents += f" plus {agent_unknown} unknown"
@@ -707,7 +745,10 @@ class Chain:
                 print((d / "launch.log").read_text(encoding="utf-8", errors="replace")[-1500:])
             except OSError:  # a log that is gone or locked must not replace the stop below
                 pass
-        if stage == "w4" and (ok != n or len(rows) != n or rc == 10):
+        if rc == 11:
+            keep = f". Run again from {stage} to keep its answers" if self.builtin else ""
+            raise Stop(11, f"stopped at {stage}: launcher exited 11{keep}")
+        if stage == "w4" and (ok != n or len({str(r.get("packet")) for r in rows}) != n or rc == 10):
             absent = sorted({p.stem for p in (d / "packets").glob("*.md")} - self.successful_stems[stage])
             raise Stop(4, f"incomplete deciders: {', '.join(absent) or 'inconsistent receipts'}")
         if failed:

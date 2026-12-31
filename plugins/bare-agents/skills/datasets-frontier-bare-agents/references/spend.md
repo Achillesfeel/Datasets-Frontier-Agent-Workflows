@@ -40,8 +40,8 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/spend.py" total --ledger "LEDGER.jsonl
 ```
 
 - The ledger is one JSON line per receipt: an ID, the day, the reported cost, the model, and the run ID or label. It holds no packet names, folders or answers. Keep it outside the plugin and any Git checkout.
-- `add` writes at once and only ever appends. Add a file again and only its new receipts go in. It also takes the `--out` file of `run_tool_worker.py`.
-- Receipts in that file and in `probes.jsonl` have no run ID, so two runs can look the same and the second is then skipped. `add` says so. Give each output folder its own `--label`, and use the same one each time you add that folder.
+- `add` writes at once and only ever appends. Add a file again and only its new receipts go in. It also takes the `--out` file of `run_worker.py` or `run_tool_worker.py`.
+- Receipts in `probes.jsonl`, and in `--out` files written by an earlier launcher, have no run ID, so two runs can look the same and the second is then skipped. `add` says so. Give each output folder its own `--label`, and use the same one each time you add that folder.
 - `total --limit USD` exits 2 when the limit is reached. `--next USD` is the most the next launch could cost, and it exits 2 when that could pass the limit.
 - A receipt with no cost, such as a worker that timed out, is recorded as unknown. `total` then exits 2 until you look the figure up and enter it: `settle --ledger "LEDGER.jsonl" --id ID --cost 0.42`.
 - A line that cannot be read also stops `total`, because it may be money.

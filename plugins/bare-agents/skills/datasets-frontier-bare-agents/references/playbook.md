@@ -33,11 +33,11 @@ Add a line when the user confirms the output was useful, or when a run taught so
 python -I -B scripts/playbook.py add --file "PLAYBOOK.md" --from-results "WORK/answers/results.jsonl" --note "40 functions, one per packet; asked for the fault and its lines; missed faults that span two files"
 ```
 
-- `--from-results` reads the receipts `run_oneshot.py` writes to `results.jsonl` in its output folder. It also reads the file `run_tool_worker.py` writes with `--out`.
+- `--from-results` reads the receipts `run_oneshot.py` writes to `results.jsonl` in its output folder. It also reads the file `run_worker.py` or `run_tool_worker.py` writes with `--out`.
 - `--note` is yours to write: what was sliced, the prompt shape, what missed. It is kept on one line.
 - `results.jsonl` is only ever added to, so it can hold several runs. `add` takes the latest. `--run-id ID` names another, and `--all-runs` takes every row as one entry.
 - A run already in the Playbook is refused with exit 2, also when `--all-runs` would take it in with others. Change that line by hand instead.
-- The file `run_tool_worker.py` writes holds no run ID, so its runs cannot be refused. `add` warns when an entry with no run ID has the same agents and cost, and still adds the line. If it is the same run, delete one of the two.
+- Files written by an earlier `run_worker.py` or `run_tool_worker.py` hold no run ID. When such rows repeat a folder or packet, `add` exits 2: split the file by hand, or use `--all-runs`. Otherwise it counts them as one run. It warns when an entry with no run ID has the same agents and cost, and still adds the line. If it is the same run, delete one of the two.
 - The Playbook must be UTF-8. A file saved as UTF-16 or in another encoding is refused with exit 2 and left as it was: save it as UTF-8 and run the command again.
 - `--model NAME` records a name when the receipts hold none, or the short name in place of the full ID. `--kind` sets the kind when the receipts do not show it. `--date YYYY-MM-DD` records another date than today.
 
@@ -67,4 +67,4 @@ A field is left out when the receipts do not hold it. A doer's summary file has 
 | --- | --- |
 | 0 | Done |
 | 1 | `estimate` found no entry with a reported cost above 0 |
-| 2 | A wrong argument, an unreadable file, a Playbook that is not UTF-8, a refused path or a run already in the Playbook |
+| 2 | A wrong argument, an unreadable file, a Playbook that is not UTF-8, a refused path, a run already in the Playbook or runs that cannot be told apart |

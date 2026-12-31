@@ -69,6 +69,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -532,6 +533,8 @@ def run(a, packets: list[Path], out) -> int:
     print(f"run_worker: load check passed: {probe['input_tokens']} tokens before the packet "
           f"(limit {a.max_overhead_tokens})", file=sys.stderr)
 
+    # --out can be appended to by --resume: the id tells this run's rows from an earlier run's
+    run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
     lock = threading.Lock()
     state = {"cost": float(probe.get("cost_usd") or 0), "stop": None}
     results = []
@@ -547,6 +550,7 @@ def run(a, packets: list[Path], out) -> int:
             r = input_error(blank_result(task, p, a.model), unreadable)
         else:
             r = run_one(task, p, a.model, a.max_input_tokens, a.timeout, a.max_budget_usd, a.effort)
+        r["run_id"] = run_id
         with lock:
             state["cost"] += float(r["usage"].get("cost_usd") or 0)
             if r.get("limit_hit") and not state["stop"]:
