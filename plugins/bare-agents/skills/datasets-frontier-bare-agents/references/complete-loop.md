@@ -5,7 +5,7 @@ One chat conducts. A Prefetch lane holds the project in RAM. A four-tier chain o
 Use it when the same tree needs many rounds of checked edits and you want to read one short result a round, not every worker's reply. For one change, use a [workflow](workflows.md). For one round, a [chain](chains.md) alone is enough.
 
 - Run Bare Agents commands from its skill folder and Prefetch commands from the Prefetch skill folder. Use `python3` on Linux and macOS.
-- `JOB` is a private job folder outside the project, both skill folders and any Git checkout. `BRIDGE` is the full path to Prefetch's `scripts/bridge.py`.
+- `JOB` is a private job folder outside the project, both skill folders and any Git checkout. `BRIDGE` is the full path to Prefetch's `scripts/bridge.py`: [where the Prefetch skill folder is](full-guide.md#checking-a-finding).
 - Every paid step needs approval for the data, the models, the agent count and a ceiling. Approval for one cycle does not cover the next.
 
 ## What each part does
@@ -35,7 +35,7 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
    python -I -B scripts/lane.py status "JOB/lane"
    ```
 
-   Go on only when `held` and `live` are both true.
+   Go on only when `held` and `live` are both true. A held lane needs Prefetch's packages and local model: see `references/live-directory.md` and `references/meaning-packets.md` in the Prefetch skill folder. Without them `open` can exit 0 with `held` false, and `why_not_held` in the status says what is missing.
 
 2. **Plan for free.** Write `JOB/chain.json` as [chains](chains.md#set-the-config) describes, with a fresh `output` for this cycle.
 
@@ -114,6 +114,8 @@ Ask for each cycle's `dry` ceiling one cycle at a time. Adding the ceilings tell
 ```sh
 python -I -B scripts/run_chain.py run "JOB/chain.json" --launcher examples/loop/stand_in.py --launcher-overhead-usd 0 --live-index "JOB/lane/index" --bridge "BRIDGE" --cap-usd 1
 ```
+
+The cap still counts every tier's configured `budget_usd`, even with a launcher that costs nothing. Either set each `budget_usd` to 0.01, as the recorded rehearsal did, or give `--cap-usd` at least the ceiling `dry` prints. Over the cap, the run exits 3 and starts nothing. Without a held lane, leave out `--live-index` and `--bridge`: the script then [checks picks against its snapshot](chains.md#validate-picks-through-a-live-bridge).
 
 Rehearsed once, on 31 December 2026, on one Windows laptop ([rehearsal records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/benchmarks/trials/2026-12-31-loop/rehearsal)): ten cycles of 54 stand-in agents gave 540 answers. All 300 reader picks were confirmed through a live lane. Each cycle took about one second outside model time. Two details are reported and are not in those records: the agents read 15 guide files, and the lane opened in about five seconds. So the wait in a real run is the models, not the harness.
 

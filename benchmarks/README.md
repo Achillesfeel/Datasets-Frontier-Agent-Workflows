@@ -58,7 +58,7 @@ Each `studies[]` item supplies a stable `id`, `title`, `origin`, `scope`, eviden
 | `workflows` | Recipe verdicts, repairs, selection and selection subsets. The last two are separate controls for skill use. |
 | `receipts` | Completion statuses, failure reasons, historical answers and the eight-worker cache sample. |
 | `operations` | Breakdowns by day, command mention, skill, wave and return outcome. Single-run daily price and timing cells are suppressed. |
-| `retrieval` | The nine batch observations and one-time open cost from the original twelve questions. |
+| `retrieval` | The nine batch observations and one-time open cost from the original twelve questions. The [Prefetch benchmark page](../plugins/prefetch/benchmarks/README.md) holds the method and limits. |
 | `reviews` | The 288 recorded verdicts. Use the [eight paired fixtures](../plugins/bare-agents/benchmarks/pairs.json) to test the underlying examples. |
 | `scale` | File hashing, chunk lengths, batching, hardware and the 12 GB tree. |
 | `localisation` | Finding relevant lines from natural language, versioned comparisons and commit replay. |

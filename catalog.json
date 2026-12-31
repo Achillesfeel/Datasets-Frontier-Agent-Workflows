@@ -27,7 +27,13 @@
     "trial_drift": "benchmarks/trials/2026-12-31-loop/drift",
     "trial_gate": "benchmarks/trials/2026-12-31-loop/gate",
     "workflow": ".github/workflows/check.yml",
-    "one_repo_test": "tests/test_one_repo.py"
+    "one_repo_test": "tests/test_one_repo.py",
+    "prefetch_observations": "plugins/prefetch/benchmarks/observations.json",
+    "prefetch_question_benchmark": "plugins/prefetch/benchmarks/questions.py",
+    "prefetch_question": "plugins/prefetch/benchmarks/question.md",
+    "prefetch_replay": "plugins/prefetch/benchmarks/replay.py",
+    "review_counts": "plugins/bare-agents/benchmarks/review-counts.json",
+    "review_pairs": "plugins/bare-agents/benchmarks/pairs.json"
   },
   "demo": {
     "path": "demo.py",
@@ -37,13 +43,14 @@
     ],
     "outputs": [
       "Example source",
+      "brief.md",
       "evidence.md",
+      "check.py and witness.py, the trusted checks",
       "JOB.json",
       "plan.json"
     ],
     "requires": [
-      "Python 3.10 or later",
-      "Git"
+      "Python 3.10 or later"
     ],
     "model_calls": "none",
     "launches_agents": false,
@@ -64,12 +71,14 @@
     },
     "authority": "Listing a tool grants no permission to send data, launch workers, spend or edit. Check model, scope, permitted tools and the total budget before a paid run. Review output before sharing or applying it.",
     "entry": "Claude Code discovers plugins through .claude-plugin/marketplace.json. The root CLAUDE.md is for contributors working in this checkout. This catalogue is a directory for readers and tooling, not an installer.",
-    "data": "navigation.benchmarks is the one results dataset. Each skill.benchmarks points to its local guide. The reader and paging comparisons outside Claude Code establish no plugin support on other platforms.",
+    "data": "navigation.benchmarks is the one results dataset. Each skill.benchmarks points to its local guide, and skill.benchmark_files lists the data and scripts beside it. The reader and paging comparisons outside Claude Code establish no plugin support on other platforms.",
     "offline_checks": [
       "python -I -B benchmarks/check.py",
+      "python -I -B benchmarks/chart.py",
       "python -I -B plugins/bare-agents/benchmarks/score.py",
       "python -I -B plugins/bare-agents/benchmarks/verify.py",
-      "python -I -B benchmarks/chart.py"
+      "python -I -B demo.py ../frontier-demo-check",
+      "python -B -m pytest -q -rs -p no:cacheprovider tests/test_one_repo.py"
     ],
     "table_lookup": {
       "list": "python -I -B benchmarks/check.py --list",
@@ -89,6 +98,7 @@
       "path": "plugins/prefetch/skills/datasets-frontier-prefetch/SKILL.md",
       "use": "Gather and verify project evidence before a change, review or handoff.",
       "manifest": "plugins/prefetch/.claude-plugin/plugin.json",
+      "plugin_marketplace": "plugins/prefetch/.claude-plugin/marketplace.json",
       "readme": "plugins/prefetch/README.md",
       "changelog": "plugins/prefetch/CHANGELOG.md",
       "history": "plugins/prefetch/docs/HISTORY.md",
@@ -128,6 +138,12 @@
         "plugins/prefetch/skills/datasets-frontier-prefetch/evals/paginated-list-size-cap-deadline/case.yaml"
       ],
       "benchmarks": "plugins/prefetch/benchmarks/README.md",
+      "benchmark_files": [
+        "plugins/prefetch/benchmarks/observations.json",
+        "plugins/prefetch/benchmarks/questions.py",
+        "plugins/prefetch/benchmarks/question.md",
+        "plugins/prefetch/benchmarks/replay.py"
+      ],
       "tools": [
         {
           "name": "packet.py",
@@ -154,6 +170,7 @@
           "modes": {
             "--for slice": "Include nearby code, callers and tests.",
             "--for job": "Also include docs, related files and available history.",
+            "--missing-from": "With --for, add what a run_oneshot.py --contract answer said was missing.",
             "--keywords-only": "Skip local embeddings."
           },
           "side_effects": [
@@ -519,6 +536,7 @@
       "path": "plugins/bare-agents/skills/datasets-frontier-bare-agents/SKILL.md",
       "use": "Plan costs, launch approved workers and check their evidence or proposed changes.",
       "manifest": "plugins/bare-agents/.claude-plugin/plugin.json",
+      "plugin_marketplace": "plugins/bare-agents/.claude-plugin/marketplace.json",
       "readme": "plugins/bare-agents/README.md",
       "changelog": "plugins/bare-agents/CHANGELOG.md",
       "history": "plugins/bare-agents/docs/HISTORY.md",
@@ -557,9 +575,17 @@
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/prepare.py",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/notice",
         "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging",
-        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/stand_in.py"
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/stand_in.py",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/drift-check-prompt.md",
+        "plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/adoption-gate-prompt.md"
       ],
       "benchmarks": "plugins/bare-agents/benchmarks/README.md",
+      "benchmark_files": [
+        "plugins/bare-agents/benchmarks/pairs.json",
+        "plugins/bare-agents/benchmarks/review-counts.json",
+        "plugins/bare-agents/benchmarks/score.py",
+        "plugins/bare-agents/benchmarks/verify.py"
+      ],
       "tools": [
         {
           "name": "workflow.py",
@@ -592,7 +618,8 @@
             "plan": "Print the plan without launching agents.",
             "brief": "Plan a brief for free. With --execute and --cap-usd, pay for a draft that needs human review.",
             "check": "Plan a check for free. With --execute and --cap-usd, pay for a draft without running it.",
-            "run": "Requires --execute and --cap-usd. Can launch paid stages and execute local checks."
+            "run": "Requires --execute and --cap-usd. Can launch paid stages and execute local checks.",
+            "--reuse": "With plan or run, keep finished stages of an earlier output folder whose inputs are unchanged."
           },
           "side_effects": [
             "Execution sends job material to models and writes results. A run may execute trusted checks on untrusted candidate files. The working copy does not isolate processes. It never applies the patch."
@@ -646,7 +673,8 @@
           "inputs": [
             "Task template",
             "One working folder per worker",
-            "Model, permitted tools, budget per worker and concurrency"
+            "Model, permitted tools, budget per worker and concurrency",
+            "Optional key file, per-key limit, control file and skill folders"
           ],
           "outputs": [
             "Per-folder result.json and stderr.txt",
@@ -677,7 +705,8 @@
           ],
           "inputs": [
             "Chain configuration with source, rules, workflows, tiers and output",
-            "Target folder for applying reviewed edits"
+            "Target folder for applying reviewed edits",
+            "Optional live index folder and the path to Prefetch bridge.py, for confirming w1 picks"
           ],
           "outputs": [
             "Printed plan, staged outputs and final/SUMMARY.md",
@@ -685,7 +714,8 @@
           ],
           "requires": [
             "Claude Code and spending approval for run",
-            "Separate edit approval for apply"
+            "Separate edit approval for apply",
+            "For live confirmation, Prefetch bridge.py and a running holder"
           ],
           "model_calls": "paid_on_execution",
           "launches_agents": true,
@@ -695,7 +725,8 @@
             "apply": "Write the selected edits to the target without calling a model. Requires separate edit approval."
           },
           "side_effects": [
-            "Run sends files and rules to models and writes staged results. Apply modifies files in the chosen target."
+            "Run sends files and rules to models and writes staged results. Apply modifies files in the chosen target.",
+            "With --live-index and --bridge, run loads the supplied bridge.py and asks the local holder to confirm each w1 pick."
           ],
           "guide": "plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md",
           "test": "plugins/bare-agents/tests/test_run_chain.py"

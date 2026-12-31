@@ -64,6 +64,7 @@
   "files_identical": 71,
   "files_adapted": 14,
   "files_brought": 2,
+  "files_removed": 0,
   "files_missing": 0
  },
  "commits": [
@@ -72,6 +73,7 @@
    "date": "2026-12-22T03:31:37Z",
    "author_date": "2026-12-22T03:31:37Z",
    "subject": "feat: launch Frontier Prefetch 1.9.0",
+   "message": "feat: launch Frontier Prefetch 1.9.0\n\nBased on https://github.com/Achillesfeel/prefetch at aa5040fb8cb668f6bb3499e2491892052063fe65. Preserves its original MIT licence.",
    "tree": "fa00f0e384ee168031ed1355ebfc8d77fbfa8c18",
    "parents": [],
    "pull_request": null,
@@ -91,6 +93,7 @@
    "date": "2026-12-22T03:44:33Z",
    "author_date": "2026-12-22T03:44:33Z",
    "subject": "refactor: align the repository, plugin and skill IDs for Datasets-Frontier-Prefetch",
+   "message": "refactor: align the repository, plugin and skill IDs for Datasets-Frontier-Prefetch",
    "tree": "16d930519442357f196cff785b8657cd9ea92c21",
    "parents": [
     "23e6f32ea01d349456c3c90f45da558352bcecb5"
@@ -112,6 +115,7 @@
    "date": "2026-12-22T04:36:28Z",
    "author_date": "2026-12-22T04:36:28Z",
    "subject": "docs: clarify packet selection, live checks and source freshness",
+   "message": "docs: clarify packet selection, live checks and source freshness",
    "tree": "a0a477df5e60a1522e929df47cc2e769f2205c97",
    "parents": [
     "70ccd2136af3c659f83ee085851934a87f87442d"
@@ -133,6 +137,7 @@
    "date": "2026-12-22T04:42:08Z",
    "author_date": "2026-12-22T04:42:08Z",
    "subject": "Merge pull request #1 from Achillesfeel/docs/verify-public-guides",
+   "message": "Merge pull request #1 from Achillesfeel/docs/verify-public-guides\n\ndocs: clarify packet selection, live checks and source freshness",
    "tree": "a0a477df5e60a1522e929df47cc2e769f2205c97",
    "parents": [
     "70ccd2136af3c659f83ee085851934a87f87442d",
@@ -155,6 +160,7 @@
    "date": "2026-12-22T05:12:50Z",
    "author_date": "2026-12-22T05:12:50Z",
    "subject": "perf: reuse search work and verify current source in Prefetch 1.9.2",
+   "message": "perf: reuse search work and verify current source in Prefetch 1.9.2",
    "tree": "d21ba51769e16b35383c95a2cc5f2b868782e87f",
    "parents": [
     "22a46c0c9dcfad31c4ce5859adf46c5eeaf7ac4b"
@@ -176,6 +182,7 @@
    "date": "2026-12-22T05:15:42Z",
    "author_date": "2026-12-22T05:15:42Z",
    "subject": "Merge pull request #2 from Achillesfeel/release/verified-runtime",
+   "message": "Merge pull request #2 from Achillesfeel/release/verified-runtime\n\nperf: reuse live search work and check quotes against disk",
    "tree": "d21ba51769e16b35383c95a2cc5f2b868782e87f",
    "parents": [
     "22a46c0c9dcfad31c4ce5859adf46c5eeaf7ac4b",
@@ -198,6 +205,7 @@
    "date": "2026-12-22T16:37:37Z",
    "author_date": "2026-12-22T16:37:37Z",
    "subject": "docs: restore operating conventions cut from the Prefetch guides",
+   "message": "docs: restore operating conventions cut from the Prefetch guides\n\nPut back the lines that save turns or prevent known failures:\n- why scripts read first (a chat pays its turns times its context)\n- script-first habits, and searching live skill folders only\n- say where you looked before calling anything missing; read every\n  page and every branch; widen to the owner's other repositories\n- the measured ranking table (33, 47 and 51 of 54) and the\n  ANSWER: path:line / ANSWER: not in packet contract\n- delete checks for copies and git history, pruned walks, script\n  confirmation of agent picks, index tuning and measured lane numbers\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "4997a794da45e47f5131a67c5d6522ba2f6b1639",
    "parents": [
     "290e729b485e00f5435b47abbc3b305232753b99"
@@ -219,6 +227,7 @@
    "date": "2026-12-22T18:00:36Z",
    "author_date": "2026-12-22T18:00:36Z",
    "subject": "Merge pull request #3 from Achillesfeel/repair/20261223",
+   "message": "Merge pull request #3 from Achillesfeel/repair/20261223\n\ndocs: restore operating conventions cut from the Prefetch guides",
    "tree": "4997a794da45e47f5131a67c5d6522ba2f6b1639",
    "parents": [
     "290e729b485e00f5435b47abbc3b305232753b99",
@@ -241,6 +250,7 @@
    "date": "2026-12-22T20:15:01Z",
    "author_date": "2026-12-22T20:15:01Z",
    "subject": "feat: Prefetch 1.10.0, exact evidence and a live index that survives failures",
+   "message": "feat: Prefetch 1.10.0, exact evidence and a live index that survives failures\n\nPackets number lines as git does, a report that matches nothing gets no\npacket, and a quote from a comment or test is refused as evidence.\nThe live index survives a kill while saving, a failed open stops its\nholder, a small reindex no longer copies the whole matrix under the lock,\nand a spent GitHub rate limit stops the batch with the reset time.\nNew opt-in --vector-cache keeps vectors between one-off runs.\n\nTests: 321 passed, 2 skipped (1.9.2: 227). See CHANGELOG.md for every\nchange, including the behaviour changes marked there.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "4dd9674fd2e78f3a6267c5e29c4b9163ea31efc3",
    "parents": [
     "4bebf0748194017f2843d7673a4f2d5211c6d851"
@@ -262,6 +272,7 @@
    "date": "2026-12-22T20:46:18Z",
    "author_date": "2026-12-22T20:46:18Z",
    "subject": "fix: 86 faults found by a function-by-function review",
+   "message": "fix: 86 faults found by a function-by-function review\n\nEvery function was read by a debugging pass, an adversarial pass and a\nspeed pass. Each finding then got one builder and one reviewer, and each\ncode fix has a test that failed before it. The fixes are listed in\nCHANGELOG.md under 1.10.0.\n\nTests: 457 passed, 3 skipped.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "4785a2063be3d42d783fdfe4f80b3b4c03863ae9",
    "parents": [
     "7a522b7c688b57ad6f9b8acbeec7cc24d3d76d85"
@@ -283,6 +294,7 @@
    "date": "2026-12-22T20:49:38Z",
    "author_date": "2026-12-22T20:49:38Z",
    "subject": "Merge pull request #4 from Achillesfeel/release/1.10.0",
+   "message": "Merge pull request #4 from Achillesfeel/release/1.10.0\n\nfeat: Prefetch 1.10.0, exact evidence and a live index that survives failures",
    "tree": "4785a2063be3d42d783fdfe4f80b3b4c03863ae9",
    "parents": [
     "4bebf0748194017f2843d7673a4f2d5211c6d851",
@@ -305,6 +317,7 @@
    "date": "2026-12-22T23:31:58Z",
    "author_date": "2026-12-22T23:31:58Z",
    "subject": "feat: Prefetch 1.11.0, a second review's fixes and safer defaults",
+   "message": "feat: Prefetch 1.11.0, a second review's fixes and safer defaults\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "b55a5d27581cc44659cc82c8e424dcc642fdea80",
    "parents": [
     "b17f8a3c2808cb0135866f756489547436bfb0d6"
@@ -326,6 +339,7 @@
    "date": "2026-12-22T23:35:26Z",
    "author_date": "2026-12-22T23:35:26Z",
    "subject": "Merge pull request #5 from Achillesfeel/release/1.11.0",
+   "message": "Merge pull request #5 from Achillesfeel/release/1.11.0\n\nPrefetch 1.11.0: a second review's fixes and safer defaults",
    "tree": "b55a5d27581cc44659cc82c8e424dcc642fdea80",
    "parents": [
     "b17f8a3c2808cb0135866f756489547436bfb0d6",
@@ -348,6 +362,7 @@
    "date": "2026-12-23T04:42:17Z",
    "author_date": "2026-12-23T04:42:17Z",
    "subject": "fix: Prefetch 1.11.1",
+   "message": "fix: Prefetch 1.11.1\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "6ad36eee26f43f9c846e7eea4628dde8b4a3657a",
    "parents": [
     "a49cc0d7414d66f4742ebe4b0879ab7b5118c9c1"
@@ -369,6 +384,7 @@
    "date": "2026-12-23T04:43:39Z",
    "author_date": "2026-12-23T04:43:39Z",
    "subject": "Merge pull request #6 from Achillesfeel/release/1.11.1",
+   "message": "Merge pull request #6 from Achillesfeel/release/1.11.1\n\nPrefetch 1.11.1",
    "tree": "6ad36eee26f43f9c846e7eea4628dde8b4a3657a",
    "parents": [
     "a49cc0d7414d66f4742ebe4b0879ab7b5118c9c1",
@@ -391,6 +407,7 @@
    "date": "2026-12-23T06:54:13Z",
    "author_date": "2026-12-23T06:54:13Z",
    "subject": "fix: Prefetch 1.11.2, search on the graphics card by default",
+   "message": "fix: Prefetch 1.11.2, search on the graphics card by default\n\nThe example search carried --keywords-only, which skips the graphics card.\nIt is out of the examples, the page says again to rank text on the GPU, and\nopening a RAM index or using the GPU no longer asks for approval. Chats that\nsearch one tree are told to share one lane and close it after.\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "e50ca58097cb7dd8e021d484f5301d4e089b1052",
    "parents": [
     "16ac0908d44dbf4934e4a28eefabc27cd6d45cbb"
@@ -412,6 +429,7 @@
    "date": "2026-12-23T06:54:40Z",
    "author_date": "2026-12-23T06:54:40Z",
    "subject": "Merge pull request #7 from Achillesfeel/release/1.11.2",
+   "message": "Merge pull request #7 from Achillesfeel/release/1.11.2\n\nfix: Prefetch 1.11.2, search on the graphics card by default",
    "tree": "e50ca58097cb7dd8e021d484f5301d4e089b1052",
    "parents": [
     "16ac0908d44dbf4934e4a28eefabc27cd6d45cbb",
@@ -434,6 +452,7 @@
    "date": "2026-12-23T07:31:08Z",
    "author_date": "2026-12-23T07:31:08Z",
    "subject": "fix: Prefetch 1.11.3",
+   "message": "fix: Prefetch 1.11.3\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "a5a0cba29387ab068ea1c4c0db331507d7e30926",
    "parents": [
     "ebbbcfa38874a9c63fc36eb7345ccdece9d156d9"
@@ -455,6 +474,7 @@
    "date": "2026-12-23T07:33:50Z",
    "author_date": "2026-12-23T07:33:50Z",
    "subject": "Merge pull request #8 from Achillesfeel/release/1.11.3",
+   "message": "Merge pull request #8 from Achillesfeel/release/1.11.3\n\nPrefetch 1.11.3",
    "tree": "a5a0cba29387ab068ea1c4c0db331507d7e30926",
    "parents": [
     "ebbbcfa38874a9c63fc36eb7345ccdece9d156d9",
@@ -477,6 +497,7 @@
    "date": "2026-12-23T07:54:29Z",
    "author_date": "2026-12-23T07:54:29Z",
    "subject": "ci: run this repo's own checks on GitHub",
+   "message": "ci: run this repo's own checks on GitHub\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "d5172a733c2a74d48875b4dcc9491ea4c1c1c44a",
    "parents": [
     "78a7b077ffc8265a914745a4e6f93aa0b32bca1c"
@@ -498,6 +519,7 @@
    "date": "2026-12-23T08:03:05Z",
    "author_date": "2026-12-23T08:03:05Z",
    "subject": "test: run the suite's Linux and GitHub cases as they really are",
+   "message": "test: run the suite's Linux and GitHub cases as they really are\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "943dc79118372f36eb4cf6a0cd01d320ca6af606",
    "parents": [
     "fdc50e2cb423c4cf45acf7a6ed3ce6300685b561"
@@ -519,6 +541,7 @@
    "date": "2026-12-23T08:12:14Z",
    "author_date": "2026-12-23T08:12:14Z",
    "subject": "test: give the holder's model check a full path",
+   "message": "test: give the holder's model check a full path\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "ac2e33f4fb23471278335a282ccc86bb7d4282b5",
    "parents": [
     "4e82934ec709a19c9b73fdd7eb5d4f4e7a555c59"
@@ -540,6 +563,7 @@
    "date": "2026-12-23T08:18:02Z",
    "author_date": "2026-12-23T08:18:02Z",
    "subject": "Merge pull request #9 from Achillesfeel/ci/github-checks",
+   "message": "Merge pull request #9 from Achillesfeel/ci/github-checks\n\nci: run this repo's own checks on GitHub",
    "tree": "ac2e33f4fb23471278335a282ccc86bb7d4282b5",
    "parents": [
     "78a7b077ffc8265a914745a4e6f93aa0b32bca1c",
@@ -562,6 +586,7 @@
    "date": "2026-12-23T11:00:51Z",
    "author_date": "2026-12-23T11:00:51Z",
    "subject": "fix: Prefetch 1.11.4",
+   "message": "fix: Prefetch 1.11.4\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "9f7a8b76f8a639f61ff4ed67fa3821165e3b48e2",
    "parents": [
     "ddb340f1fba450e0bb51159b648d57daf343dd1e"
@@ -583,6 +608,7 @@
    "date": "2026-12-23T11:05:46Z",
    "author_date": "2026-12-23T11:05:46Z",
    "subject": "Merge pull request #10 from Achillesfeel/release/1.11.4",
+   "message": "Merge pull request #10 from Achillesfeel/release/1.11.4\n\nPrefetch 1.11.4",
    "tree": "9f7a8b76f8a639f61ff4ed67fa3821165e3b48e2",
    "parents": [
     "ddb340f1fba450e0bb51159b648d57daf343dd1e",
@@ -605,6 +631,7 @@
    "date": "2026-12-23T17:31:58Z",
    "author_date": "2026-12-23T17:31:58Z",
    "subject": "fix: Prefetch 1.12.0",
+   "message": "fix: Prefetch 1.12.0\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "c9f8b735667cb69947fd282b23ea1ca222f67b9a",
    "parents": [
     "35766fc471c188098e9daf3b9170701cbb6e4065"
@@ -626,6 +653,7 @@
    "date": "2026-12-23T17:37:05Z",
    "author_date": "2026-12-23T17:37:05Z",
    "subject": "Merge pull request #11 from Achillesfeel/release/1.12.0",
+   "message": "Merge pull request #11 from Achillesfeel/release/1.12.0\n\nPrefetch 1.12.0",
    "tree": "c9f8b735667cb69947fd282b23ea1ca222f67b9a",
    "parents": [
     "35766fc471c188098e9daf3b9170701cbb6e4065",
@@ -648,6 +676,7 @@
    "date": "2026-12-23T18:52:36Z",
    "author_date": "2026-12-23T18:52:36Z",
    "subject": "fix: Prefetch 1.12.1",
+   "message": "fix: Prefetch 1.12.1\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "196c8a6f008ff8bd9cf551b1e0e5787f7c8650fb",
    "parents": [
     "e721caf01374b5b63d74df0ea56b9941f767cefc"
@@ -669,6 +698,7 @@
    "date": "2026-12-23T18:57:14Z",
    "author_date": "2026-12-23T18:57:14Z",
    "subject": "Merge pull request #12 from Achillesfeel/release/1.12.1",
+   "message": "Merge pull request #12 from Achillesfeel/release/1.12.1\n\nPrefetch 1.12.1",
    "tree": "196c8a6f008ff8bd9cf551b1e0e5787f7c8650fb",
    "parents": [
     "e721caf01374b5b63d74df0ea56b9941f767cefc",
@@ -691,6 +721,7 @@
    "date": "2026-12-24T01:51:06Z",
    "author_date": "2026-12-24T01:51:06Z",
    "subject": "fix: Prefetch 1.12.2",
+   "message": "fix: Prefetch 1.12.2\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "bfbac38dda61e07c7d2f3d0687c5452e1ad33d1e",
    "parents": [
     "dce38222b88d48a2d416722bcae124191b8c0bf7"
@@ -712,6 +743,7 @@
    "date": "2026-12-24T01:56:13Z",
    "author_date": "2026-12-24T01:56:13Z",
    "subject": "fix: Prefetch 1.12.2",
+   "message": "fix: Prefetch 1.12.2\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "7e3be9e0bbe724adcd2ed7d3102f26e661edd8be",
    "parents": [
     "106b91d566942cbf5f1b56ef39d10fb38e15ff73"
@@ -733,6 +765,7 @@
    "date": "2026-12-24T02:00:48Z",
    "author_date": "2026-12-24T02:00:48Z",
    "subject": "Merge pull request #13 from Achillesfeel/release/1.12.2",
+   "message": "Merge pull request #13 from Achillesfeel/release/1.12.2\n\nPrefetch 1.12.2",
    "tree": "7e3be9e0bbe724adcd2ed7d3102f26e661edd8be",
    "parents": [
     "dce38222b88d48a2d416722bcae124191b8c0bf7",
@@ -755,6 +788,7 @@
    "date": "2026-12-24T09:39:00Z",
    "author_date": "2026-12-24T09:39:00Z",
    "subject": "chore: simplify the tests and the docs",
+   "message": "chore: simplify the tests and the docs\n\nNo script changed. Tests are merged into one file per script and the README, benchmark page and changelog are shorter.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "d956843a5eecaf14404f7bb25c07b94c676523c6",
    "parents": [
     "759cb3079c9d4ded275829e9aa9355999ff26b25"
@@ -776,6 +810,7 @@
    "date": "2026-12-24T09:45:26Z",
    "author_date": "2026-12-24T09:45:26Z",
    "subject": "Merge pull request #14 from Achillesfeel/simplify-tests-and-docs",
+   "message": "Merge pull request #14 from Achillesfeel/simplify-tests-and-docs\n\nSimplify the tests and the docs",
    "tree": "d956843a5eecaf14404f7bb25c07b94c676523c6",
    "parents": [
     "759cb3079c9d4ded275829e9aa9355999ff26b25",
@@ -798,6 +833,7 @@
    "date": "2026-12-24T12:27:26Z",
    "author_date": "2026-12-24T12:27:26Z",
    "subject": "fix: Prefetch 1.13.0",
+   "message": "fix: Prefetch 1.13.0\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "c8f3ee929ed80b03e2d0e2a7e9f4360d022aef4b",
    "parents": [
     "ee433bfe371fd0903047b697a73ce3355d40d484"
@@ -819,6 +855,7 @@
    "date": "2026-12-24T12:31:21Z",
    "author_date": "2026-12-24T12:31:21Z",
    "subject": "Merge pull request #15 from Achillesfeel/release/1.13.0",
+   "message": "Merge pull request #15 from Achillesfeel/release/1.13.0\n\nPrefetch 1.13.0",
    "tree": "c8f3ee929ed80b03e2d0e2a7e9f4360d022aef4b",
    "parents": [
     "ee433bfe371fd0903047b697a73ce3355d40d484",
@@ -841,6 +878,7 @@
    "date": "2026-12-25T03:47:06Z",
    "author_date": "2026-12-25T03:47:06Z",
    "subject": "fix: Prefetch 1.13.1",
+   "message": "fix: Prefetch 1.13.1\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "ceb83399943c52879388177037392068dd42ee42",
    "parents": [
     "12034633675747af9f3651aa9ab849226de51288"
@@ -862,6 +900,7 @@
    "date": "2026-12-25T03:50:00Z",
    "author_date": "2026-12-25T03:50:00Z",
    "subject": "Merge pull request #16 from Achillesfeel/release/1.13.1",
+   "message": "Merge pull request #16 from Achillesfeel/release/1.13.1\n\nPrefetch 1.13.1",
    "tree": "ceb83399943c52879388177037392068dd42ee42",
    "parents": [
     "12034633675747af9f3651aa9ab849226de51288",
@@ -884,6 +923,7 @@
    "date": "2026-12-25T05:48:53Z",
    "author_date": "2026-12-25T05:48:53Z",
    "subject": "fix: Prefetch 1.13.2",
+   "message": "fix: Prefetch 1.13.2\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "c8c4cfab5fd09b372356728515fb9e5922d466fa",
    "parents": [
     "37b24d12f271fb52b422a800e2f256cab9217c19"
@@ -905,6 +945,7 @@
    "date": "2026-12-25T05:52:55Z",
    "author_date": "2026-12-25T05:52:55Z",
    "subject": "Merge pull request #17 from Achillesfeel/release/1.13.2",
+   "message": "Merge pull request #17 from Achillesfeel/release/1.13.2\n\nPrefetch 1.13.2",
    "tree": "c8c4cfab5fd09b372356728515fb9e5922d466fa",
    "parents": [
     "37b24d12f271fb52b422a800e2f256cab9217c19",
@@ -927,6 +968,7 @@
    "date": "2026-12-27T17:35:58Z",
    "author_date": "2026-12-27T17:35:58Z",
    "subject": "fix: lane.py close --page no longer writes over files",
+   "message": "fix: lane.py close --page no longer writes over files\n\nclose --page FILE used to replace whatever was at FILE, including a\nproject file.\n\n- A page inside the project is refused, except the CLOSE.md of a lane\n  that is itself inside the project.\n- An existing file is replaced only when it is an earlier closing page\n  of the same project. Any other file, an empty one included, is refused.\n- Links and anything that is not an ordinary file are refused.\n- Every refusal comes before the holder is asked to stop.\n- The place is checked again after the holder has stopped. A file that\n  came or changed meanwhile is left as it is and the lane stays open.\n- A new page is put in place without replacing, and the draft has a\n  random name of its own.\n\nBehaviour change: paths that close --page accepted before are now\nrefused with exit 7.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "e42671e69452e73a7dcdfdad63830f93cf458899",
    "parents": [
     "bcf955d14b70819d405534b2949f0e7a9dc08482"
@@ -948,6 +990,7 @@
    "date": "2026-12-28T00:29:45Z",
    "author_date": "2026-12-27T17:35:59Z",
    "subject": "fix: lane.py close stops only the holder its own open started",
+   "message": "fix: lane.py close stops only the holder its own open started\n\nclose used to send /stop to whatever holder LIVE.json named, and to\nclear a notice it could not show was its own.\n\n- open records a random word for the open and the computer and login it\n  ran on. The holder publishes the word in LIVE.json and keep hands it\n  to every restart.\n- close refuses a lane opened on another computer or login (exit 3)\n  before anything is stopped or written.\n- /stop goes only to the holder whose notice was judged, at the port and\n  token that were read. LIVE.json is not read a second time.\n- A held lane of 1.13.2 or earlier is not stopped by close. The error\n  says how to stop it and close with the new --holder-ended flag.\n- --holder-ended is the user's own word that the holder has ended. It\n  asks nothing of a holder, ends no process and is refused while a\n  LIVE.json is there. holder_stopped is then null.\n- A notice is removed only when it carries this open's word, under a\n  lock shared with the holder (LIVE.lock). An unreadable notice stays.\n- The holder writes and removes its notice under that lock. One that\n  cannot lock its first notice does not start.\n- A keeper that cannot be seen, or a notice that appears while the lane\n  is being closed, keeps the lane open (exit 7).\n\nBehaviour change: see the list above; the live-directory guide has the\nrecovery steps.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "fbd34f0ff14c85bf228aa9b2125fd92b45f392de",
    "parents": [
     "5da68738c800c2534a9f28bddceda4cad56d75b7"
@@ -969,6 +1012,7 @@
    "date": "2026-12-28T00:29:45Z",
    "author_date": "2026-12-27T17:36:00Z",
    "subject": "fix: lane.py close says which wait ran out and for how long",
+   "message": "fix: lane.py close says which wait ran out and for how long\n\nWhen the holder had not stopped, close said only \"holder has not\nstopped yet\". It waits twice: up to 60 s for the notice to go, then up\nto 5 s for the keeper to end.\n\n- The error keeps its opening words, then names the wait that ran out\n  and the seconds it waited. Each wait is timed by itself.\n- New fields on that error: state, wait (notice or keeper),\n  waited_seconds, wait_limit_seconds.\n- A second close with no notice says the notice was absent.\n- Exit 7 with the lane closed (the comparison failed) carries no wait\n  fields and says not to close it again.\n- The guides say to read state first, and to close again only once the\n  holder has gone.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "7efc2c7fcdcb42528de323bd566bdd289ebef8eb",
    "parents": [
     "f16271552d58fd68f548610ae8c8230355d05a6d"
@@ -990,6 +1034,7 @@
    "date": "2026-12-28T00:29:45Z",
    "author_date": "2026-12-27T17:42:54Z",
    "subject": "docs: say what close does with a lane an earlier version opened",
+   "message": "docs: say what close does with a lane an earlier version opened\n\nThe upgrade advice in the skill page and the live-directory guide said\nto close an old lane and open a new one. close no longer stops the\nholder of a held lane that 1.13.2 or earlier opened, so both now point\nto the steps it gives.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "5ee5d7854742188c8798d0af6725081975f4a626",
    "parents": [
     "bb7479c5de531a6381d5cb06fee68cc8c84b30da"
@@ -1011,6 +1056,7 @@
    "date": "2026-12-28T00:40:17Z",
    "author_date": "2026-12-28T00:40:17Z",
    "subject": "Merge pull request #18 from Achillesfeel/fix/close-page-overwrite",
+   "message": "Merge pull request #18 from Achillesfeel/fix/close-page-overwrite\n\nfix: lane.py close --page no longer writes over files",
    "tree": "e42671e69452e73a7dcdfdad63830f93cf458899",
    "parents": [
     "bcf955d14b70819d405534b2949f0e7a9dc08482",
@@ -1033,6 +1079,7 @@
    "date": "2026-12-28T00:41:15Z",
    "author_date": "2026-12-28T00:41:15Z",
    "subject": "Merge pull request #19 from Achillesfeel/fix/close-ownership",
+   "message": "Merge pull request #19 from Achillesfeel/fix/close-ownership\n\nfix: lane.py close stops only the holder its own open started",
    "tree": "fbd34f0ff14c85bf228aa9b2125fd92b45f392de",
    "parents": [
     "4043c2a51b5d7da8fc61edaeb8a033cd449ca674",
@@ -1055,6 +1102,7 @@
    "date": "2026-12-28T00:41:52Z",
    "author_date": "2026-12-28T00:41:52Z",
    "subject": "Merge pull request #20 from Achillesfeel/fix/close-waits",
+   "message": "Merge pull request #20 from Achillesfeel/fix/close-waits\n\nfix: lane.py close says which wait ran out and for how long",
    "tree": "5ee5d7854742188c8798d0af6725081975f4a626",
    "parents": [
     "e6bd4df0bcc4abd28706c99ffce26c6e0435fb33",
@@ -1077,6 +1125,7 @@
    "date": "2026-12-28T00:47:59Z",
    "author_date": "2026-12-28T00:47:59Z",
    "subject": "fix: Prefetch 1.14.0",
+   "message": "fix: Prefetch 1.14.0\n\nVersion and changelog for the 3 close fixes merged in #18, #19 and #20.\nNo script, test or guide changes here.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "8949f4c2fcee3be918389be1a07e168a7958acc2",
    "parents": [
     "3ee1c40a4cb5e3f997a9d1c4ef687b21ca5a5097"
@@ -1098,6 +1147,7 @@
    "date": "2026-12-28T00:53:58Z",
    "author_date": "2026-12-28T00:53:58Z",
    "subject": "docs: make 4 changelog lines exact",
+   "message": "docs: make 4 changelog lines exact\n\n- A late change at the page's place is refused after the stop.\n- The earlier-version line names the checks to make first, and says a\n  script using a plain close on such a lane now fails.\n- holder_stopped is null only when the stop rests on the user's word.\n- A keeper that cannot be seen: exit 7, or exit 3 with no notice and no\n  holder process named.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "f5997901f62998552dd2953175fcf56cd0c4e6b7",
    "parents": [
     "4b5018ef2192c8d534a80017ee27338202053fb1"
@@ -1119,6 +1169,7 @@
    "date": "2026-12-28T01:32:01Z",
    "author_date": "2026-12-28T01:32:01Z",
    "subject": "Merge pull request #21 from Achillesfeel/release/1.14.0",
+   "message": "Merge pull request #21 from Achillesfeel/release/1.14.0\n\nfix: Prefetch 1.14.0",
    "tree": "f5997901f62998552dd2953175fcf56cd0c4e6b7",
    "parents": [
     "3ee1c40a4cb5e3f997a9d1c4ef687b21ca5a5097",
@@ -1141,6 +1192,7 @@
    "date": "2026-12-28T06:43:29Z",
    "author_date": "2026-12-28T06:43:29Z",
    "subject": "fix: holder, lane and packet checks found after 1.14.0",
+   "message": "fix: holder, lane and packet checks found after 1.14.0\n\n- bridge.live_lock is a plain function, so Bare Agents can load bridge.py in-process.\n- questions.py check picks each batch's answer by its receipt and verifies the prompt, name, bytes and digest.\n- lane.py open and close hold open.lock; a lane reopened meanwhile, or a folder that cannot be locked, is refused.\n- lane.py status, check and changed ask only this lane's own holder (same root, same open word); status gains \"notice\".\n- lane.py open counts its holder as ready only when the notice is this open's own.\n- packet.py replaces or removes NAME.wide.md only when its second line names this packet.\n- packet.py --missing-from widens only from a needs_context answer whose run passed, or one a person wrote strictly.\n- holder.py clears only its own old notice drafts.\n- Follow-up fixes for other Windows spellings of a file, paths compared as text, CRLF companions,\n  damaged old receipts, packet names typed in another case, and four slow paths.\n- Wording repairs across the guides, help text and docstrings.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "a279a84cbbe20550e5d362ed3e77cd5a8d3eb63b",
    "parents": [
     "cb950f299a43a45fa7b1a05cb507fe7b1c3e956b"
@@ -1162,6 +1214,7 @@
    "date": "2026-12-28T06:49:03Z",
    "author_date": "2026-12-28T06:49:03Z",
    "subject": "test: expect the resolved root in the status test",
+   "message": "test: expect the resolved root in the status test\n\nopen stores str(root.resolve()); a temporary folder reached through an 8.3 short name (the Windows runner's RUNNER~1) resolves to its long name.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "fe79268926a0419fde1d9d695f76786e7ab428bf",
    "parents": [
     "7c53fae997291673d9338a999fdd317c25b9d1cd"
@@ -1183,6 +1236,7 @@
    "date": "2026-12-28T07:13:07Z",
    "author_date": "2026-12-28T07:13:07Z",
    "subject": "Merge pull request #22 from Achillesfeel/fix/checks-after-1.14.0",
+   "message": "Merge pull request #22 from Achillesfeel/fix/checks-after-1.14.0\n\nfix: holder, lane and packet checks found after 1.14.0",
    "tree": "fe79268926a0419fde1d9d695f76786e7ab428bf",
    "parents": [
     "cb950f299a43a45fa7b1a05cb507fe7b1c3e956b",
@@ -1205,6 +1259,7 @@
    "date": "2026-12-29T07:23:44Z",
    "author_date": "2026-12-29T07:23:44Z",
    "subject": "Skill page: a checked patch that deletes a file waits for the user's yes",
+   "message": "Skill page: a checked patch that deletes a file waits for the user's yes\n\nCameron, 29 Dec 2026: small edits while building are the agent's call; deleting never is.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "b873466616ad71067ac99ddb5f999df257adca45",
    "parents": [
     "2f2739c0de304a29e012f54b7dc9292e98c14a5c"
@@ -1220,6 +1275,7 @@
    "date": "2026-12-29T07:29:44Z",
    "author_date": "2026-12-29T07:29:44Z",
    "subject": "Skill page: a checked patch that deletes a file waits for the user's yes (#23)",
+   "message": "Skill page: a checked patch that deletes a file waits for the user's yes (#23)\n\nCameron, 29 Dec 2026: small edits while building are the agent's call; deleting never is.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "b873466616ad71067ac99ddb5f999df257adca45",
    "parents": [
     "2f2739c0de304a29e012f54b7dc9292e98c14a5c"
@@ -1241,6 +1297,7 @@
    "date": "2026-12-29T07:38:43Z",
    "author_date": "2026-12-29T07:38:43Z",
    "subject": "Release 1.15.0: the checks found after 1.14.0",
+   "message": "Release 1.15.0: the checks found after 1.14.0\n\nCameron, 29 Dec 2026: make the fixes live after a review for dangerous absolutes. Reviewed: none found.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "1b314b0817bab924d5204f8cb309b169db5c7f4c",
    "parents": [
     "508f67b229fe5d44b575317ef8ada542ae438da1"
@@ -1256,6 +1313,7 @@
    "date": "2026-12-29T07:42:39Z",
    "author_date": "2026-12-29T07:42:39Z",
    "subject": "Release 1.15.0: the checks found after 1.14.0 (#24)",
+   "message": "Release 1.15.0: the checks found after 1.14.0 (#24)\n\nCameron, 29 Dec 2026: make the fixes live after a review for dangerous absolutes. Reviewed: none found.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "1b314b0817bab924d5204f8cb309b169db5c7f4c",
    "parents": [
     "508f67b229fe5d44b575317ef8ada542ae438da1"
@@ -1277,6 +1335,7 @@
    "date": "2026-12-30T12:00:46Z",
    "author_date": "2026-12-30T12:00:46Z",
    "subject": "Clarify which answers can widen a Prefetch packet",
+   "message": "Clarify which answers can widen a Prefetch packet",
    "tree": "47aa981ed362325bc85d80e0e170a91571411973",
    "parents": [
     "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1"
@@ -1292,6 +1351,7 @@
    "date": "2026-12-30T12:02:03Z",
    "author_date": "2026-12-30T12:02:03Z",
    "subject": "Apply the receipt and packet review",
+   "message": "Apply the receipt and packet review",
    "tree": "9ea4a8a4a67ea7757c3c8edb3906f14ef8073fde",
    "parents": [
     "7352374f76757eda445d2e518b5dc90fddf79e43"
@@ -1307,6 +1367,7 @@
    "date": "2026-12-30T13:19:40Z",
    "author_date": "2026-12-30T13:19:40Z",
    "subject": "Clarify when Prefetch can widen a reader packet (#25)",
+   "message": "Clarify when Prefetch can widen a reader packet (#25)\n\n* Clarify which answers can widen a Prefetch packet\n\n* Apply the receipt and packet review",
    "tree": "9ea4a8a4a67ea7757c3c8edb3906f14ef8073fde",
    "parents": [
     "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1"
@@ -1328,6 +1389,7 @@
    "date": "2026-12-30T14:11:18Z",
    "author_date": "2026-12-30T14:11:18Z",
    "subject": "Release Prefetch 1.15.1",
+   "message": "Release Prefetch 1.15.1",
    "tree": "a9627e5752d7165cfe6bb2fab1022100c6a0d31a",
    "parents": [
     "4e1a97cbebcc33b3330c36c8a63980920d55d9c5"
@@ -1345,6 +1407,7 @@
    "date": "2026-12-30T14:11:49Z",
    "author_date": "2026-12-30T14:11:49Z",
    "subject": "Document the history, Claude paths and evidence behind Prefetch 1.15.2",
+   "message": "Document the history, Claude paths and evidence behind Prefetch 1.15.2",
    "tree": "88b849b069a34dcf339d34c6d30355c07a919dc2",
    "parents": [
     "4e1a97cbebcc33b3330c36c8a63980920d55d9c5"
@@ -1365,6 +1428,7 @@
    "date": "2026-12-30T14:15:38Z",
    "author_date": "2026-12-30T14:15:38Z",
    "subject": "Release Prefetch 1.15.1 (#26)",
+   "message": "Release Prefetch 1.15.1 (#26)\n\nUpdate the plugin and marketplace manifests and changelog for the wider-packet guidance in #25. The local Linux suite passed with 1,152 tests and 57 skips. Push preflight passed.",
    "tree": "a9627e5752d7165cfe6bb2fab1022100c6a0d31a",
    "parents": [
     "4e1a97cbebcc33b3330c36c8a63980920d55d9c5"
@@ -1385,6 +1449,7 @@
    "date": "2026-12-30T14:19:36Z",
    "author_date": "2026-12-30T14:19:36Z",
    "subject": "Preserve the recovered Prefetch release and its history alongside the paired update",
+   "message": "Preserve the recovered Prefetch release and its history alongside the paired update",
    "tree": "3bbf915c0ca2d9acca3bd48aad7cba6f7d11b838",
    "parents": [
     "b23a69be417654ee7dd17c276e4e7983f4742691",
@@ -1406,6 +1471,7 @@
    "date": "2026-12-30T14:25:20Z",
    "author_date": "2026-12-30T14:25:20Z",
    "subject": "Retain patch approval checks and explain grouped receipt limits",
+   "message": "Retain patch approval checks and explain grouped receipt limits",
    "tree": "3a6d3cdd16b06bef447802a60925a3067c8a40b9",
    "parents": [
     "d8f963ded1c062b91ea26aa423fffebcb65b196e"
@@ -1426,6 +1492,7 @@
    "date": "2026-12-30T14:29:13Z",
    "author_date": "2026-12-30T14:29:13Z",
    "subject": "Merge pull request #27 from Achillesfeel/review/skill-history",
+   "message": "Merge pull request #27 from Achillesfeel/review/skill-history\n\nPrefetch 1.15.2 — trace the search history and clarify Claude Code paths",
    "tree": "3a6d3cdd16b06bef447802a60925a3067c8a40b9",
    "parents": [
     "ec7c4420eb1a49365255b76be6f8085dc2d57692",
@@ -1446,6 +1513,7 @@
    "date": "2026-12-30T14:43:19Z",
    "author_date": "2026-12-30T14:43:19Z",
    "subject": "Keep grouped check results private and clarify refresh limits in Prefetch 1.15.3",
+   "message": "Keep grouped check results private and clarify refresh limits in Prefetch 1.15.3",
    "tree": "608f1d72785f2ee55732cf7a6278d7dbf1be588b",
    "parents": [
     "974212b71ad5419777d8690cded0a3169c686b70"
@@ -1465,6 +1533,7 @@
    "date": "2026-12-30T14:50:42Z",
    "author_date": "2026-12-30T14:50:42Z",
    "subject": "Merge pull request #28 from Achillesfeel/review/guide-corrections",
+   "message": "Merge pull request #28 from Achillesfeel/review/guide-corrections\n\nPrefetch 1.15.3 — keep check reports in the job and clarify index freshness",
    "tree": "608f1d72785f2ee55732cf7a6278d7dbf1be588b",
    "parents": [
     "974212b71ad5419777d8690cded0a3169c686b70",
@@ -1484,6 +1553,7 @@
    "date": "2026-12-31T04:11:09Z",
    "author_date": "2026-12-31T04:11:09Z",
    "subject": "Start the holder's worker with -B so no bytecode lands in the skill folder",
+   "message": "Start the holder's worker with -B so no bytecode lands in the skill folder\n\nholder.py keep started its worker without -B. lane.py passes -B to keep, but the flag does not carry to a child. A test fails if a launch loses it.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "2315b640965d866beb6892d6a7f3596bbf77dbf1",
    "parents": [
     "80324c122d5f026d4fa43daef573f6289382c441"
@@ -1501,6 +1571,7 @@
    "date": "2026-12-31T04:11:09Z",
    "author_date": "2026-12-31T04:11:09Z",
    "subject": "Say whether check matched answers by digest or by name only",
+   "message": "Say whether check matched answers by digest or by name only\n\nquestions.py check adds receipts to its result and prints the name-only case on standard error. Bare Agents 2.8.13 is the first release that writes the digests; comments that named 2.8.7 are corrected. Earlier receipts are read as before.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "59340a7a2883d25dd69ebe8f2262ec76062b3ba3",
    "parents": [
     "3d08974b22751e21cd433dcc286b785435b58ff3"
@@ -1518,6 +1589,7 @@
    "date": "2026-12-31T04:11:10Z",
    "author_date": "2026-12-31T04:11:10Z",
    "subject": "Restore the lessons the 1.15.2 guide rewrite dropped",
+   "message": "Restore the lessons the 1.15.2 guide rewrite dropped\n\nWording is taken from 1.15.0 where it still matches the scripts: fetch first and why, GPU for heavy ranking, no approval to open a lane, one lane per tree and your own when another chat's holder is stale, the login check when every GitHub row fails, dropping an answer whose quote does not match. Adds the packets-only folder rule for one-shot runs.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "579d51262977eb9db55b320e985263ae75d5976e",
    "parents": [
     "b08e81ecc9f70dc39d8a1d803da3b6a92f3673c1"
@@ -1535,6 +1607,7 @@
    "date": "2026-12-31T04:11:10Z",
    "author_date": "2026-12-31T04:11:10Z",
    "subject": "Prefetch 1.15.4",
+   "message": "Prefetch 1.15.4\n\nVersion and changelog.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "1df7ffd21ac60615f49f3f180a3ea82e0495f26f",
    "parents": [
     "be2a270a5b24b517a81fa4fd62620078f12a9018"
@@ -1552,6 +1625,7 @@
    "date": "2026-12-31T04:18:05Z",
    "author_date": "2026-12-31T04:18:05Z",
    "subject": "Choose the receipt route for each batch, and tighten the plan warnings",
+   "message": "Choose the receipt route for each batch, and tighten the plan warnings\n\nFrom a fresh review of this branch. One receipt with the new fields sent every batch in the job down the digest route, so answers paid for under an earlier launcher read as invalid. A batch with only earlier receipts now keeps the name route, and check reports digests, name only or mixed. A row without a packet name and a caller without a prompt file no longer raise. The plan warnings compare files within one folder and say 'may be a brief'. The no-bytecode tests also fail on any interpreter start that is not a [sys.executable, ...] list.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "485477ba7f74a87d46a77314dafdcc750f9fb2aa",
    "parents": [
     "e651506ffca75fc4d0b3bcae19aea25361756d27"
@@ -1569,6 +1643,7 @@
    "date": "2026-12-31T04:18:05Z",
    "author_date": "2026-12-31T04:18:05Z",
    "subject": "Correct guide wording the fresh review found too strong or out of order",
+   "message": "Correct guide wording the fresh review found too strong or out of order\n\nSays which credential pays before naming the login, puts ownership before the restart steps for a stale holder, states the Haiku result as measured, explains which run to resume from after an interrupted adoption, and notes that an earlier run's answers are not sent. The changelogs say a moved job folder is refused once receipts name their input.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "c9c1755a6ad283fb83cf05507771ac0957d6a0d8",
    "parents": [
     "92907b17fac0d9198bb3c89df3acdc8c7f73fb81"
@@ -1586,6 +1661,7 @@
    "date": "2026-12-31T04:36:51Z",
    "author_date": "2026-12-31T04:36:51Z",
    "subject": "Surface complete answers that list missing context, and say what a rerun does",
+   "message": "Surface complete answers that list missing context, and say what a rerun does\n\nFrom one real job of 13 no-tools readers. Two answered complete and were wrong because their packets left out the test file; both said so in missing_context and nothing showed it. The row now records the count and the summary reports it. The guides say that one prompt file serves a batch, that a launch never skips an answered packet and deletes the earlier answer in the same out folder, that a hand-picked file list cannot answer a coverage question, and what editing packet.md or deleting the src copies gives up.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "b8e77f48e61c9431d22272ac579ef694e9267be5",
    "parents": [
     "2b1ba514d23bdaf01f6b64fe485ee4db7c9e7109"
@@ -1603,6 +1679,7 @@
    "date": "2026-12-31T04:59:18Z",
    "author_date": "2026-12-31T04:59:18Z",
    "subject": "Pin the Prefetch lesson lines with a test",
+   "message": "Pin the Prefetch lesson lines with a test\n\ntests/test_docs.py fails if a key lesson line leaves the skill page or guides. Three rewrites have dropped such lines.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "96711a7e014a5a6c678ca7e211a052fc55244ac6",
    "parents": [
     "319c4b9618e63baa9c3aef3d0b52228259e9bf58"
@@ -6008,7 +6085,7 @@
  ],
  "sources": {
   "read_on": "2026-12-31",
-  "git": "From a full clone of the earlier repository, every branch and every pull request head: commits, parents, trees, dates, subjects, branches, tags, files, sha256, blob ids, changelog versions, and which pull request a commit belongs to.",
+  "git": "From a full clone of the earlier repository, every branch and every pull request head: commits, parents, trees, dates, subjects, full messages, branches, tags, files, sha256, blob ids, changelog versions, and which pull request a commit belongs to.",
   "github_api": "From the GitHub search API: the repository description, topics, homepage, default branch, licence, visibility, creation date and the has_ switches; each pull request's number, title, state, draft flag, description, labels, conversation comment count, creation date, closing date, merge date and URL; the count of issues.",
   "owner_report": "Told by the owner and not checked here: 0 releases, and branch protection on main with one required check named check.",
   "not_read": "Wiki pages, review comments left on lines of a diff, and check run results. They are not in this manifest. Every pull request description is in it, as body, and no pull request had a conversation comment."

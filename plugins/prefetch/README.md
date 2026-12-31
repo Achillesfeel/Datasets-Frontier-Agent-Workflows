@@ -124,4 +124,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, the replay benchmark and the guides. They need nothing from the rest of the repository. They work offline. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**1.15.4** · [Skill](skills/datasets-frontier-prefetch/SKILL.md) · [Full guide](skills/datasets-frontier-prefetch/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows#readme) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks)

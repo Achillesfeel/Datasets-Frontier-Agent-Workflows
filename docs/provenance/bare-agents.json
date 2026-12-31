@@ -64,6 +64,7 @@
   "files_identical": 51,
   "files_adapted": 15,
   "files_brought": 2,
+  "files_removed": 0,
   "files_missing": 0
  },
  "commits": [
@@ -72,6 +73,7 @@
    "date": "2026-12-22T03:31:40Z",
    "author_date": "2026-12-22T03:31:40Z",
    "subject": "feat: launch Frontier Bare Agents 2.5.0",
+   "message": "feat: launch Frontier Bare Agents 2.5.0\n\nBased on https://github.com/Achillesfeel/bare-agents at 7d3690236fd6533ea835436cd4140c09f5295e2f. Preserves its original MIT licence.",
    "tree": "44e0fa6613413625a7b76713d9a524048b9d8fbb",
    "parents": [],
    "pull_request": null,
@@ -91,6 +93,7 @@
    "date": "2026-12-22T03:44:34Z",
    "author_date": "2026-12-22T03:44:34Z",
    "subject": "refactor: align the repository, plugin and skill IDs for Datasets-Frontier-Bare-Agents",
+   "message": "refactor: align the repository, plugin and skill IDs for Datasets-Frontier-Bare-Agents",
    "tree": "6babde8a5b9702756f1906f2601823187c0eda03",
    "parents": [
     "be492a7beab02f9a0fd5c7fbefc13a821e26f5da"
@@ -112,6 +115,7 @@
    "date": "2026-12-22T04:37:32Z",
    "author_date": "2026-12-22T04:37:32Z",
    "subject": "docs: clarify worker budgets, verification and Prefetch workflows",
+   "message": "docs: clarify worker budgets, verification and Prefetch workflows",
    "tree": "11c0ed287e5dac5e6f61d3f068b2714d7e6a3e88",
    "parents": [
     "82c1cc83f7c3c62d692c061292f0695e34b492af"
@@ -133,6 +137,7 @@
    "date": "2026-12-22T04:42:13Z",
    "author_date": "2026-12-22T04:42:13Z",
    "subject": "Merge pull request #1 from Achillesfeel/docs/verify-public-guides",
+   "message": "Merge pull request #1 from Achillesfeel/docs/verify-public-guides\n\ndocs: clarify worker budgets, verification and Prefetch workflows",
    "tree": "11c0ed287e5dac5e6f61d3f068b2714d7e6a3e88",
    "parents": [
     "82c1cc83f7c3c62d692c061292f0695e34b492af",
@@ -155,6 +160,7 @@
    "date": "2026-12-22T05:12:51Z",
    "author_date": "2026-12-22T05:12:51Z",
    "subject": "fix: validate worker discovery and charge records in Bare Agents 2.5.2",
+   "message": "fix: validate worker discovery and charge records in Bare Agents 2.5.2",
    "tree": "883e16d56fa483b1e30941496d6adf8cb20c118a",
    "parents": [
     "7613af57345ca525dfd119d3cda9eb2dbc569de2"
@@ -176,6 +182,7 @@
    "date": "2026-12-22T05:16:39Z",
    "author_date": "2026-12-22T05:16:39Z",
    "subject": "Merge pull request #2 from Achillesfeel/release/verified-runtime",
+   "message": "Merge pull request #2 from Achillesfeel/release/verified-runtime\n\nfix: bound skill discovery and verify workflow charges",
    "tree": "883e16d56fa483b1e30941496d6adf8cb20c118a",
    "parents": [
     "7613af57345ca525dfd119d3cda9eb2dbc569de2",
@@ -198,6 +205,7 @@
    "date": "2026-12-22T16:37:37Z",
    "author_date": "2026-12-22T16:37:37Z",
    "subject": "docs: restore operating conventions cut from the Bare Agents guides",
+   "message": "docs: restore operating conventions cut from the Bare Agents guides\n\nPut back the lines that save turns or prevent known failures:\n- cost follows turns times context; the 43,000-token subagent start\n- which model suits which job, with the measured evidence\n- check inputs are not empty, check what already runs, keep the\n  owning chat open, restate the task at the end of each packet\n- guard-hook first step in a doer's prompt; plant 1 false row in a\n  checking packet; pair finders with checkers; proposal files\n- read-only git for reviewers, git worktree per doer, timeouts from\n  8,960 runs, normal priority, fast hooks, file-by-file patches\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "04bc952d76d3eb77200498c4f970bf2e81a59f1e",
    "parents": [
     "49ab4d8ec460b31527439082adc16e945b43f00a"
@@ -219,6 +227,7 @@
    "date": "2026-12-22T18:00:45Z",
    "author_date": "2026-12-22T18:00:45Z",
    "subject": "Merge pull request #3 from Achillesfeel/repair/20261223",
+   "message": "Merge pull request #3 from Achillesfeel/repair/20261223\n\ndocs: restore operating conventions cut from the Bare Agents guides",
    "tree": "04bc952d76d3eb77200498c4f970bf2e81a59f1e",
    "parents": [
     "49ab4d8ec460b31527439082adc16e945b43f00a",
@@ -241,6 +250,7 @@
    "date": "2026-12-22T20:15:01Z",
    "author_date": "2026-12-22T20:15:01Z",
    "subject": "feat: Bare Agents 2.6.0, checked patches from a brief, a model ladder and resume",
+   "message": "feat: Bare Agents 2.6.0, checked patches from a brief, a model ladder and resume\n\nNew workflow commands: brief drafts a brief for the user to correct,\ncheck drafts an acceptance check from it, and the gated recipe runs the\ncheck free first and climbs a model ladder only on a failed check.\nA brief that still holds guess marks is refused before any spend.\n--reuse resumes a stopped run and pays only for the rest.\nEvery claude start is stopped as a whole process tree on a timeout.\n\nTests: 406 passed, 7 skipped (2.5.2: 254). See CHANGELOG.md for every\nchange, including the behaviour changes marked there.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "6b6da90c94232e43ea754bdb07c5457bbd3b69ed",
    "parents": [
     "1f6d8ae913011b2a0de79b6a0ddabedbe7b37d10"
@@ -262,6 +272,7 @@
    "date": "2026-12-22T20:46:19Z",
    "author_date": "2026-12-22T20:46:19Z",
    "subject": "fix: 60 faults found by a function-by-function review, and a one-function check form",
+   "message": "fix: 60 faults found by a function-by-function review, and a one-function check form\n\nEvery function was read by a debugging pass, an adversarial pass and a\nspeed pass. Each finding then got one builder and one reviewer, and each\ncode fix has a test that failed before it. The fixes are listed in\nCHANGELOG.md under 2.6.0.\nworkflow.py check now asks the model for one function and supplies the\nloader itself when every job file is Python.\nThe bridge check accepts literal constants, so the Prefetch 1.10.0\nbridge loads in-process again.\n\nTests: 481 passed, 7 skipped.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "81fc54608c3bef79cadf64a4a8766bdfd009b181",
    "parents": [
     "7635fabd50ac4da12d24c527f9ae3054734499ca"
@@ -283,6 +294,7 @@
    "date": "2026-12-22T20:50:00Z",
    "author_date": "2026-12-22T20:50:00Z",
    "subject": "Merge pull request #4 from Achillesfeel/release/2.6.0",
+   "message": "Merge pull request #4 from Achillesfeel/release/2.6.0\n\nfeat: Bare Agents 2.6.0, checked patches from a brief, a model ladder and resume",
    "tree": "81fc54608c3bef79cadf64a4a8766bdfd009b181",
    "parents": [
     "1f6d8ae913011b2a0de79b6a0ddabedbe7b37d10",
@@ -305,6 +317,7 @@
    "date": "2026-12-22T23:36:35Z",
    "author_date": "2026-12-22T23:32:03Z",
    "subject": "feat: Bare Agents 2.7.0, a second review's fixes and safer defaults",
+   "message": "feat: Bare Agents 2.7.0, a second review's fixes and safer defaults\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "bec4bea5ea3ae2f8540c1102bd9f2c85b87a7043",
    "parents": [
     "caa6c2ba8fe51faa7dc4fb3e1cfbd0457b3fcefc"
@@ -326,6 +339,7 @@
    "date": "2026-12-22T23:38:04Z",
    "author_date": "2026-12-22T23:38:04Z",
    "subject": "Merge pull request #5 from Achillesfeel/release/2.7.0",
+   "message": "Merge pull request #5 from Achillesfeel/release/2.7.0\n\nBare Agents 2.7.0: a second review's fixes and safer defaults",
    "tree": "bec4bea5ea3ae2f8540c1102bd9f2c85b87a7043",
    "parents": [
     "caa6c2ba8fe51faa7dc4fb3e1cfbd0457b3fcefc",
@@ -348,6 +362,7 @@
    "date": "2026-12-23T04:43:43Z",
    "author_date": "2026-12-23T04:43:43Z",
    "subject": "fix: Bare Agents 2.7.1",
+   "message": "fix: Bare Agents 2.7.1\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "c1ee1bc4015c332edd7addd976066a116659fc08",
    "parents": [
     "dc481c484f2cde1b199748cce7fe9ef118d09b0f"
@@ -369,6 +384,7 @@
    "date": "2026-12-23T04:45:04Z",
    "author_date": "2026-12-23T04:45:04Z",
    "subject": "Merge pull request #6 from Achillesfeel/release/2.7.1",
+   "message": "Merge pull request #6 from Achillesfeel/release/2.7.1\n\nBare Agents 2.7.1",
    "tree": "c1ee1bc4015c332edd7addd976066a116659fc08",
    "parents": [
     "dc481c484f2cde1b199748cce7fe9ef118d09b0f",
@@ -391,6 +407,7 @@
    "date": "2026-12-23T07:33:57Z",
    "author_date": "2026-12-23T07:33:57Z",
    "subject": "fix: Bare Agents 2.7.2",
+   "message": "fix: Bare Agents 2.7.2\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "0afd00fa6f62f89e113a7fa9434f7c0b9409d8c2",
    "parents": [
     "15f4a7ac9e705133060c6ab6defcd56a9dbdbe0e"
@@ -412,6 +429,7 @@
    "date": "2026-12-23T07:35:38Z",
    "author_date": "2026-12-23T07:35:38Z",
    "subject": "Merge pull request #7 from Achillesfeel/release/2.7.2",
+   "message": "Merge pull request #7 from Achillesfeel/release/2.7.2\n\nBare Agents 2.7.2",
    "tree": "0afd00fa6f62f89e113a7fa9434f7c0b9409d8c2",
    "parents": [
     "15f4a7ac9e705133060c6ab6defcd56a9dbdbe0e",
@@ -434,6 +452,7 @@
    "date": "2026-12-23T07:54:35Z",
    "author_date": "2026-12-23T07:54:35Z",
    "subject": "ci: run this repo's own checks on GitHub",
+   "message": "ci: run this repo's own checks on GitHub\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "efc1bb2a4158488b3f03f650c2cf77d8698c0db7",
    "parents": [
     "e7a6239dd17159870e923d73a39d67b485485603"
@@ -455,6 +474,7 @@
    "date": "2026-12-23T08:03:06Z",
    "author_date": "2026-12-23T08:03:06Z",
    "subject": "test: run the suite's Linux and GitHub cases as they really are",
+   "message": "test: run the suite's Linux and GitHub cases as they really are\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "22bd4d4317daaf2e2bdb7a6a119e5432e985f1db",
    "parents": [
     "9bcf7cba8836e2816da6410d1deb3a833c7b3e0c"
@@ -476,6 +496,7 @@
    "date": "2026-12-23T08:18:09Z",
    "author_date": "2026-12-23T08:18:09Z",
    "subject": "Merge pull request #8 from Achillesfeel/ci/github-checks",
+   "message": "Merge pull request #8 from Achillesfeel/ci/github-checks\n\nci: run this repo's own checks on GitHub",
    "tree": "22bd4d4317daaf2e2bdb7a6a119e5432e985f1db",
    "parents": [
     "e7a6239dd17159870e923d73a39d67b485485603",
@@ -498,6 +519,7 @@
    "date": "2026-12-23T11:05:54Z",
    "author_date": "2026-12-23T11:05:54Z",
    "subject": "fix: Bare Agents 2.7.3",
+   "message": "fix: Bare Agents 2.7.3\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "92538f7397f5cb38557441dedcf8a8615f83dc5f",
    "parents": [
     "56aa77cdcf87367680a37fc8c7f75fff21572b4d"
@@ -519,6 +541,7 @@
    "date": "2026-12-23T11:11:07Z",
    "author_date": "2026-12-23T11:11:07Z",
    "subject": "Merge pull request #9 from Achillesfeel/release/2.7.3",
+   "message": "Merge pull request #9 from Achillesfeel/release/2.7.3\n\nBare Agents 2.7.3",
    "tree": "92538f7397f5cb38557441dedcf8a8615f83dc5f",
    "parents": [
     "56aa77cdcf87367680a37fc8c7f75fff21572b4d",
@@ -541,6 +564,7 @@
    "date": "2026-12-23T17:37:11Z",
    "author_date": "2026-12-23T17:37:11Z",
    "subject": "fix: Bare Agents 2.8.0",
+   "message": "fix: Bare Agents 2.8.0\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "b2d1923df7ab49c45bdd38130ca847af97dd0ac6",
    "parents": [
     "d845941cc2ee18569c63db37e6a6a54cef9998c9"
@@ -562,6 +586,7 @@
    "date": "2026-12-23T17:42:49Z",
    "author_date": "2026-12-23T17:42:49Z",
    "subject": "Merge pull request #10 from Achillesfeel/release/2.8.0",
+   "message": "Merge pull request #10 from Achillesfeel/release/2.8.0\n\nBare Agents 2.8.0",
    "tree": "b2d1923df7ab49c45bdd38130ca847af97dd0ac6",
    "parents": [
     "d845941cc2ee18569c63db37e6a6a54cef9998c9",
@@ -584,6 +609,7 @@
    "date": "2026-12-23T18:57:19Z",
    "author_date": "2026-12-23T18:57:19Z",
    "subject": "fix: Bare Agents 2.8.1",
+   "message": "fix: Bare Agents 2.8.1\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "9f4e14ac213d672bbd15c43fbee2b73a8dd2a844",
    "parents": [
     "318f7020be8d3b8e3f4e295f05ea07dae47fb6d1"
@@ -605,6 +631,7 @@
    "date": "2026-12-23T19:01:55Z",
    "author_date": "2026-12-23T19:01:55Z",
    "subject": "Merge pull request #11 from Achillesfeel/release/2.8.1",
+   "message": "Merge pull request #11 from Achillesfeel/release/2.8.1\n\nBare Agents 2.8.1",
    "tree": "9f4e14ac213d672bbd15c43fbee2b73a8dd2a844",
    "parents": [
     "318f7020be8d3b8e3f4e295f05ea07dae47fb6d1",
@@ -627,6 +654,7 @@
    "date": "2026-12-24T02:00:55Z",
    "author_date": "2026-12-24T02:00:55Z",
    "subject": "fix: Bare Agents 2.8.2",
+   "message": "fix: Bare Agents 2.8.2\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
    "tree": "74e465f2e94ca8bf91ad6c2fcb06d3a422890288",
    "parents": [
     "ed59ccd8d47a29eee0374f321dc165ca711c1af4"
@@ -648,6 +676,7 @@
    "date": "2026-12-24T02:05:17Z",
    "author_date": "2026-12-24T02:05:17Z",
    "subject": "Merge pull request #12 from Achillesfeel/release/2.8.2",
+   "message": "Merge pull request #12 from Achillesfeel/release/2.8.2\n\nBare Agents 2.8.2",
    "tree": "74e465f2e94ca8bf91ad6c2fcb06d3a422890288",
    "parents": [
     "ed59ccd8d47a29eee0374f321dc165ca711c1af4",
@@ -670,6 +699,7 @@
    "date": "2026-12-24T09:05:19Z",
    "author_date": "2026-12-24T09:05:19Z",
    "subject": "fix: Bare Agents 2.8.3",
+   "message": "fix: Bare Agents 2.8.3\n\nThe skill description names the ways people ask for agents: a budget, a swarm,\none-shots, or a number of agents on a named model. No script behaviour changed.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "e37ac48e91561d4863c13f10e4fa7309b4a9a690",
    "parents": [
     "1b533f36953c6361fe8f38a38d81f4298098a524"
@@ -691,6 +721,7 @@
    "date": "2026-12-24T09:38:23Z",
    "author_date": "2026-12-24T09:38:23Z",
    "subject": "Merge pull request #13 from Achillesfeel/claude/loosen-description",
+   "message": "Merge pull request #13 from Achillesfeel/claude/loosen-description\n\nBare Agents 2.8.3: say when to use it in plain words",
    "tree": "e37ac48e91561d4863c13f10e4fa7309b4a9a690",
    "parents": [
     "1b533f36953c6361fe8f38a38d81f4298098a524",
@@ -713,6 +744,7 @@
    "date": "2026-12-24T09:39:50Z",
    "author_date": "2026-12-24T09:39:13Z",
    "subject": "chore: simplify the tests and the docs",
+   "message": "chore: simplify the tests and the docs\n\nNo script changed. Tests are merged into one file per script and the README, benchmark page and changelog are shorter.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "3db9bc25a6ce1590303e7ab1ac399596d838b309",
    "parents": [
     "12df774181bb4de952c1d62f307903fa7cd893f9"
@@ -734,6 +766,7 @@
    "date": "2026-12-24T09:45:29Z",
    "author_date": "2026-12-24T09:45:29Z",
    "subject": "Merge pull request #14 from Achillesfeel/simplify-tests-and-docs",
+   "message": "Merge pull request #14 from Achillesfeel/simplify-tests-and-docs\n\nSimplify the tests and the docs",
    "tree": "3db9bc25a6ce1590303e7ab1ac399596d838b309",
    "parents": [
     "12df774181bb4de952c1d62f307903fa7cd893f9",
@@ -756,6 +789,7 @@
    "date": "2026-12-24T12:31:40Z",
    "author_date": "2026-12-24T12:31:40Z",
    "subject": "fix: Bare Agents 2.8.4",
+   "message": "fix: Bare Agents 2.8.4\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "129525620700c724ecc23870fa920786dedf3dcb",
    "parents": [
     "2d101950643ba42a345ed2773ff175426a8d57f5"
@@ -777,6 +811,7 @@
    "date": "2026-12-24T12:37:59Z",
    "author_date": "2026-12-24T12:37:59Z",
    "subject": "Merge pull request #15 from Achillesfeel/release/2.8.4",
+   "message": "Merge pull request #15 from Achillesfeel/release/2.8.4\n\nBare Agents 2.8.4",
    "tree": "129525620700c724ecc23870fa920786dedf3dcb",
    "parents": [
     "2d101950643ba42a345ed2773ff175426a8d57f5",
@@ -799,6 +834,7 @@
    "date": "2026-12-25T03:41:54Z",
    "author_date": "2026-12-25T03:41:54Z",
    "subject": "fix: Bare Agents 2.8.5",
+   "message": "fix: Bare Agents 2.8.5\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "3f3af8fc0980e7b556c2abb451adfd646e94ee1a",
    "parents": [
     "94b487788ae8d05ee8bea367659e77217c3e06d3"
@@ -820,6 +856,7 @@
    "date": "2026-12-25T03:46:59Z",
    "author_date": "2026-12-25T03:46:59Z",
    "subject": "Merge pull request #16 from Achillesfeel/release/2.8.5",
+   "message": "Merge pull request #16 from Achillesfeel/release/2.8.5\n\nBare Agents 2.8.5",
    "tree": "3f3af8fc0980e7b556c2abb451adfd646e94ee1a",
    "parents": [
     "94b487788ae8d05ee8bea367659e77217c3e06d3",
@@ -842,6 +879,7 @@
    "date": "2026-12-25T05:44:00Z",
    "author_date": "2026-12-25T05:44:00Z",
    "subject": "fix: Bare Agents 2.8.6",
+   "message": "fix: Bare Agents 2.8.6\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "8b612da3695db11721d400e568a34989c0442090",
    "parents": [
     "d049408ca8a9a1761ac24b08c7bc082a816c99a4"
@@ -863,6 +901,7 @@
    "date": "2026-12-25T05:48:43Z",
    "author_date": "2026-12-25T05:48:43Z",
    "subject": "Merge pull request #17 from Achillesfeel/release/2.8.6",
+   "message": "Merge pull request #17 from Achillesfeel/release/2.8.6\n\nBare Agents 2.8.6",
    "tree": "8b612da3695db11721d400e568a34989c0442090",
    "parents": [
     "d049408ca8a9a1761ac24b08c7bc082a816c99a4",
@@ -885,6 +924,7 @@
    "date": "2026-12-27T10:10:04Z",
    "author_date": "2026-12-27T10:10:04Z",
    "subject": "fix: Bare Agents 2.8.7, a run answered by a swapped model is not counted as done",
+   "message": "fix: Bare Agents 2.8.7, a run answered by a swapped model is not counted as done\n\nAfter a safeguards stop Claude Code can retry on another model and keep\nit for the session, and the result still reads success. run_oneshot.py\nand run_tool_worker.py now read the CLI's swap event\n(model_refusal_fallback): the row gets ok false, a model_swap list and\nan error naming both models. The answer is kept for a person to read.\n\nA one-shot is also caught when two models answered with no event.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "503c6133e7d58577197e45a38f87dd5209040dee",
    "parents": [
     "d0b2ba5d4d4ce1657ab83fd74267160e1eedcdac"
@@ -906,6 +946,7 @@
    "date": "2026-12-27T10:37:45Z",
    "author_date": "2026-12-27T10:37:45Z",
    "subject": "Merge pull request #18 from Achillesfeel/check/model-swap",
+   "message": "Merge pull request #18 from Achillesfeel/check/model-swap\n\nBare Agents 2.8.7: a run answered by a swapped model is not counted as done",
    "tree": "503c6133e7d58577197e45a38f87dd5209040dee",
    "parents": [
     "d0b2ba5d4d4ce1657ab83fd74267160e1eedcdac",
@@ -928,6 +969,7 @@
    "date": "2026-12-29T07:23:48Z",
    "author_date": "2026-12-29T07:23:48Z",
    "subject": "Skill page: a checked patch that deletes a file waits for the user's yes",
+   "message": "Skill page: a checked patch that deletes a file waits for the user's yes\n\nCameron, 29 Dec 2026: small edits while building are the agent's call; deleting never is.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "8d557e67616f79d761aed15833e0a00440bff449",
    "parents": [
     "931d8e68882d31c2d50fcd009f112e13ec30ddf8"
@@ -943,6 +985,7 @@
    "date": "2026-12-29T07:29:52Z",
    "author_date": "2026-12-29T07:29:52Z",
    "subject": "Skill page: a checked patch that deletes a file waits for the user's yes (#19)",
+   "message": "Skill page: a checked patch that deletes a file waits for the user's yes (#19)\n\nCameron, 29 Dec 2026: small edits while building are the agent's call; deleting never is.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "8d557e67616f79d761aed15833e0a00440bff449",
    "parents": [
     "931d8e68882d31c2d50fcd009f112e13ec30ddf8"
@@ -964,6 +1007,7 @@
    "date": "2026-12-30T04:53:19Z",
    "author_date": "2026-12-25T19:33:29Z",
    "subject": "fix: keep early child processes in the worker's job, carry deny rules, name a billed API credential",
+   "message": "fix: keep early child processes in the worker's job, carry deny rules, name a billed API credential\n\n- Windows: start workers and workflow checks suspended, put them in the job object, then resume.\n  A child started before the assignment stayed outside the job and outlived a timeout.\n- Tool workers now get the user's permissions.deny rules along with the PreToolUse hooks.\n- Say when ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is passed to workers. It is still passed.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "8a9fadab628b800850899bf2523b0ed8b99c4fcf",
    "parents": [
     "128e2313bfe86dfcd4589359e868370d3b28e111"
@@ -985,6 +1029,7 @@
    "date": "2026-12-30T04:53:19Z",
    "author_date": "2026-12-25T19:46:16Z",
    "subject": "fix: a workflow check that cannot be resumed frees its build name",
+   "message": "fix: a workflow check that cannot be resumed frees its build name\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
    "tree": "81bbbcf17868edff2521b59eb73f13bee4b114a6",
    "parents": [
     "faca3738ea74e2af3524c683bf296d6cf264a22c"
@@ -1006,6 +1051,7 @@
    "date": "2026-12-30T05:39:47Z",
    "author_date": "2026-12-30T05:39:47Z",
    "subject": "Merge pull request #20 from Achillesfeel/fix/worklist-20261226",
+   "message": "Merge pull request #20 from Achillesfeel/fix/worklist-20261226\n\nWorkers: free an unresumable check's name, keep early children in the job, pass deny rules, name a billed API key",
    "tree": "81bbbcf17868edff2521b59eb73f13bee4b114a6",
    "parents": [
     "128e2313bfe86dfcd4589359e868370d3b28e111",
@@ -1028,6 +1074,7 @@
    "date": "2026-12-30T08:34:55Z",
    "author_date": "2026-12-30T08:34:55Z",
    "subject": "Bare Agents 2.8.9",
+   "message": "Bare Agents 2.8.9\n\nReleases the 4 worker fixes merged in #20.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
    "tree": "56d69e4086f1b17e6dac0f674c87bff208c60f6a",
    "parents": [
     "9c38f1f169236c09e503ffb312355ad2a5608be9"
@@ -1049,6 +1096,7 @@
    "date": "2026-12-30T08:41:06Z",
    "author_date": "2026-12-30T08:41:06Z",
    "subject": "Merge pull request #21 from Achillesfeel/release/2.8.9",
+   "message": "Merge pull request #21 from Achillesfeel/release/2.8.9\n\nBare Agents 2.8.9",
    "tree": "56d69e4086f1b17e6dac0f674c87bff208c60f6a",
    "parents": [
     "9c38f1f169236c09e503ffb312355ad2a5608be9",
@@ -1071,6 +1119,7 @@
    "date": "2026-12-30T12:00:46Z",
    "author_date": "2026-12-30T12:00:46Z",
    "subject": "Use accepted reader receipts when widening packets",
+   "message": "Use accepted reader receipts when widening packets",
    "tree": "f1ced9846da3ca457fca4b3aab55687b02c860dd",
    "parents": [
     "27a8b3900b2a523d4d8d3e0b6a172a63e245263b"
@@ -1086,6 +1135,7 @@
    "date": "2026-12-30T12:02:03Z",
    "author_date": "2026-12-30T12:02:03Z",
    "subject": "Apply the receipt and packet review",
+   "message": "Apply the receipt and packet review",
    "tree": "6224dfe974e64b5f8c62a6dafcb4b257dcc7a7e9",
    "parents": [
     "e6af05810472f98febdee13032d9ca0688907740"
@@ -1101,6 +1151,7 @@
    "date": "2026-12-30T12:03:49Z",
    "author_date": "2026-12-30T12:03:49Z",
    "subject": "Require completed adoption before reusing a copied batch",
+   "message": "Require completed adoption before reusing a copied batch",
    "tree": "7de4dff6d4fd3eaa5abbfd59fe7754384838bc30",
    "parents": [
     "27a8b3900b2a523d4d8d3e0b6a172a63e245263b"
@@ -1116,6 +1167,7 @@
    "date": "2026-12-30T13:19:48Z",
    "author_date": "2026-12-30T13:19:48Z",
    "subject": "Require completed adoption before reusing a copied batch (#23)",
+   "message": "Require completed adoption before reusing a copied batch (#23)",
    "tree": "7de4dff6d4fd3eaa5abbfd59fe7754384838bc30",
    "parents": [
     "27a8b3900b2a523d4d8d3e0b6a172a63e245263b"
@@ -1137,6 +1189,7 @@
    "date": "2026-12-30T13:20:16Z",
    "author_date": "2026-12-30T13:20:16Z",
    "subject": "Merge branch 'main' into review/desktop-bare-answer-guide-20261230",
+   "message": "Merge branch 'main' into review/desktop-bare-answer-guide-20261230",
    "tree": "31a471c58da1c3e27185de7699898bd50f085de3",
    "parents": [
     "ef6b88087bebe1c4ddf0b45ce28f1325ad0d43ad",
@@ -1153,6 +1206,7 @@
    "date": "2026-12-30T13:25:42Z",
    "author_date": "2026-12-30T13:25:42Z",
    "subject": "Clarify the one wider packet handoff (#22)",
+   "message": "Clarify the one wider packet handoff (#22)\n\n* Use accepted reader receipts when widening packets\n\n* Apply the receipt and packet review",
    "tree": "31a471c58da1c3e27185de7699898bd50f085de3",
    "parents": [
     "e3934d379156443158b4a9bbb4e9e2d60eed2dfb"
@@ -1174,6 +1228,7 @@
    "date": "2026-12-30T14:11:11Z",
    "author_date": "2026-12-30T14:11:11Z",
    "subject": "Isolate the missing-memory test from host cgroup readings",
+   "message": "Isolate the missing-memory test from host cgroup readings",
    "tree": "8666b7ef9611e48c47be54a80d0937079033fc6a",
    "parents": [
     "de421e2629966e0747eb3066f6938783c8c93914"
@@ -1191,6 +1246,7 @@
    "date": "2026-12-30T14:11:11Z",
    "author_date": "2026-12-30T14:11:11Z",
    "subject": "Release Bare Agents 2.8.10",
+   "message": "Release Bare Agents 2.8.10",
    "tree": "611366e68db3cabbbff81080cc16f1e150d3e7f2",
    "parents": [
     "930be1513ea7593a5130829bedc930beb80213b7"
@@ -1208,6 +1264,7 @@
    "date": "2026-12-30T14:11:50Z",
    "author_date": "2026-12-30T14:11:50Z",
    "subject": "Preserve completed-copy checks and document Bare Agents 2.8.11",
+   "message": "Preserve completed-copy checks and document Bare Agents 2.8.11",
    "tree": "1b0bace36be278d8cea9782475a9c1544724a1c4",
    "parents": [
     "de421e2629966e0747eb3066f6938783c8c93914"
@@ -1228,6 +1285,7 @@
    "date": "2026-12-30T14:17:52Z",
    "author_date": "2026-12-30T14:17:52Z",
    "subject": "Release Bare Agents 2.8.10 (#24)",
+   "message": "Release Bare Agents 2.8.10 (#24)\n\nRelease the interrupted-adoption guard and wider-packet guidance from #23 and #22. Isolate the missing-memory test from real cgroup readings so it simulates a host with no available memory measurement. Production calibration code is unchanged. Both adoption regression cases and push preflight passed.",
    "tree": "611366e68db3cabbbff81080cc16f1e150d3e7f2",
    "parents": [
     "de421e2629966e0747eb3066f6938783c8c93914"
@@ -1248,6 +1306,7 @@
    "date": "2026-12-30T14:19:36Z",
    "author_date": "2026-12-30T14:19:36Z",
    "subject": "Preserve the recovered Bare-Agents release and its history alongside the paired update",
+   "message": "Preserve the recovered Bare-Agents release and its history alongside the paired update",
    "tree": "06d8ee75b9664ef262d7f0d57f6e729a0d5f643d",
    "parents": [
     "d20b76796e580168b3b5ea4daf2bf6df9e046af5",
@@ -1269,6 +1328,7 @@
    "date": "2026-12-30T14:25:20Z",
    "author_date": "2026-12-30T14:25:20Z",
    "subject": "Clarify retry evidence, worker checks and standalone examples",
+   "message": "Clarify retry evidence, worker checks and standalone examples",
    "tree": "f0dfadc6d658a691da45c3af8117928f8b4107e3",
    "parents": [
     "24d21466413057c58100b848a6a1db453ea8ecbe"
@@ -1289,6 +1349,7 @@
    "date": "2026-12-30T14:30:38Z",
    "author_date": "2026-12-30T14:30:38Z",
    "subject": "Merge pull request #25 from Achillesfeel/review/skill-history",
+   "message": "Merge pull request #25 from Achillesfeel/review/skill-history\n\nBare Agents 2.8.11 — preserve completed work and document the worker history",
    "tree": "f0dfadc6d658a691da45c3af8117928f8b4107e3",
    "parents": [
     "efafcfe234906eefcb43c6d880a84b6f8a155baa",
@@ -1309,6 +1370,7 @@
    "date": "2026-12-30T14:43:19Z",
    "author_date": "2026-12-30T14:43:19Z",
    "subject": "Clarify retry costs, refusal status and timeout help in Bare Agents 2.8.12",
+   "message": "Clarify retry costs, refusal status and timeout help in Bare Agents 2.8.12",
    "tree": "aa2d77364ebcba50a2508229bd293c3b3bfa44da",
    "parents": [
     "1d64b8f90fdfe1cb64f132c282b4efdd88365294"
@@ -1328,6 +1390,7 @@
    "date": "2026-12-30T14:45:08Z",
    "author_date": "2026-12-30T14:45:08Z",
    "subject": "Clarify reused chain failures and inferred tool recovery",
+   "message": "Clarify reused chain failures and inferred tool recovery",
    "tree": "730f358b83d82fb0c440acecf2cc012388a1d2c4",
    "parents": [
     "e9cfb137240417dc8a4bb0632f0116932527f28d"
@@ -1347,6 +1410,7 @@
    "date": "2026-12-30T14:46:15Z",
    "author_date": "2026-12-30T14:46:15Z",
    "subject": "Name the fallback when invocation order is absent",
+   "message": "Name the fallback when invocation order is absent",
    "tree": "8122f51f3fe429286a7c6336041f3f7533586848",
    "parents": [
     "17baed9b33b04967879a563447206f07b7542553"
@@ -1366,6 +1430,7 @@
    "date": "2026-12-30T14:51:57Z",
    "author_date": "2026-12-30T14:51:57Z",
    "subject": "Merge pull request #26 from Achillesfeel/review/guide-corrections",
+   "message": "Merge pull request #26 from Achillesfeel/review/guide-corrections\n\nBare Agents 2.8.12 — correct the retry, cost and timeout guidance",
    "tree": "8122f51f3fe429286a7c6336041f3f7533586848",
    "parents": [
     "1d64b8f90fdfe1cb64f132c282b4efdd88365294",
@@ -1385,6 +1450,7 @@
    "date": "2026-12-30T16:34:46Z",
    "author_date": "2026-12-30T16:34:46Z",
    "subject": "Explain how to preserve worker results before retiring a checkout",
+   "message": "Explain how to preserve worker results before retiring a checkout",
    "tree": "fd4ce866ada984719b564894eb7c37567992f011",
    "parents": [
     "a730c035b918887ccd916f189b81688292be66a3"
@@ -1403,6 +1469,7 @@
    "date": "2026-12-30T16:40:12Z",
    "author_date": "2026-12-30T16:40:12Z",
    "subject": "Merge pull request #27 from Achillesfeel/docs/workspace-closeout",
+   "message": "Merge pull request #27 from Achillesfeel/docs/workspace-closeout\n\nExplain how to preserve worker results before retiring a checkout",
    "tree": "fd4ce866ada984719b564894eb7c37567992f011",
    "parents": [
     "a730c035b918887ccd916f189b81688292be66a3",
@@ -1422,6 +1489,7 @@
    "date": "2026-12-31T04:11:08Z",
    "author_date": "2026-12-31T04:11:08Z",
    "subject": "Start the chain's launcher with -B so no bytecode lands in the skill folder",
+   "message": "Start the chain's launcher with -B so no bytecode lands in the skill folder\n\nrun_chain.py started run_oneshot.py without -B, and one test ran each script's --help with -I alone. -I ignores PYTHONDONTWRITEBYTECODE, so both left scripts/__pycache__ in the skill folder. Two tests fail if a launch loses the flag.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "61c450b2829f16f1c240dee353ed708c4d59f442",
    "parents": [
     "33818ce2bbc28983cb6cbd1cacaa856cc591b450"
@@ -1439,6 +1507,7 @@
    "date": "2026-12-31T04:11:08Z",
    "author_date": "2026-12-31T04:11:08Z",
    "subject": "Record what each one-shot receipt is about, and name the packets in the plan",
+   "message": "Record what each one-shot receipt is about, and name the packets in the plan\n\nresults.jsonl rows gain packet_path, answer_name, prompt_sha256 and answer_sha256. Prefetch 1.15.0 checks these fields and no release wrote them. --plan lists packet_names and warns when the prompt file, a brief or a wider packet is among the packets. Nothing is left out or refused, and earlier receipts stay readable.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "991313879bb757cc0a6d8d09a5a37b1080355975",
    "parents": [
     "729dae51009f05ea949b69c1778399069e7ef006"
@@ -1456,6 +1525,7 @@
    "date": "2026-12-31T04:11:09Z",
    "author_date": "2026-12-31T04:11:09Z",
    "subject": "Restore the lessons the 2.8.11 guide rewrite dropped",
+   "message": "Restore the lessons the 2.8.11 guide rewrite dropped\n\nWording is taken from 2.8.9 where it still matches the scripts: the login workers spend on, no Haiku for a drafted check, check_model falling back to model, private data in a context packet, the one launcher an orchestrator may call, worker folders away from any repository, a named branch before a worktree goes. Adds the packets-only folder rule and the pending adoption rule.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "dba3d7f4dfcbae2e356f975b80e5f87210f76312",
    "parents": [
     "9ea50368bca68841339fd3d112579003f2b6b6a9"
@@ -1473,6 +1543,7 @@
    "date": "2026-12-31T04:11:09Z",
    "author_date": "2026-12-31T04:11:09Z",
    "subject": "Bare Agents 2.8.13",
+   "message": "Bare Agents 2.8.13\n\nVersion, changelog and the example pairing with Prefetch 1.15.4.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "65a454037f36b9c9a60dde00f528ba95f552cbac",
    "parents": [
     "9c00fd54014f629924e847b9f875679983e0bd93"
@@ -1490,6 +1561,7 @@
    "date": "2026-12-31T04:12:45Z",
    "author_date": "2026-12-31T04:12:45Z",
    "subject": "Keep the one-reader example's answers out of the checkout",
+   "message": "Keep the one-reader example's answers out of the checkout\n\nA launch of the README example without --out-dir would write answers beside the packet, inside the examples folder. The example now names a folder beside the checkout and explains the new plan warning.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "5766b0cee9ac1367ed577feeb2f57307aec40481",
    "parents": [
     "bda524b939356668edb913a3506be792018e7b7e"
@@ -1507,6 +1579,7 @@
    "date": "2026-12-31T04:18:04Z",
    "author_date": "2026-12-31T04:18:04Z",
    "subject": "Choose the receipt route for each batch, and tighten the plan warnings",
+   "message": "Choose the receipt route for each batch, and tighten the plan warnings\n\nFrom a fresh review of this branch. One receipt with the new fields sent every batch in the job down the digest route, so answers paid for under an earlier launcher read as invalid. A batch with only earlier receipts now keeps the name route, and check reports digests, name only or mixed. A row without a packet name and a caller without a prompt file no longer raise. The plan warnings compare files within one folder and say 'may be a brief'. The no-bytecode tests also fail on any interpreter start that is not a [sys.executable, ...] list.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "df52e5a466bc21295911da6ff5ab60d81c03ff54",
    "parents": [
     "c084bb05beef0086eb1405dfdaf50db617414b39"
@@ -1524,6 +1597,7 @@
    "date": "2026-12-31T04:18:04Z",
    "author_date": "2026-12-31T04:18:04Z",
    "subject": "Correct guide wording the fresh review found too strong or out of order",
+   "message": "Correct guide wording the fresh review found too strong or out of order\n\nSays which credential pays before naming the login, puts ownership before the restart steps for a stale holder, states the Haiku result as measured, explains which run to resume from after an interrupted adoption, and notes that an earlier run's answers are not sent. The changelogs say a moved job folder is refused once receipts name their input.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "b1ed3ff6502884bdeb2a0ac52fa6dd4d31a566c2",
    "parents": [
     "5c07bea7a630e41a70b1dbd8db54bca849e78d2e"
@@ -1541,6 +1615,7 @@
    "date": "2026-12-31T04:36:51Z",
    "author_date": "2026-12-31T04:36:51Z",
    "subject": "Surface complete answers that list missing context, and say what a rerun does",
+   "message": "Surface complete answers that list missing context, and say what a rerun does\n\nFrom one real job of 13 no-tools readers. Two answered complete and were wrong because their packets left out the test file; both said so in missing_context and nothing showed it. The row now records the count and the summary reports it. The guides say that one prompt file serves a batch, that a launch never skips an answered packet and deletes the earlier answer in the same out folder, that a hand-picked file list cannot answer a coverage question, and what editing packet.md or deleting the src copies gives up.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "bd3e33af2b418754ca9f2d3df708b89dc11d4811",
    "parents": [
     "c1a8bfe9d1da3ad11b83fb742a50d2466b7f67e2"
@@ -1558,6 +1633,7 @@
    "date": "2026-12-31T04:59:18Z",
    "author_date": "2026-12-31T04:59:18Z",
    "subject": "Keep an earlier answer through a rerun, pin the lesson lines and write up the complete loop",
+   "message": "Keep an earlier answer through a rerun, pin the lesson lines and write up the complete loop\n\nA rerun into the same out folder set nothing aside: it deleted the earlier paid answer before it started. It is now kept under a .part name until a good answer replaces it, and named in the row when the new attempt fails. tests/test_docs.py fails if a key lesson line leaves the skill page or guides. references/complete-loop.md describes a chain repeated over a held Prefetch lane, and examples/loop/stand_in.py rehearses it without a model.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "01f041af1df19bebe2271e9674c58f0c534f64a0",
    "parents": [
     "5fa735b72d7c07cac226fe45e8be6e1899f3c866"
@@ -1575,6 +1651,7 @@
    "date": "2026-12-31T05:15:09Z",
    "author_date": "2026-12-31T05:15:09Z",
    "subject": "Add a drift check and an adoption gate to the complete loop",
+   "message": "Add a drift check and an adoption gate to the complete loop\n\nThe conductor is the fifth stage: it holds the original goal and decides what is adopted. An adversarial reviewer given that goal is proved on planted changes that cheat, and an independent reviewer passes or blocks each edit before anything is applied. Each has a prompt file under examples/loop and was tried once; the guide records the limits of those trials and sends model choice to the existing model guide.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
    "tree": "91e407c4c152457bc0a2caf1a0cb25d89b5aff20",
    "parents": [
     "8ad27b0feda920b9dd9780021c8ba62b9415e4ac"
@@ -5160,7 +5237,7 @@
  ],
  "sources": {
   "read_on": "2026-12-31",
-  "git": "From a full clone of the earlier repository, every branch and every pull request head: commits, parents, trees, dates, subjects, branches, tags, files, sha256, blob ids, changelog versions, and which pull request a commit belongs to.",
+  "git": "From a full clone of the earlier repository, every branch and every pull request head: commits, parents, trees, dates, subjects, full messages, branches, tags, files, sha256, blob ids, changelog versions, and which pull request a commit belongs to.",
   "github_api": "From the GitHub search API: the repository description, topics, homepage, default branch, licence, visibility, creation date and the has_ switches; each pull request's number, title, state, draft flag, description, labels, conversation comment count, creation date, closing date, merge date and URL; the count of issues.",
   "owner_report": "Told by the owner and not checked here: 0 releases, and branch protection on main with one required check named check.",
   "not_read": "Wiki pages, review comments left on lines of a diff, and check run results. They are not in this manifest. Every pull request description is in it, as body, and no pull request had a conversation comment."

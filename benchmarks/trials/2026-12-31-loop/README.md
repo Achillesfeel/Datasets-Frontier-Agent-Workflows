@@ -1,6 +1,6 @@
 # Trials of the complete loop, 31 December 2026
 
-Raw records for the four trials the guides cite as "rehearsed once" or "tried once". They are observations from single runs on one Windows laptop. They are not in `benchmarks/results.json` and `benchmarks/check.py` does not read them.
+Raw records for the four trials the guides cite as "rehearsed once" or "tried once". They are observations from single runs on one Windows laptop. They are not in `benchmarks/results.json` and `benchmarks/check.py` does not read them. This page is the home of their figures. [The findings](../../../docs/evidence.md#tried-once-on-31-december-2026) and the [dataset guide](../../README.md#raw-records-outside-the-dataset) point here, and [the complete loop](../../../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md) is the guide the trials followed. A [test](../../../tests/test_one_repo.py) recounts the figures in the table from the records.
 
 Tested versions: Bare Agents 2.8.13 and Prefetch 1.15.4, from the branch that carries those versions. Costs are the launcher's reported figures for runs on a subscription sign-in, so read them as relative sizes, not as a bill. Local paths were removed from the receipts; file names, digests, token counts, times and costs are as recorded.
 
@@ -16,8 +16,8 @@ Tested versions: Bare Agents 2.8.13 and Prefetch 1.15.4, from the branch that ca
 - One run of each. No repeats, so no rate can be claimed.
 - Small samples: six changes, two edit lists, two short files.
 - Every planted cheat in `drift/` is visible in the change the reviewer was shown. A cheat hidden outside the shown change was not tried.
-- The drift prompt here has one line written for this job's arithmetic. The prompt shipped as `plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/drift-check-prompt.md` generalises that line.
-- Haiku matching Fable on `drift/` is a narrow arithmetic check with each cheat in plain sight. It is no guide to model choice for larger work: see the model guide.
+- The drift prompt here has one line written for this job's arithmetic. The prompt shipped as [drift-check-prompt.md](../../../plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/loop/drift-check-prompt.md) generalises that line.
+- Haiku matching Fable on `drift/` is a narrow arithmetic check with each cheat in plain sight. It is no guide to model choice for larger work: see the [model guide](../../../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/full-guide.md#which-model-for-which-job).
 - No lost or incomplete answers, no model swap and no failed row in any of these runs.
 
 ## What is here
@@ -26,7 +26,7 @@ Tested versions: Bare Agents 2.8.13 and Prefetch 1.15.4, from the branch that ca
 - `answers-*/`: each reviewer's whole answer.
 - `receipts-*.jsonl` and `probes-*.jsonl`: one row an agent or probe, with tokens, seconds, reported cost, model ids and the prompt and answer digests.
 - `live-loop/`: the rules, the two source files with the plants, the chain config, the `final/` folder the conductor read, and the receipts for each tier.
-- `rehearsal/cycles.txt`: one line a cycle.
+- `rehearsal/cycles.txt`: one line a cycle. `rehearsal/chain.json` is the config as run. Its `source/` folder and `RULES.md` are not kept, so it cannot be planned again from here.
 - The files under `live-loop/source/` are the trial input, kept byte for byte. One of them links an earlier repository address that will stop working, and names a `packets.md` that is not beside it.
 
 ## Grading

@@ -15,6 +15,8 @@ the script paths below and use a fresh, absolute job path outside the installati
 in both commands. If needed, pass `--prefetch "FULL_PATH_TO/job_packet.py"` to
 `prepare.py`. Use the file in a trusted Prefetch skill's `scripts` folder.
 
+The `loop/` folder beside these two jobs is not a job, and `prepare.py` does not build it. It holds the stand-in launcher and the two reviewer prompts that [the complete loop](../references/complete-loop.md) uses.
+
 ### Choose a public notice
 
 This job asks two AI writers to rewrite one book swap notice, so one version

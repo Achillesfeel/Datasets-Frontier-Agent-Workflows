@@ -28,7 +28,7 @@ python -B -m pytest -q -rs -p no:cacheprovider tests
 
 ### Test a plugin on its own
 
-Either plugin can be developed and tested without the other. To prove that, copy its folder out of the checkout and test the copy. Use a new folder for each plugin, with nothing else in it, because the Bare Agents tests use a Prefetch folder when one sits beside them.
+Either plugin can be developed and tested without the other. To prove that, copy its folder out of the checkout and test the copy. Use a new folder for each plugin, with nothing else in it, because the Bare Agents tests use a folder named `prefetch` when one sits beside them.
 
 ```sh
 mkdir ../prefetch-alone ../bare-agents-alone
@@ -38,27 +38,58 @@ cp -R plugins/bare-agents ../bare-agents-alone/bare-agents
 (cd ../bare-agents-alone/bare-agents && python -B -m pytest -q -rs -p no:cacheprovider tests)
 ```
 
-Run that block in a POSIX shell from the combined root. The Bare Agents copy skips the tests that ask Prefetch's real `bridge.py`. They run in the checkout. See [the handover contract](docs/architecture.md#the-handover-contract) for what the two plugins share.
+Run that block in a POSIX shell from the combined root. The Bare Agents copy skips the tests that ask Prefetch's real `bridge.py`. They run in the checkout. Run them there after a change to either side of [the handover contract](docs/architecture.md#the-handover-contract):
+
+```sh
+cd plugins/bare-agents
+python -B -m pytest -q -rs -p no:cacheprovider tests/test_bridge_batch.py tests/test_run_chain.py -k prefetch
+```
 
 ### What GitHub runs
 
-The root workflow, `.github/workflows/check.yml`, runs on every pull request, whatever its base branch, and on pushes to `main`. The `offline` job runs the offline checks. The `prefetch` and `bare-agents` jobs each test a copy of one plugin on Ubuntu and Windows. The `bare-agents` job then runs the tests that use both plugins, in the checkout. Each plugin also carries its own workflow file, for a copy of the folder used as its own repository. GitHub does not run those two here. A local pass does not establish a hosted CI result.
+The root workflow, `.github/workflows/check.yml`, runs on every pull request, whatever its base branch, and on pushes to `main`. A newer run for the same pull request cancels the older one. Every job uses Python 3.12 and pytest 9.0.3.
+
+| Job | Runs on | What it runs |
+|---|---|---|
+| `offline` | Ubuntu | The six [offline checks](#offline-checks), the same commands in the same order |
+| `prefetch` | Ubuntu and Windows | Copies `plugins/prefetch` out of the checkout and runs its suite in the copy, with NumPy installed |
+| `bare-agents` | Ubuntu and Windows | Copies `plugins/bare-agents` out and runs its suite in the copy. Then runs the handover command above in the checkout |
+| `check` | Ubuntu | Needs the three jobs above and fails unless every one passed. It is the one name to require in branch protection |
+
+A [test](tests/test_one_repo.py) holds the `offline` job, the catalogue's list and the block above to the same six commands. No job runs on macOS or on a Python older than 3.12. The last pull requests of the earlier repositories were not run on macOS either, so this workflow does not test the macOS notes in the guides. Each plugin also carries its own workflow file, for a copy of the folder used as its own repository. GitHub does not run those two here. A local pass does not establish a hosted CI result.
 
 ## Verify the Claude Code package
 
-From the combined root, validate the marketplace and both manifests explicitly. Pointing the validator at a directory containing both kinds of manifest can select only the marketplace.
+From the combined root, validate the three marketplaces and both manifests explicitly. Pointing the validator at a directory containing both kinds of manifest can select only the marketplace.
 
 ```sh
 claude plugin validate .claude-plugin/marketplace.json --strict
 claude plugin validate plugins/prefetch/.claude-plugin/plugin.json --strict
 claude plugin validate plugins/bare-agents/.claude-plugin/plugin.json --strict
+claude plugin validate plugins/prefetch/.claude-plugin/marketplace.json --strict
+claude plugin validate plugins/bare-agents/.claude-plugin/marketplace.json --strict
 claude --plugin-dir ./plugins/prefetch --plugin-dir ./plugins/bare-agents plugin details datasets-frontier-prefetch
 claude --plugin-dir ./plugins/prefetch --plugin-dir ./plugins/bare-agents plugin details datasets-frontier-bare-agents
 ```
 
-All three checks should pass with no warning. Each plugin's contributor notes are at `plugins/<name>/.claude/CLAUDE.md`. They are for contributors, and the installed skill does not rely on them.
+All five should end with `Validation passed`. Each plugin's contributor notes are at `plugins/<name>/.claude/CLAUDE.md`. They are for contributors, and the installed skill does not rely on them.
 
-Each inventory should show one skill. These local checks use the Claude Code CLI. They do not require starting a paid worker. They verify file discovery, leaving installation and live model behaviour as separate checks. If changing either distributed skill, keep its version consistent in the root marketplace, the plugin's own marketplace, its manifest, the catalogue and the README table. See [the distribution paths](docs/architecture.md#how-claude-code-finds-the-skills).
+Each inventory should show one skill. These local checks use the Claude Code CLI. They do not require starting a paid worker. They verify file discovery, leaving installation and live model behaviour as separate checks. See [the distribution paths](docs/architecture.md#how-claude-code-finds-the-skills).
+
+### Bump a version
+
+This is the one list of places a plugin's version is written. Other pages point here. Change them all in one commit, for the plugin you release.
+
+1. `plugins/<name>/.claude-plugin/plugin.json`, the manifest.
+2. `plugins/<name>/.claude-plugin/marketplace.json`, the plugin's own marketplace.
+3. `.claude-plugin/marketplace.json`, the root marketplace.
+4. `catalog.json`, the `version` of that skill. Leave `source` alone.
+5. `README.md`, the table at the top.
+6. `plugins/<name>/README.md`, the bold version in the last line.
+7. `plugins/<name>/CHANGELOG.md`, a new `## x.y.z` heading at the top.
+8. The installed pair. `INSTALLED_PAIRS` in the Bare Agents `examples/prepare.py`, the two version lines in `examples/README.md` beside it, and the pair in `plugins/bare-agents/tests/test_examples.py` name a Bare Agents version with the Prefetch version it expects. The pair for the current Bare Agents version must name the current Prefetch version.
+
+Then run `tests/test_one_repo.py`. It compares all eight places and fails on the first one left behind. Do not edit `docs/provenance.md`, `docs/provenance/*.json` or `source` in the catalogue. They record the earlier repositories as they were on 31 December 2026 and stay at 1.15.4 and 2.8.13.
 
 ### What the package checks exercised
 

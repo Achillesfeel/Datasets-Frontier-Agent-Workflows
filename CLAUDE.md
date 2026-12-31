@@ -12,7 +12,7 @@ This checkout is the one home of two Claude Code plugins, Prefetch and Bare Agen
 
 ## Check a change
 
-Record the user’s goal, baseline, files within scope and what must keep working. Preserve working cases and other contributors' changes. Check both ends of a shared change. Resolve skill resources from the actual skill directory, including when testing a plugin in isolation. Keep the versions in both plugin manifests, all three marketplace files, the catalogue and the README in step.
+Record the user’s goal, baseline, files within scope and what must keep working. Preserve working cases and other contributors' changes. Check both ends of a shared change. Resolve skill resources from the actual skill directory, including when testing a plugin in isolation. For a new version, change every place in [the version list](CONTRIBUTING.md#bump-a-version).
 
 Links in a plugin's pages stay inside that plugin, and links in a skill's pages stay inside that skill. Use a full GitHub URL for anything else.
 

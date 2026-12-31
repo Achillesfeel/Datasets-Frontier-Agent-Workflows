@@ -101,7 +101,7 @@ A test comment in `plugins/prefetch/tests/test_questions.py` names "Bare Agents 
 
 ### The loop, drift check and gate were each tried once
 
-The [trial records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/trials/2026-12-31-loop/README.md) hold the packets, answers and receipts from 31 December 2026. Each is a single run on one laptop, so no rate can be claimed. The costs are the launcher's reported figures.
+The [trial records](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/trials/2026-12-31-loop/README.md) hold the packets, answers and receipts from 31 December 2026. Each is a single run on one laptop, so no rate can be claimed. The costs are the launcher's reported figures. That page is the home of these figures. The table below repeats them.
 
 | Trial | What ran | Result | Reported US$ |
 |---|---|---|---:|
@@ -116,6 +116,6 @@ Every planted cheat was visible in the change the reviewer was shown. A cheat hi
 
 Standalone 2.8.13 was prepared at `2e4a154` as pull request #28 of the earlier standalone repository. The combined repository made the same script changes, then tidied the skill page and guides. At this move the scripts match that revision.
 
-This history, the contributor notes and the standalone changelog accounts then came into the combined repository. It is now the one home of both plugins, and the earlier repositories are being absorbed into the owner's private archive. The [changelog](../CHANGELOG.md) keeps both accounts where the two repositories gave the same version number different notes. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) says what passes between the plugins. The [provenance page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance.md) traces the older material. The move changed documents only.
+This history, the contributor notes and the standalone changelog accounts then came into the combined repository. It is now the one home of both plugins, and the earlier repositories are being absorbed into the owner's private archive. The [changelog](../CHANGELOG.md) keeps both accounts where the two repositories gave the same version number different notes. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) says what passes between the plugins. The [provenance page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/provenance.md) traces the older material. The [evidence page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md#reported-in-the-earlier-histories) says which counts come only from this history and which of its measurements are already in the dataset. The move changed documents only.
 
 [Current skill](../skills/datasets-frontier-bare-agents/SKILL.md) · [Release notes](../CHANGELOG.md) · [Benchmarks](../benchmarks/README.md)

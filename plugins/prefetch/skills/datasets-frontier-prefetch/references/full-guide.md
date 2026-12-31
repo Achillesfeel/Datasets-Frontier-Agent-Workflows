@@ -9,6 +9,7 @@ Start with the [short guide](../SKILL.md). From this skill folder use `python -I
 - For questions with unknown locations, use [meaning packets](meaning-packets.md). Keywords alone need no model or index: use them for a few quick questions on a small tree. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM.
 - For a small set of commits in a clone, use [local Git](local-git.md). Batch independent remote reads with the [GitHub helper](github-reads.md).
 - A packet is source material. Check the coverage, freshness, permission boundary and content before use. A size warning does not start workers or approve spending.
+- Release notes are in `CHANGELOG.md` and the development history is in `docs/HISTORY.md`. Both sit at the plugin root, two folders above this skill folder.
 
 ## Script first
 

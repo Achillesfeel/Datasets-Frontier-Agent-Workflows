@@ -23,6 +23,7 @@ What differs: the standalone account below is also in the combined repository's 
 
 - The skill page has one recipe table, with rows for `review`, a second opinion on a change already made and a wide wave. It points to the launch card, to checking a finding and to writing the prompt, and says what a probe, a budget, a ceiling and a cap are. The study figures for the measured route moved to the workflow guide, labelled study scripts or shipped commands. The complete loop guide keeps approval to one cycle at a time, says adopted edits must reach `source_root` before the next cycle, and leaves model choice to the model guide. The chain guide says what a workflow is in a chain. Guide wording only: no script changed.
 - This plugin's history, contributor notes and changelog accounts were brought in from the earlier standalone repository: [docs/HISTORY.md](docs/HISTORY.md), [CLAUDE.md](.claude/CLAUDE.md) and the two labels in this file. The [handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) with Prefetch is stated. Docs only: no script changed.
+- The guides give the installed route to Prefetch's scripts and the install command, say what a held lane and the rehearsal's cap need, and name the `examples/loop/` folder. The plugin's pages link the contract, the offline checks and the root page. Wording only: no script changed.
 
 ## 2.8.12
 

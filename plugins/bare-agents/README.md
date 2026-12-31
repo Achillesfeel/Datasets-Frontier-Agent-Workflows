@@ -22,7 +22,7 @@ Add the shared marketplace once, then install Bare Agents. If you already use ei
 /plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
 ```
 
-A one-shot reader can use a packet you provide. Checked patch workflows also need Prefetch’s `job_packet.py`. You can install Prefetch from the same marketplace.
+A one-shot reader can use a packet you provide. Checked patch workflows also need Prefetch’s `job_packet.py`: see [the handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract). You can install Prefetch from the same marketplace.
 
 ```text
 /plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
@@ -124,4 +124,4 @@ python -m pytest -q -rs tests
 
 There is one test file for each script, and one each for shared rules, worker limits, the examples, the benchmark and the links in the guides. They work offline and call no model. `-rs` lists each skipped test and why, such as a check that needs Linux.
 
-**2.8.13** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+**2.8.13** · [Skill](skills/datasets-frontier-bare-agents/SKILL.md) · [Full guide](skills/datasets-frontier-bare-agents/references/full-guide.md) · [Development history](docs/HISTORY.md) · [Project notes](.claude/CLAUDE.md) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md) · [Both plugins](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows) · [Contributing](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/CONTRIBUTING.md#offline-checks) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

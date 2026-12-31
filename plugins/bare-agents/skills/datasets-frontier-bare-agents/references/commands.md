@@ -195,7 +195,7 @@ python -I -B scripts/run_tool_worker.py --prompt-file "WORK/task.md" --dirs "WOR
 - The probe must load at most 12,000 tokens, or 15,000 with skills on.
 - Each finished worker writes `result.json` and `stderr.txt` in its folder.
 - `--out` rows hold status, turns, report, cost, models, tool calls and refusals.
-- `model_swap` lists each time the CLI swapped the model after a safeguards stop: `from`, `to` and `why`. A row that has it is not `ok`, and its error names both models. One-shot rows carry it too.
+- `model_swap` lists each time the CLI swapped the model after a safeguards stop: `from`, `to` and `why`. A row that has it is not `ok`, and its error names both models. One-shot rows carry it too. `run_chain.py` and `workflow.py` have no reader of their own for it: a swap reaches them only as a launcher row that is not `ok`.
 - `answer_form` says where the report's one JSON object is: `whole`, `fence`, `embedded` (inside prose) or `null`. It does not change `ok`.
 - With `--json-answer` each row also holds the parsed object as `answer`. `answer_recovered` is `true` when a fence or prose around it was left out, and `answer_note` gives the count of characters dropped. Zero or several objects give no `answer`.
 - Check `refused` even on an `"ok": true` row. With `refusals_inferred: true`, recovery is an estimate. Verify the work itself before relying on it.

@@ -160,3 +160,4 @@ Each row was measured once on a real job. Treat it as a starting point.
 - [Workflows](workflows.md) covers `workflow.py` jobs, recipes and the witness check.
 - [Synthesis](synthesis.md) covers the structured citation check.
 - [Examples](../examples/README.md) has two small jobs to plan for free.
+- Release notes are in `CHANGELOG.md` and the development history is in `docs/HISTORY.md`, both at the plugin root, outside this skill folder.

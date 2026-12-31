@@ -57,7 +57,7 @@ Place `JOB.json` beside the source directory. `workflow.py` does not search
 for [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch), so
 the job must name it in `prefetch`. Use the absolute path to its `job_packet.py`. A path
 relative to the job file also works: the one below assumes the job directory sits beside the
-`Datasets-Frontier-Agent-Workflows` checkout. Use a full clone that you trust. Do not copy that file out on its own. This example checks plain text without
+`Datasets-Frontier-Agent-Workflows` checkout. Use a full clone that you trust, or an installed Prefetch: there the script is `scripts/job_packet.py` under [the Prefetch skill folder](full-guide.md#checking-a-finding), given as an absolute path. Do not copy that file out on its own. This example checks plain text without
 executing generated code. Start with `src/label.txt` containing `Closed` and a newline.
 
 ```json
@@ -430,6 +430,6 @@ before spending again.
 
 ## Offline verification
 
-From `plugins/bare-agents`, run `python -m pytest tests/test_workflow.py` for fixture-only tests. They use a trusted
+From the plugin root (`plugins/bare-agents` in the checkout), run `python -m pytest tests/test_workflow.py` for fixture-only tests. They use a trusted
 Python stub with `--launcher`, the one-shot flags and local JSON receipts. Use
 the default sibling `run_oneshot.py` for normal approved runs.

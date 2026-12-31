@@ -19,9 +19,9 @@
 
 **Review the check as well as the patch.** In a separate 24-job simulation repeated twice, an unread draft led to 30 wrong patches that passed their own checks. With a corrected brief and an Opus-drafted check the study scripts achieved 47/48 correct. The shipped commands separately achieved 23/24 correct, with one stop. [Brief and checker study](../plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study).
 
-**Check that the proposed edit still fits.** In a [54-worker chain](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md), 30 readers, 15 writers, six reviewers and three deciders cost a reported US$4.92. All 78 selected passages matched their lines. Only 52 of 60 retained edits still had a unique match. Eight needed attention.
+**Check that the proposed edit still fits.** In one run of a [54-worker chain](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md), 30 readers, 15 writers, six reviewers and three deciders cost a reported US$4.92. All 78 selected passages matched their lines. Only 52 of 60 retained edits still had a unique match. Eight needed attention.
 
-**Measure the price of another turn.** A judge batching its questions cut turns from 97 to 33 and elapsed time from 502 to 281 seconds. Cost rose from US$0.47 to US$0.61. Across eight matched workers in another sample, 99,531,364 input tokens came from cache out of 101,766,482 input tokens including cache writes. There was no control for savings. One of nine workers lacked matched token counts.
+**Measure the price of another turn.** In one trial a judge batching its questions cut turns from 97 to 33 and elapsed time from 502 to 281 seconds. Cost rose from US$0.47 to US$0.61. Across eight matched workers in another sample, 99,531,364 input tokens came from cache out of 101,766,482 input tokens including cache writes. There was no control for savings. One of nine workers lacked matched token counts.
 
 ### When extra context hurt
 
@@ -69,7 +69,7 @@ An earlier Prefetch 1.9.0 study repeated twelve questions over the same 58 files
 | Reload the model and index | 4.800 s | 9/12 | 11/12 |
 | Held index | 1.215 s | 10/12 | 11/12 |
 
-Opening the held index cost 5.525 seconds. At those medians two batches cost 7.955 seconds held versus 9.600 cold. Keywords still won on this small tree. [The recorded repeats](../plugins/prefetch/benchmarks/observations.json) are available. The 58 files are a fixed copy of Prefetch 1.7.0. That copy is outside this checkout.
+Opening the held index cost 5.525 seconds. At those medians two batches cost 7.955 seconds held versus 9.600 cold. Keywords still won on this small tree. [The recorded repeats](../plugins/prefetch/benchmarks/observations.json) are available, with the [method, limits and replay steps](../plugins/prefetch/benchmarks/README.md). The 58 files are a fixed copy of Prefetch 1.7.0. That copy is outside this checkout.
 
 In a separate rebuilt set of 54 reports, preferring implementation files raised keyword hits from 37 to 48. Adding a small model with that preference enabled reached 49. On a different source snapshot, combining two models reached 47 at 24 kB and 51 at 60 kB. [Read the ranking notes](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md) before comparing snapshots.
 

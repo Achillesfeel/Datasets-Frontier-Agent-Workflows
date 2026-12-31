@@ -285,4 +285,7 @@ These numbers are from one tree of 320,000 files and 12 GB on one laptop, measur
 - **Reach.** The holder listens on this computer only.
 - **Isolation.** Neither a lane nor a copied job is a sandbox.
 - **The lock file.** `LIVE.json` is the holder's notice. `LANE/index/LIVE.lock` beside it is how a holder and `close` take turns at that notice. It can stay after a close, or after a start that failed, so it never shows that a holder is live. Leave it there, and never delete it to get past an error.
+- **Who the lock binds.** The lock binds only programs that take it. A holder or `close` from 1.13.2 or earlier does not, so it can still write or remove the notice out of turn.
+- **Other computers and logins.** The tests for a lane opened on another computer or by another login use lane records written as that computer or login would write them. They were not run on two real machines.
+- **The notice is read on every call.** `meaning_packet.py --live-index` reads `LIVE.json` again each time it asks the holder. If the notice changes during a run, later calls go to the holder it then names.
 - **Private files.** Keep `LIVE.json` private, as it holds the access token, port and root path. Never commit it, paste it or put it in a packet. Treat the whole lane as private too, because its logs, index and closing page can reveal paths or source text.

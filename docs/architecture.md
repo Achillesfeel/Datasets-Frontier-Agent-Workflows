@@ -57,7 +57,7 @@ Prefetch is its own plugin. It has its own [manifest](../plugins/prefetch/.claud
 1. State a behaviour and how it will be checked. Record what must keep working and which files may change.
 2. Collect evidence. Use a direct read when the location is obvious. For repeated investigations, open a lane once and check freshness after edits.
 3. Inspect the packet and record the source revision. Choose the worker, budget and permitted tools. A packet can include callers or tests outside the editable list.
-4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. Run `plan` before considering paid execution. The [local demo](../demo.py) ends here.
+4. Supply the packet through the job's `context` field. The job points to Prefetch's `job_packet.py` for the working files. A relative `context` or `prefetch` path is read from the job file's folder. Run `plan` before considering paid execution. The [local demo](../demo.py) covers steps 2 to 4 on a fictional job and records no source revision.
 5. For an authorised run, check the candidate with trusted tests. Look at refusals and incomplete replies as well as the verdict. Compare the proposal with the actual files before applying it.
 6. Return the outcome, diff and evidence to the conductor. Keep the index available while the job still needs it. Record the status of the lane separately from the worker status.
 
@@ -113,7 +113,25 @@ The [research plan](roadmap.md) proposes comparisons between narrow and broad te
 
 ## Using an existing installation
 
-Use `/plugin` in Claude Code to inspect the enabled source and version first. The combined marketplace retains the original plugin names. A second source can create ambiguous commands. Choose one enabled source for each plugin. Existing installations and the external loader are unchanged by cloning this repository. In a checkout, use explicit script paths when working with different versions.
+The combined marketplace keeps the original plugin names, so an earlier copy and a copy from here answer to the same commands. A second source can create ambiguous commands. Keep one enabled source for each plugin. Existing installations and the external loader are unchanged by cloning this repository. In a checkout, use explicit script paths when working with different versions.
+
+Each earlier repository was its own marketplace and listed both plugins. A copy installed from one is listed as `NAME@datasets-frontier-prefetch` or `NAME@datasets-frontier-bare-agents`, where NAME is `datasets-frontier-prefetch` or `datasets-frontier-bare-agents`. Older copies were named `prefetch` and `bare-agents`. Those marketplaces get no further changes. Changes are made here only.
+
+To switch, run these in a terminal. They were checked against the help text of Claude Code 2.1.358 and were not run against a real earlier installation.
+
+```sh
+claude plugin list
+claude plugin marketplace list
+claude plugin uninstall PLUGIN@MARKETPLACE
+claude plugin marketplace remove MARKETPLACE
+```
+
+1. The first two lines show each installed plugin with its marketplace, and each marketplace you have added.
+2. Uninstall every copy that does not end in `@datasets-frontier-agent-workflows`, using the id exactly as the list shows it. The default scope is `user`. Give `--scope project` or `--scope local` for a copy installed there.
+3. Remove each earlier marketplace by the name the list shows.
+4. Add this marketplace and install with the [install lines](../README.md#install-in-claude-code). Then check the active version with `claude plugin list`.
+
+By default `uninstall` also removes that plugin's saved data folder under `~/.claude/plugins/data/`. Add `--keep-data` to keep it. Inside Claude Code, `/plugin` shows the enabled source and version of each plugin.
 
 ## Source history
 
@@ -150,17 +168,4 @@ In the catalogue, `source.revision` is the original import and `source.aligned_r
 
 ## Where the earlier repositories went
 
-Each plugin began as a public repository that was also its own marketplace.
-
-| Earlier repository | What it was | Last tip, on `review/skills-and-alignment` | Tip of `main` | Now in |
-|---|---|---|---|---|
-| Datasets-Frontier-Prefetch | The Prefetch plugin, its tests, benchmarks and history | `d0e8a08` | `80324c1` | [plugins/prefetch](../plugins/prefetch/README.md) |
-| Datasets-Frontier-Bare-Agents | The Bare Agents plugin, its tests, benchmarks and history | `2e4a154` | `33818ce` | [plugins/bare-agents](../plugins/bare-agents/README.md) |
-
-[The provenance page](provenance.md) says where each part went. The full lists of commits, pull requests, versions and files are in [prefetch.json](provenance/prefetch.json) and [bare-agents.json](provenance/bare-agents.json). Of the 152 commits recorded there, 101 are also in this repository's own history and 51 are not: 21 from Prefetch and 30 from Bare Agents.
-
-The earlier repositories are being absorbed into the owner's private archive: their full histories go there, and only then do they leave public GitHub. This repository does not do that step and does not name the archive. The two JSON files are the hand-over manifest for it. Each says which facts came from git, which from the GitHub API and which are the owner's report, with the date they were read. No script, test or install step here uses the earlier repositories, and no page here links to them. The one exception is a raw trial input, `live-loop/source/job-packets.md` in the [trial records](../benchmarks/trials/2026-12-31-loop/README.md). It is kept byte for byte as the file the trial read, so its one link to the earlier Bare Agents address stays and will stop working.
-
-| Follow-on step | Who starts it | Evidence it needs |
-|---|---|---|
-| Absorb both earlier repositories into the owner's private archive | The owner, after this integration lands | The manifest is complete: every commit on every branch, every pull request, every file at each tip with its sha256, and the GitHub settings. All pull requests are merged, in the earlier repositories and for this integration. The private archive has received both histories, including the 51 commits that are not here, and they were checked there against the manifest. |
+Each plugin began as a public repository of its own. Prefetch is now in [plugins/prefetch](../plugins/prefetch/README.md) and Bare Agents in [plugins/bare-agents](../plugins/bare-agents/README.md). The earlier repositories are being absorbed into the owner's private archive. [The provenance page](provenance.md) is the one record of that: where each commit, pull request, version and file went, which commits are not in this history, what happens next and who starts it.

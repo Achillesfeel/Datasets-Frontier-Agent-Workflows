@@ -57,8 +57,8 @@ The shared index took 382.4 seconds to build and 2.8 seconds to open. With setup
 
 | Study | Result |
 |---|---|
-| [12 GB on one laptop](docs/evidence.md#what-fit-on-one-laptop) | Prefetch indexed 162,591 text files in 32 minutes. The saved index opened in eight seconds. |
-| [54 workers](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | All 54 replied. Of 60 edits selected, 52 still matched the source. |
+| [12 GB on one laptop](docs/evidence.md#what-fit-on-one-laptop) | Measured once. Prefetch indexed 162,591 text files in 32 minutes. The saved index opened in eight seconds. |
+| [54 workers](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md) | One run. All 54 replied. Of 60 edits selected, 52 still matched the source. |
 | [1,440 repair attempts](docs/evidence.md#what-helped-the-workers) | Workers passed 595 of 720 attempts with precise requests and 312 of 720 with vague ones. Precise requests did better on 11 of 12 jobs. |
 
 ## Install in Claude Code

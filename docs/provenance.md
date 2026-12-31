@@ -19,11 +19,27 @@ The two standalone repositories are accounted for here: 155 files, 57 pull reque
 | Files identical | 71 | 51 |
 | Files adapted | 14 | 15 |
 | Files brought | 2 | 2 |
+| Files removed | 0 | 0 |
 | Files missing | 0 | 0 |
 
-The files are those at the last standalone commits, `d0e8a08` for Prefetch and `2e4a154` for Bare Agents, compared with this repository on 31 December 2026. A file edited here later stays listed as it was that day. Commit ids in this page belong to the earlier repositories. Every pull request description is kept in the JSON as `body`, and no pull request had a conversation comment. Review comments on lines of a diff, check logs and wiki pages were not read and are not here.
+The files are those at the last standalone commits, `d0e8a08` for Prefetch and `2e4a154` for Bare Agents, compared with this repository on 31 December 2026. A file edited here later stays listed as it was that day. Commit ids in this page belong to the earlier repositories. Every pull request description is kept in the JSON as `body`, and every commit's full message as `message`. No pull request had a conversation comment. Review comments on lines of a diff, check logs and wiki pages were not read and are not here.
 
 The same record is kept as data in [prefetch.json](provenance/prefetch.json) and [bare-agents.json](provenance/bare-agents.json).
+
+## The two repositories and what happens next
+
+Each plugin began as a public repository that was also its own marketplace.
+
+| Earlier repository | What it was | Last tip, on `review/skills-and-alignment` | Tip of `main` | Now in |
+|---|---|---|---|---|
+| Datasets-Frontier-Prefetch | The Prefetch plugin, its tests, benchmarks and history | `d0e8a08` | `80324c1` | [plugins/prefetch](../plugins/prefetch/README.md) |
+| Datasets-Frontier-Bare-Agents | The Bare Agents plugin, its tests, benchmarks and history | `2e4a154` | `33818ce` | [plugins/bare-agents](../plugins/bare-agents/README.md) |
+
+The absorption moves the full histories into the owner's private archive first. Only then do the earlier repositories leave public GitHub. Each JSON file says which facts came from git, which from the GitHub API and which are the owner's report, with the date they were read. No script, test or install step here uses the earlier repositories, and no page here links to them. The one exception is a raw trial input, `live-loop/source/job-packets.md` in the [trial records](../benchmarks/trials/2026-12-31-loop/README.md). It is kept byte for byte as the file the trial read, so its one link to the earlier Bare Agents address stays and will stop working.
+
+| Follow-on step | Who starts it | Evidence it needs |
+|---|---|---|
+| Absorb both earlier repositories into the owner's private archive | The owner, after this integration lands | The manifest is complete: every commit on every branch, every pull request, every file at each tip with its sha256, and the GitHub settings. All pull requests are merged, in the earlier repositories and for this integration. The private archive has received both histories, including the 51 commits that are not here, and they were checked there against the manifest. |
 
 ## Fetch the commits that are not here
 
@@ -45,6 +61,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 - **Identical:** the same bytes, in the plugin folder.
 - **Adapted:** in the plugin folder, with the changes named below.
 - **Brought:** absent here before this work, now added.
+- **Removed:** left out on the owner's say, for the reason given. Its sha256 stays in the JSON.
 
 ### Prefetch files
 
@@ -296,7 +313,7 @@ A comment in [test_questions.py](../plugins/prefetch/tests/test_questions.py) na
 
 ## Using the JSON
 
-Both files have the same shape. Full commit ids are the keys that join the lists. Nothing in them names a person.
+Both files have the same shape. Full commit ids are the keys that join the lists. No author or committer name is recorded. Commit messages and pull request descriptions are kept as written, and a few quote the owner by first name.
 
 | Field | What it holds |
 |---|---|
@@ -304,7 +321,7 @@ Both files have the same shape. Full commit ids are the keys that join the lists
 | `repository` | Earlier name and address, kept as recorded facts, `main`, the last commit as `tip`, the commit imported here as `imported_commit`, `combined_folder` and `recorded_on` |
 | `github` | The settings above, and the pull request totals with the numbers of the open drafts |
 | `counts` | One number per list below, plus commits in this history, pull requests by state and files by status |
-| `commits` | Every commit on every branch and pull request head: `sha`, `date` and `author_date` in UTC, `subject`, `tree`, `parents`, `branches`, `pull_request` or null, `on_main`, `on_tip` and `in_combined_history` |
+| `commits` | Every commit on every branch and pull request head: `sha`, `date` and `author_date` in UTC, `subject`, the full `message`, `tree`, `parents`, `branches`, `pull_request` or null, `on_main`, `on_tip` and `in_combined_history` |
 | `pull_requests` | `number`, `title`, `title_source`, `state`, `draft`, `url`, `created_at`, `merged_at`, `merge_method`, `merge_commit`, `merge_commit_in_combined_history`, `head_commit`, `commits` as a count, `version`, `changelog_heading_at_merge`, `changelog_entry` and `represented_in`. `title_in_git` appears where git and GitHub differ. `head_tree_equals_merge_tree` says the merged files equal the branch's |
 | `branches` | `name`, `tip`, `tip_on_main`, `commits_not_on_main`, `pull_request`, `tree_equals_merge_commit`, `outcome` and `represented_in` |
 | `tags` | Empty in both |

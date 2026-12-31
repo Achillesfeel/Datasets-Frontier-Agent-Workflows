@@ -19,6 +19,8 @@ For a copied skill or an unexpanded placeholder, use the full path of the folder
 
 Prefetch writes files and starts no agents. Bare Agents reads those files and reaches Prefetch only by the path it is given. A packet goes in through `--packet`, `--packets-dir` or a job's `context` key. A checked workflow's `prefetch` key holds the path to Prefetch's `scripts/job_packet.py`, best given as an absolute path. An answer comes back with its receipt, a row in `results.jsonl`. A `needs_context` answer whose receipt passed can ask Prefetch for one wider packet with `--missing-from`. Either plugin can be developed and tested without the other.
 
+Optional reading, online only: [who writes and reads each file](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract).
+
 ## Match the shape to the job
 
 Choose the smallest route that fits. A reader can start from an existing reviewed file. If the worker needs evidence beyond the listed files, use Prefetch's `packet.py --for slice` (a small packet: the code, its callers and tests) or `--for job` (adds docs and history) and put the result in the optional `context` key.
@@ -93,7 +95,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/workflow.py" run "WORK/JOB.json" --exe
 - Only `run_oneshot.py` takes `--plan`. Remove it to launch. `workflow.py` plans with its `plan` command and `run_chain.py` with `dry`. `run_tool_worker.py` has no free plan, so its first run is paid.
 - Each launcher takes different flags. Get them from [commands](references/commands.md) before you launch.
 - A workflow can include an extra `context` file. Check it for private data first: every model stage sends it to a model.
-- `workflow.py` does not search for the script its `prefetch` key names. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user.
+- `workflow.py` does not search for the script its `prefetch` key names. Only `examples/prepare.py` does. If Prefetch is not installed, stop and ask the user to install it: `/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows`, after `/plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows` if that marketplace is not added yet.
 - Fill in the [launch card](references/full-guide.md#rules-for-every-wave) and show it to the user. Check the chain's `dry` estimate against its approved cap. Tool workers have no total cap flag. Reserve one `--budget-usd` per worker and one for the probe. With `--skill`, also reserve one per folder for possible [discovery calls](references/skilled-agents.md#get-approval) outside the printed estimate. Use fresh, isolated folders because skill copies and project settings can be replaced.
 - Confirm approval covers the job, data, model and total spend. Existing approval stands within its limits. Naming a skill or recipe grants none.
 - Ask only for missing facts that block the work.
