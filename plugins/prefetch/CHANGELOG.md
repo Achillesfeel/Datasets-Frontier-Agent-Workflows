@@ -1,6 +1,10 @@
 # Changelog
 
+From 1.15.1 to 1.15.4, two repositories used the same version numbers. Where their accounts differ, both are kept: **Standalone repository.** is the text from the earlier `Datasets-Frontier-Prefetch`, and **Combined repository.** is the text from this one, `Datasets-Frontier-Agent-Workflows`. An entry with no label reads the same in both. Numbers such as #25 belong to the earlier standalone repository.
+
 ## 1.15.4
+
+**Standalone repository.** These six entries. The combined repository carries the same six, word for word.
 
 - `questions.py check` says how it matched the answers. `receipts` in its result starts with `digests`, `name only` or `mixed`, and the last two are also printed on standard error. The route is now chosen for each batch, so a job begun with an earlier launcher stays readable after one batch is run again with Bare Agents 2.8.13. Bare Agents 2.8.13 is the first release that writes the digests. Earlier receipts are read as before. **Behaviour to know:** receipts from Bare Agents 2.8.13 name the folder the run used, so `check` refuses a job folder that was moved or copied after its run. Run `check` before moving a job folder.
 - `holder.py keep` starts its worker with `-B`, so a held lane no longer writes `__pycache__` into the skill folder.
@@ -8,7 +12,12 @@
 - The whole-file guide says that a hand-picked list cannot answer a coverage or caller question it leaves the tests out of, what deleting the `src/` copies gives up, and that editing `packet.md` breaks its manifest digest.
 - A test now pins the key lesson lines of the skill page and guides, so a rewrite that drops one fails.
 - The skill page says to give a one-shot run a folder that holds only packets, because the brief and the wider packet sit beside `PREFETCH.md`.
+
+**Combined repository.** The same six entries, and these:
+
 - The skill page defines packet, row, lane, holder and receipt where it first uses them, links the guide for giving a packet to a reader, says what a brief names for a review, and says there is no list of open lanes. Its example commands all use the skill directory path. The packet guide says that `--missing-from` writes to `--out` and replaces a first packet of the same name. Guide wording only: no script changed.
+- This is now the one home of the plugin. The [development history](docs/HISTORY.md), the [contributor notes](.claude/CLAUDE.md) and the standalone changelog accounts are brought in. [The handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) with Bare Agents is stated. Docs only: no script changed.
+- The skill description no longer says it fetches everything a job will need. It now says it fetches a head start and that gaps must be checked, to agree with the packet guide. The lane procedure has one home in the live directory guide. Guide wording only: no script changed.
 
 ## 1.15.3
 
@@ -16,12 +25,30 @@
 
 ## 1.15.2
 
+**Standalone repository.**
+
+- Resolve Claude Code resources from the active skill folder. Separate one-shot receipt checks, grouped retries and checked patch workflows. Keep the receipt clarification from #25.
+- Document private lane ownership and the difference between a saved index, a live holder and a confirmed source line. The retrieval algorithms are unchanged.
+- Add the [development history](docs/HISTORY.md) and routes to the shared data and offline checks.
+
+**Combined repository.**
+
 Carry the standalone clarification into the paired guide. A runner-produced answer needs a successful matching receipt and accepted contract before it can widen a packet. Use a separate output folder when trying the examples.
+
+What differs: both carry the receipt rule. The standalone release also added the history and rewrote more of the guides, including the path and lane wording that the combined 1.15.1 already carried. No script changed in either.
 
 ## 1.15.1
 
+**Standalone repository.**
+
+- The guide explains when to use a runner answer for one wider packet. Keep the answer in its run folder and check the latest matching receipt for a successful run and an accepted `needs_context` contract.
+
+**Combined repository.**
+
 - Resolve script and guide paths from the Claude Code skill directory. Document the installed command and the file a checked workflow needs.
 - Separate single-answer checks from grouped retries. Clarify lane ownership and duplicate file selection. The retrieval algorithms are unchanged.
+
+What differs: the standalone release changed one guide line, the receipt rule. The combined release reworked the paths and wording across the guides, and took the receipt rule in 1.15.2. No script changed in either.
 
 ## 1.15.0
 
@@ -101,7 +128,7 @@ The checks found after 1.14.0 (merged 28 Dec 2026, reviewed for dangerous absolu
 - **Behaviour change:** `lane.py close` writes its page only once the holder is confirmed stopped. A close that fails earlier leaves any earlier page as it was.
 - On Windows, stopping a holder no longer ends an unrelated process whose parent's id was used before by a holder child.
 - The guides, README, benchmark page and earlier change notes were corrected against the code, mostly missing steps, limits and stop conditions.
-- [87 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1113). They have been run on Windows only.
+- [87 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1113). They have been run on Windows only.
 
 ## 1.11.2
 
@@ -119,7 +146,7 @@ The checks found after 1.14.0 (merged 28 Dec 2026, reviewed for dangerous absolu
 - In `lane.py check`, a line over 64Mi (67,108,864) characters now refuses only the findings next to it, not every finding in that file.
 - If an index build fails partway, for example because the disk is full, it now prints one line saying what failed and that the finished part is saved, and exits with code 1 instead of showing a command-line usage error.
 - `questions.py check` now accepts untouched packets containing a lone carriage return that were packed by an older release, and if a packet still does not match it tells you to pack it again.
-- [64 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1111).
+- [64 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1111).
 
 ## 1.11.0
 
@@ -131,7 +158,7 @@ The checks found after 1.14.0 (merged 28 Dec 2026, reviewed for dangerous absolu
 - **Behaviour change:** a quote that is part of a comma number is never confirmed. `12` and `500` used to pass against `12,500`. A list written without spaces, such as `80,443`, looks the same, so quote it whole.
 - **Behaviour change:** `count.py build` counts online-only OneDrive, Dropbox and iCloud files with their size and never opens them, because a read downloads them. It says how many were left unchecked. On Linux it does not walk `/proc` or `/sys` unless one is the root itself.
 - 169 more faults fixed in the code, the guides, the way Prefetch works with Bare Agents, and Linux and macOS support. Each code fix has a test that failed before it. The Linux and macOS fixes were simulated on Windows and never run on Linux or macOS.
-- [All 140 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1110).
+- [All 140 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1110).
 
 ## 1.10.0
 
@@ -152,7 +179,7 @@ The checks found after 1.14.0 (merged 28 Dec 2026, reviewed for dangerous absolu
 - The GitHub guide runs a batch directly. The separate login check and two trial reads before it are gone.
 - The full guide's GitHub example reads pull request states, and points to local Git for commit metadata already in a clone.
 - A review of every function, one builder and one reviewer for each finding, fixed 86 faults. Each code fix has a test that failed before it.
-- [All 86 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1100).
+- [All 86 smaller fixes](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#1100).
 
 ## 1.9.2
 
@@ -168,7 +195,7 @@ The live holder detects an edit by file size and modified time. After an edit th
 
 ## 1.9.0
 
-First release in [Datasets-Frontier-Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Prefetch). The public predecessor ended at [1.7.0](https://github.com/Achillesfeel/prefetch/tree/aa5040fb8cb668f6bb3499e2491892052063fe65). The MIT licence and command names carry over.
+First release in [Datasets-Frontier-Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/23e6f32ea01d349456c3c90f45da558352bcecb5). The public predecessor, the `prefetch` repository, ended at 1.7.0. Its last commit is `aa5040fb8cb668f6bb3499e2491892052063fe65`, which belongs to that repository and is not in this one's history. The MIT licence and command names carry over.
 
 - Fetch narrow and wide packets from one ranking. Group independent questions and check exact quotes against the current project.
 - Reuse a live index across batches with `--live-index`. Check the root before work, persist removals and release the GPU when idle.
@@ -178,4 +205,4 @@ First release in [Datasets-Frontier-Prefetch](https://github.com/Achillesfeel/Da
 
 ## 1.0.0 to 1.7.0
 
-These came out under the earlier `prefetch` name. [Their changelog](https://github.com/Achillesfeel/prefetch/blob/aa5040fb8cb668f6bb3499e2491892052063fe65/CHANGELOG.md).
+These came out under the earlier `prefetch` name. [Their release notes as kept in this repository's history](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/759cb3079c9d4ded275829e9aa9355999ff26b25/CHANGELOG.md#L503-L580). The predecessor's own changelog was at commit `aa5040fb8cb668f6bb3499e2491892052063fe65` of the `prefetch` repository.
