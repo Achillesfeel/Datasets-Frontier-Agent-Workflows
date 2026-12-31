@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+
+The descriptions of the eight skills say what a chat loses by doing the job itself, and when to load each one. The pages are shorter, and escalate has the check written by Opus.
+
 ## Frontier Loadout 1.1.1, 1 January 2027
 
 `send.py` also keeps an answer when only part of it could be matched to its files. 1.1.0 kept it only when none could.

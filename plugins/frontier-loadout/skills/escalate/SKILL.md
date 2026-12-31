@@ -1,20 +1,21 @@
 ---
 name: escalate
-description: "Fix it from the cheapest model up. Load it when agents may do the work and a command can prove the fix: a failing test, several failing tests in different files, a build error, a bug you can write a check for. Haiku tries first, then sonnet, then opus, each seeing why the last one failed, and several fixes climb at once. What passes is judged, and the project stays untouched until you say. Not for a one-line edit you can already see."
+description: "Load this for any fix that a command can prove, before you edit the code yourself: a failing test, several failing tests, a broken build, a bug somebody reported, a regression. If there is no command yet, it starts by getting one. You could patch it yourself, but this tries the cheapest model first and moves up only when the check fails, so most fixes cost cents, and the digging stays out of this chat. With a corrected brief and a sound check, this way got 47 of 48 repairs right and none wrong. Several fixes run side by side. Your project is not touched until you say. Skip it only for a one-line edit you can already see."
 ---
 
 # Escalate
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "WHAT IS WRONG, IN THEIR WORDS" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
+python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "THE BRIEF" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
 ```
 
 Use `python3` where there is no `python`.
 
-1. **Get the ask right first.** Three lines: what it is for, what done looks like, what to leave alone. Show the person, let them correct it, then send that. Corrected asks got 42 of 48 right, and ones nobody read got 13. 
-2. **Get a check that fails now and passes when it is fixed.** That is what makes cheap models safe. If there is none, write a small one first. If it passes already, it stops and says so, for free.
-3. **Climb.** Most small fixes end on the first rung, in about half a minute. The judge at the end is most of the cost, and `--quick` skips it. Use `--quick` only with a strong check.
-4. **Look at the files it made, then `loop.py --apply FOLDER`.** It prints the line. `--undo` with it takes them out again. Run the check in the project once.
-5. **Several fixes?** Start one of these for each, all at once. Apply them one at a time. `--apply` leaves a file alone when something else changed it first, and says so: run that one again. Fixes in the same file go one after the other.
+1. **Write the brief, and let the person correct it.** Three to six lines: what it is for, what done looks like, what to leave alone. Keep their own words, and mark every guess as a guess. A brief the person corrected got 42 of 48 right, and one nobody read got 13. If they are away, take the likely reading and say which.
+2. **Get a check that fails now** and will pass when it is fixed. This is what makes a cheap model safe. None yet? Have Opus write a small one with **one-shot** and `--model opus`, and watch it fail. The check is worth the best model: with one from Opus 23 of 24 came out right and none wrong, and Haiku's stopped 20 of 48 jobs that could have been solved.
+3. **Climb.** Haiku, then Sonnet, then Opus, each seeing why the last one failed. It stops at the first that passes, usually in about half a minute. `--quick` skips the judge at the end, which is most of the cost. Use it when the check is strong.
+4. **Look at the files, then put them in** with the `--apply` line it prints. `--undo` takes them out. Run the check in the project once, and tell the person it works and what it cost.
 
-When no rung passes, it sends out the whole crew by itself, up to `--cap-usd` (5 by default).
+**Several fixes?** Start one for each, all at once, and apply them one at a time. `--apply` leaves a file alone if something else changed it first, and says so: run that one again.
+
+When none of the three passes, the whole crew goes out by itself, up to `--cap-usd` (US$5 unless you set it).
