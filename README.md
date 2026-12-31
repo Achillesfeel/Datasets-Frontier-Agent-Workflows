@@ -41,7 +41,7 @@ A contest is two writers given the same job. A challenge is a new input tried ag
 
 Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts page one at row 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
 
-The US$3.70 estimate includes every planned worker and probe. A probe is one small start-up check for each batch of agents. The ceiling counts every stage that might run. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
+The US$3.70 ceiling includes every planned worker and probe. A probe is one small start-up check for each batch of agents. The ceiling counts every stage that might run. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
 
 ## Test results
 

@@ -52,7 +52,7 @@ Open `../../../demo-job.md` to inspect the function, callers, tests, docs and an
 
 The move into `plugins/prefetch` changed the file paths. To see earlier changes to `packet.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/packet.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
 
-On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job)
+On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files those changes went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job)
 
 ### Search by question
 
@@ -91,6 +91,8 @@ For repeat searches of one project, a lane keeps its index in RAM. The process t
 python -I -B skills/datasets-frontier-prefetch/scripts/lane.py open skills/datasets-frontier-prefetch/scripts ../../../demo-lane --model MODEL --gpu-idle 30
 python -I -B skills/datasets-frontier-prefetch/scripts/lane.py status ../../../demo-lane
 ```
+
+`--gpu-idle 30` frees the graphics card after 30 idle seconds. That is also the default.
 
 `open` can exit 0 with only a count. Search the index when both `held` and `live` are true. If neither is true, read `why_not_held`. If they disagree, inspect `notice` and confirm ownership before acting. The keyword search above works without a holder.
 

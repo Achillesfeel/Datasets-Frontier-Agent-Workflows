@@ -17,7 +17,7 @@
 
 **Write down the intended behaviour.** Across 12 repair jobs and 1,440 attempts, precise requests passed 595/720 versus 312/720 vague. On the ten jobs that needed a change the figures were 476/600 versus 205/600. The precise version did better on 11 of 12 jobs. On the exception it passed just 6/60 attempts against 17/60 vague. Removing a single job in turn leaves a difference of 34.2 to 44.5 percentage points. This is a descriptive check on a small selected set. Of 480 matched triplets, 250 passed all three times, 133 never passed and 97 varied.
 
-**Review the check as well as the patch.** In a separate 24-job simulation repeated twice, an unread draft led to 30 wrong patches that passed their own checks. With a corrected brief and an Opus-drafted check the study scripts achieved 47/48 correct. The shipped commands separately achieved 23/24 correct, with one stop. [Brief and checker study](../plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study).
+**Review the check as well as the patch.** In a separate 24-job simulation repeated twice, an unread draft led to 30 wrong patches in 48 runs, and each passed its own check. With a corrected brief and an Opus-drafted check the study scripts achieved 47/48 correct. The shipped commands separately achieved 23/24 correct, with one stop. [Brief and checker study](../plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study).
 
 **Check that the proposed edit still fits.** In one run of a [54-worker chain](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/chains.md), 30 readers, 15 writers, six reviewers and three deciders cost a reported US$4.92. All 78 selected passages matched their lines. Only 52 of 60 retained edits still had a unique match. Eight needed attention.
 
@@ -25,7 +25,7 @@
 
 ### When extra context hurt
 
-On one historical Haiku comparison, workers passed 15/48 attempts with a skill and 24/48 without it. Some responses used the wrong format. Another experiment found that none of 144 partially rewritten briefs retained a question mark, yet 61 runs delivered a wrong answer. A missing uncertainty marker does not establish that a person confirmed the request.
+On one historical Haiku comparison, workers passed 15/48 attempts with a skill and 24/48 without it. Some responses used the wrong format. Another experiment found that none of 144 partially rewritten briefs retained a question mark, yet 61 of those runs delivered a wrong answer. A missing uncertainty marker does not establish that a person confirmed the request.
 
 These findings come from the [skill guide](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/skilled-agents.md) and [workflow notes](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/workflows.md). Differences in tasks and tools limit comparisons. Use `worker-choices.skill_use` and `brief-signals.guess_marks` to inspect the counts.
 

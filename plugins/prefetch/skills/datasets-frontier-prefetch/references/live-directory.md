@@ -244,7 +244,7 @@ These numbers are from one tree of 320,000 files and 12 GB on one laptop, measur
 | Hold | Loaded in 8 s. 816 MB of RAM. Back in 10 s after a hard kill |
 | Bridge | Lines of a file in 0.13 s. A search by meaning over 238,280 chunks in under 1 s |
 
-- A whole drive of 2.4 M files was counted and hashed in 41 minutes.
+- In a separate run, a whole drive of 2.4 M files was counted and hashed in 41 minutes.
 - Holder RAM came to about 5 MB for every 1,000 text files in the run above, because copies are held once. A figure of about 520 MB for 150,000 files is also on record. That is a lower rate, and its run is not named.
 
 ## When something fails

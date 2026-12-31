@@ -141,8 +141,8 @@ US$0.12 a job, in the study scripts. It used a corrected brief and these job key
 
 See the [brief, check and ladder study](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/benchmarks/README.md#brief-check-and-ladder-study) for the separate results from study scripts and shipped commands.
 
-On 24 jobs with a simulated user, the shipped commands gave 23 correct and none wrong with Opus
-drafting the check, and 19 correct and 3 wrong with Sonnet. In the study scripts, Opus alone got 22 of
+On 24 jobs with a simulated user, the shipped commands gave 23 correct, none wrong and 1 stopped with Opus
+drafting the check, and 19 correct, 3 wrong, 1 stopped and 1 refused with Sonnet. In the study scripts, Opus alone got 22 of
 48 vague requests right. With precise requests, Sonnet alone fixed all 36 runs needing a repair (18 jobs
 run twice). The ladder helped on the six runs where nothing should change. Unread drafts gave 14 of 48
 correct and 30 wrong patches. One typed line gave 25 correct and a paragraph 32.

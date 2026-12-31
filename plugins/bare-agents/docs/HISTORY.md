@@ -20,9 +20,9 @@ The earlier standalone repository’s Git history starts on **22 December 2026**
 
 The 1.0.1 notes record 30 workers fixing 22 known Prefetch faults. The following release let workers use selected skills and carried the user’s tool guards into each job. Version 1.1 stopped launching new readers after a usage limit. Previously they kept starting and failing.
 
-By 4 December, a reader could answer from one packet without tools. A worker editing a project needed a folder, tools and time to run checks. On one laptop, a shell call took about 10 seconds with one or two workers, 22 seconds with 11 to 20, and 48 seconds above 20. That observation helped shape the [width recommendations](../skills/datasets-frontier-bare-agents/references/commands.md#choose-a-width).
+By 4 December, a reader could answer from one packet without tools. A worker editing a project needed a folder, tools and time to run checks. On one laptop, a shell call took about 10 seconds with one or two workers, 14 to 15 with 3 to 10, 22 with 11 to 20, and 48 above 20. That observation helped shape the [width recommendations](../skills/datasets-frontier-bare-agents/references/commands.md#choose-a-width).
 
-Version 2.0 replaced the separate reader launcher with a one-shot that returned a structured answer. Prefetch took over packet preparation. The release notes report a drop from 5,149 Python lines to 2,590. The comparison reported matching outcomes in 15 trials on five jobs. Version 2.0 cost 7% less in that comparison.
+Version 2.0 replaced the separate reader launcher with a one-shot that returned a structured answer. Prefetch took over packet preparation. The release notes report a drop from 5,149 Python lines to 2,590. The comparison reported matching outcomes in all 15 trials, three on each of five jobs. Version 2.0 cost 7% less in that comparison.
 
 Versions 2.1 and 2.2 added chains of readers and a way to check quotations through Prefetch. [Batching a judge’s questions](../skills/datasets-frontier-bare-agents/references/full-guide.md#checking-a-finding) reduced 97 turns to 33 and elapsed time from 502 to 281 seconds in one trial. The judge’s cost **rose** from US$0.47 to US$0.61.
 
@@ -49,7 +49,7 @@ Version 2.8.0 added `build-review` and `read-write`. Each pair can stop early, w
 
 The [combined study tables](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/84c41325d40e154b2d7dc6414cae38fa00d1628d/benchmarks/results.json) show why there is a choice of recipes. In one study, six jobs had two wordings and three repeats per recipe. These are the original grades in `graded.scoring_sensitivity`.
 
-| Recipe | Correct | Wrong | Stopped | Reported US$ |
+| Recipe | Correct | Wrong | Stopped | Reported US$, all 36 attempts |
 |---|---:|---:|---:|---:|
 | Quick | 20 | 14 | 2 | 0.57 |
 | Review | 22 | 11 | 3 | 3.13 |
