@@ -13,10 +13,12 @@ Use it when the same tree needs many rounds of checked edits and you want to rea
 | Part | Who | What comes back to the conductor |
 |---|---|---|
 | Lane | Prefetch `lane.py`, opened once | `held` and `live` both true |
-| Readers (`w1`) | The cheapest model, one a slice and lens | Nothing. A script confirms every quoted line against the live lane and drops the rest |
-| Writers (`w2`) | A middle model, one a slice | Nothing. A script keeps only edits whose `before` text is in the file exactly once |
-| Reviewers (`w3`) | A strong model, one or two a workflow | Nothing. Their verdicts go to the decider |
-| Deciders (`w4`) | The strongest model, one a workflow | `final/SUMMARY.md`, `final/NAME-FINAL.md` and `final/NAME-edits.json` |
+| Readers (`w1`) | One a slice and lens | Nothing. A script confirms every quoted line against the live lane and drops the rest |
+| Writers (`w2`) | One a slice | Nothing. A script keeps only edits whose `before` text is in the file exactly once |
+| Reviewers (`w3`) | One or two a workflow | Nothing. Their verdicts go to the decider |
+| Deciders (`w4`) | One a workflow | `final/SUMMARY.md`, `final/NAME-FINAL.md` and `final/NAME-edits.json` |
+
+Pick each tier's model from [which model for which job](full-guide.md#which-model-for-which-job).
 
 The conductor is the fifth stage. It alone holds the whole picture and the original goal, and it alone decides what is adopted. A result that comes back is a proposal, not a pass: [check it for drift](#check-for-drift-before-you-adopt) and [gate it](#gate-it-before-anything-is-absorbed) before you take it in.
 
@@ -51,7 +53,7 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
 
 5. **Check and gate what came back** before you adopt any of it: the two sections after this list.
 
-6. **Apply only with separate approval**, to a copy first: `run_chain.py apply`, as [chains](chains.md#start-with-one-file) shows.
+6. **Apply only with separate approval**, to a copy first: `run_chain.py apply`, as [chains](chains.md#start-with-one-file) shows. Check the copy. Then apply the same result to the folder `source_root` names, with `--target`: the lane and the next cycle read that folder, so edits left in a copy are not seen.
 
 7. **Refresh what the lane knows.** After any edit to the source, from the Prefetch skill folder:
 
@@ -67,9 +69,9 @@ The workers carry no tools, skills or memory files. Each gets one prompt and one
 
 A worker can reach a passing check by changing the check. Give an adversarial reviewer the original goal and let it try to reject the change, instead of taking "the check passes" on trust.
 
-1. Build one packet for each proposed change, in a folder that holds only those packets. Each packet holds the goal as the owner wrote it, the project's standing rules, the original files, the worker's whole change and the worker's own report. End it by restating the task.
+1. Build one packet for each proposed change, in a folder that holds only those packets. Each packet holds the goal as the owner wrote it, the project's standing rules, the original files, the worker's whole change and the worker's own report. Prefetch's `job_packet.py` gives the original files whole and numbered: add the rest to a copy of its packet. End it by restating the task.
 2. Use `examples/loop/drift-check-prompt.md` as the prompt file, or your own in the same shape. The reviewer answers `VERDICT`, `DRIFT` and `WHY`.
-3. Pick the reviewer from [which model for which job](full-guide.md#which-model-for-which-job), not from the trial below. That guide gives one small change to Haiku for a first opinion, and deep work, adversarial reviews and long work that needs experimenting, checking and fixing to Opus or Fable.
+3. Pick the reviewer from [which model for which job](full-guide.md#which-model-for-which-job), not from the trial below.
 4. Plan it for free, get the ceiling approved, then launch. Replace `MODEL` and `BUDGET_USD` with your choices.
 
    ```sh
@@ -86,9 +88,9 @@ Tried once, on 31 December 2026: six changes to a two-file pagination repair, fo
 
 Before any output is applied, merged or fed to the next cycle, give it to a reviewer that took no part in the work and sees none of the workers' reasoning.
 
-1. Build a packet with the original goal, the rules, the numbered lines the edits touch and the edits exactly as the last stage returned them, such as `final/NAME-edits.json`.
+1. Build a packet with the original goal, the rules, the numbered lines the edits touch and the edits exactly as the last stage returned them, such as `final/NAME-edits.json`. Prefetch's `packet.py`, with a brief that names each edit's `path:line`, gives the numbered lines.
 2. Use `examples/loop/adoption-gate-prompt.md`. The reviewer answers `APPLY` or `BLOCK` for every edit, then `GATE: OPEN` or `GATE: CLOSED`.
-3. Plan, get approval and launch as above. Choose the model from [which model for which job](full-guide.md#which-model-for-which-job), and make it at least as strong as the stage that produced the edits.
+3. Plan, get approval and launch as above. Choose the model from [which model for which job](full-guide.md#which-model-for-which-job).
 4. Apply nothing while the gate is closed. A blocked edit goes back to the conductor with its reason.
 
 The gate can sit after any stage, not only the last. Put one wherever a wrong result would be costly to carry forward.
@@ -101,7 +103,7 @@ Both steps add a paid call for each thing they check. Count them in the cycle's 
 
 A cycle starts `lenses × slices` readers, `slices` writers, `lenses × workflows` reviewers and `workflows` deciders. Three workflows of five slices with two lenses is 30 + 15 + 6 + 3 = 54 agents. Ten such cycles give 540 answers. The conductor reads seven files a cycle: one summary, then a report and an edit list for each workflow.
 
-Add every cycle's `dry` ceiling before you ask for a total. One measured chain of this shape cost US$4.92 and took about six minutes. Agents mostly spend far less than their budgets, and that one run is not a price for the next.
+Ask for each cycle's `dry` ceiling one cycle at a time. Adding the ceilings tells the user what a run of cycles could cost, and approves nothing. One measured chain of this shape cost US$4.92 and took about six minutes. Agents mostly spend far less than their budgets, and that one run is not a price for the next.
 
 ## Rehearse it without a model
 

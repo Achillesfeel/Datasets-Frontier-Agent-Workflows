@@ -70,7 +70,8 @@ python -I -B scripts/run_chain.py apply "JOB/chain.json" --target "JOB/worktree"
 
 - Expect at least one edit applied and `0 not`. Inspect the changed file.
 - Add files, slices or lenses only after this check passes.
-  - A slice is one list of files in a workflow.
+  - A workflow here is one named group of slices with its own decider. It is not a `workflow.py` job.
+  - A slice is one list of files in a workflow. It is not Prefetch's `--for slice`.
   - A lens is one kind of check. The `lenses` setting says how many to use. See [Set the config](#set-the-config).
 
 ## Follow the tier rules

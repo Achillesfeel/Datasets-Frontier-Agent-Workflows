@@ -53,7 +53,7 @@ It gives three settings, **low**, **middle** and **upper**. Use middle only when
 - **Stopping a chat's shell may not stop its launcher**, which can go on spending up to its cap. Before you say a wave has ended, check that no `run_oneshot.py`, `run_tool_worker.py`, `run_chain.py` or `workflow.py` of yours is left, and stop it by its process id.
 - **The user's guard hooks go with every doer.** The launcher prints how many.
 - **Agents spend the user's plan, on the login `CLAUDE_CONFIG_DIR` names**, or Claude Code's default login when it is unset, unless an API credential is configured: that takes precedence over subscription access. Put the login or credential that will pay on the launch card. **Check the approved account and billing method.** After exit 11, stop and check remaining authority before retrying any unfinished work. `--key-file` and `--per-key` limit simultaneous workers by project, independently of billing.
-- **A lane for a large run.** The chat that conducts it may open a lane first with prefetch's `lane.py`, and close it after the last confirm call of the run's final checking pass has returned. The agents inside do not use it.
+- **A lane for a large run.** The chat that conducts it may open a lane first with prefetch's `lane.py`, and close it after the last confirm call of the run's final checking pass has returned. Agents inside the run do not open or close it.
 
 Before you start any agents, fill in this launch card and show it to the user.
 
@@ -148,7 +148,7 @@ Each row was measured once on a real job. Treat it as a starting point.
 - Inspect the run's own receipts and failed stage before rerunning. Avoid browsing unrelated sessions.
 - Read its own transcript under the login's `projects/` folder. The last tool call with no result is what it waited on.
 - A doer row with `"ok": false` and "every tool call was refused" ran under a guard hook that refused each call. Read the hook's message in the `tool_result` of its transcript, give the doer the step it asks for, then rerun that folder.
-- If several agents go silent at once and none is waiting on a command, suspect a usage or rate limit. Follow the usage-limit rule in [Rules for every wave](#rules-for-every-wave).
+- If several agents go silent at once and none is waiting on a command, suspect a usage or rate limit. Follow the exit 11 rule in [Rules for every wave](#rules-for-every-wave).
 
 ## References
 

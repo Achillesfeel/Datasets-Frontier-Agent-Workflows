@@ -132,7 +132,6 @@ US$0.12 a job, in the study scripts. It used a corrected brief and these job key
 
 - `recipe` set to `gated`, and `ladder` set to `["haiku", "sonnet", "opus"]`.
 - `check_model` set to `opus`. Sonnet cost about half as much per check in the study scripts.
-  With precise requests and Haiku drafting the check, the ladder got 27 of 48 runs right and stopped 20 times.
   Do not use Haiku to draft the check.
 - `stop_if_baseline_passes` and `share_check_output` set to `true`. Both default to
   `false`. The second sends check log text to a model, so first read
