@@ -2,46 +2,64 @@
 
 # Prefetch and Bare Agents
 
-I use these two Claude Code plugins to give several workers the same code to review, then test the fixes they come up with.
-
-[Try the offline demo](#try-it-without-a-model)  ·  [Install](#install-in-claude-code)  ·  [Test results](docs/evidence.md)  ·  [Contributing](CONTRIBUTING.md)
-
-| [Prefetch](plugins/prefetch/README.md) · 1.16.0 | [Bare Agents](plugins/bare-agents/README.md) · 2.9.0 |
-|---|---|
-| Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
-| [History](plugins/prefetch/docs/HISTORY.md) · [Provenance](docs/provenance/prefetch.json) | [History](plugins/bare-agents/docs/HISTORY.md) · [Provenance](docs/provenance/bare-agents.json) |
-| [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |
-
-This one repository is the home of both plugins. Each has its own folder, version, changelog and tests, and can be developed and tested without the other. They meet through files, set out in [the handover contract](docs/architecture.md#the-handover-contract). [Where the earlier repositories went](docs/architecture.md#where-the-earlier-repositories-went) covers the time before that.
-
-Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges. [`frontier.py`](plugins/bare-agents/skills/datasets-frontier-bare-agents/references/one-system.md) reaches every script of both plugins from one command. Each plugin also carries [Codex files](plugins/bare-agents/docs/CODEX.md) that nobody has loaded in Codex.
-
-## Try it without a model
-
-An archive browser has 21 records and shows ten per page. The first page skips ten records. The last page is missing.
-
-Run this with Git and Python 3.10 or later from a directory that has no `Datasets-Frontier-Agent-Workflows` or `frontier-demo` folder. On macOS and Linux the command may be `python3`.
+**Say what you want in plain words. Get one checked answer, or one tested patch.**
 
 ```sh
-git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
-cd Datasets-Frontier-Agent-Workflows
-python -I -B demo.py ../frontier-demo
+python plugins/bare-agents/skills/datasets-frontier-bare-agents/scripts/frontier.py do "The archive list skips the first ten records and the last page is missing" --root PROJECT --fix --check "python check.py"
 ```
 
-The demo uses the Python standard library and stops at the plan.
+A real run of that line, on 31 December 2026. No file was named.
 
 ```text
-Prefetch     evidence.md includes page_count and first_row
-Bare Agents  contest with challenges | up to 11 agents and 8 probes
-Plan         US$3.70 planning ceiling | no model calls made
-Inspect      JOB.json and plan.json in the new folder
+[   0s US$0.00] round 1: 2 reader(s), 7 KB of evidence
+[  15s US$0.04]   11 real line(s) so far, 0 quote(s) dropped, 5 thing(s) still needed
+[  42s US$0.30]   25 real line(s) so far, 0 quote(s) dropped, 12 thing(s) still needed
+[  54s US$0.38] 14 of 14 line(s) named in the answer exist
+[  54s US$0.38] try 1: sonnet is making the change in a copy
+[  64s US$0.40]   the check passes
+[  64s US$0.40]   opus is judging the change
+## The change: ready
+US$0.43 reported, 71 seconds.
 ```
 
-A contest is two writers given the same job. A challenge is a new input tried against each fix that passes.
+## What happens
 
-Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts page one at row 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
+| Step | Who | What you can trust |
+|---|---|---|
+| 1. Find and pack the code | Prefetch, no model | Real lines with their numbers |
+| 2. Read it, and ask for what is missing | Cheap readers, side by side | Every quoted line is looked up. One that is not there is dropped |
+| 3. Write one answer | One strong model | Every line number in it is looked up again |
+| 4. With `--fix`: make the change in a copy | An agent with tools | Your command has to pass |
+| 5. Judge the change | A strong model that did not make it | It has to say GOOD |
 
-The US$3.70 ceiling includes every planned worker and probe. A probe is one small start-up check for each batch of agents. The ceiling counts every stage that might run. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
+You get `ANSWER.md`, `CHANGE.patch` and `REVIEW.md`. Your project is not touched until you apply the patch. It stops before it would spend more than `--cap-usd` (5 US dollars unless you say otherwise).
+
+## Everything else it can do
+
+The same command reaches every tool in both plugins. `frontier.py list` prints them all.
+
+| You want to | Verb |
+|---|---|
+| Run a list of commands once, ahead of time, and keep what they printed | `stage` |
+| Find the code behind a bug report that names no file | `find` |
+| Pack a place in the code with its callers, tests and history | `packet` |
+| Cut a whole project so every line gets read | `chunks`, `documents` |
+| Keep a big project searchable in memory | `lane`, `ask` |
+| Send many readers at once | `read` |
+| Send agents with tools, one folder each | `work` |
+| Run four tiers of models over one job | `chain` |
+| Put reviewed files in place, only if nothing changed since | `apply` |
+| See what past runs cost, and what the next might | `playbook`, `spend` |
+
+## Install in Claude Code
+
+```text
+/plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows
+/plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
+/plugin install datasets-frontier-bare-agents@datasets-frontier-agent-workflows
+```
+
+Then just ask Claude to use Bare Agents for the job. Prefetch also works alone, and never starts a model. To try the parts without spending anything, run `python -I -B demo.py ../frontier-demo`.
 
 ## Test results
 

@@ -49,4 +49,4 @@ Assess the baseline, design the comparison, locate the implementation, run the n
 These are not experiments. The last pull requests of the earlier repositories left one choice open for the owner and one platform untested. They are recorded here so they are not lost.
 
 - **Warn or refuse.** From Bare Agents 2.8.13 a plan and a launch [warn](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md#start-with-one-free-plan) about a packet that is the prompt file, may be a brief, or is the wider packet of another. The launch still sends it. Whether the launcher should refuse or skip such a file was left open. No trial here bears on it.
-- **Platforms.** The last pull requests were not run on macOS. [What GitHub runs](../CONTRIBUTING.md#what-github-runs) lists the systems that are tested.
+- **Platforms.** The last pull requests were not run on macOS. [What GitHub runs](../CONTRIBUTING.md) lists the systems that are tested.

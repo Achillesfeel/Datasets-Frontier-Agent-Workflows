@@ -9,6 +9,18 @@ Pick the agent, limit its tools and measure the result.
 
 Cost follows turns times context: every tool call re-reads the whole conversation. So scripts fetch, cheap no-tools agents read, and a strong model is spent only where judgement is needed. Keep inputs small and gather evidence once.
 
+## Start here: one line does the whole job
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/frontier.py" do "THE QUESTION OR JOB, IN PLAIN WORDS" --root "PROJECT" --cap-usd APPROVED_USD
+```
+
+- It finds the code, sends readers, fetches what they say is missing, drops every quote that is not really in the files, and has one strong model write `ANSWER.md`.
+- Add `--fix --check "COMMAND"` to have the change made in a copy. The command must pass and a second strong model must agree. You get `CHANGE.patch`. The project itself is not touched.
+- Add `--file PATH` when you already know the files: it is cheaper and sharper than a search.
+- It takes one to five minutes. Run it in the background. A small job cost US$0.43 and a question about a large repository about US$1.50.
+- Show the user the answer, not the machinery. Use the tools below only when this line does not fit the job. `frontier.py list` names them all.
+
 ## Find the scripts
 
 In Claude Code, invoke the installed plugin with `/datasets-frontier-bare-agents:datasets-frontier-bare-agents`. The skill directory is `${CLAUDE_SKILL_DIR}`. Resolve script and guide paths from that directory, even when the current project is elsewhere.
