@@ -59,6 +59,7 @@ The scripts are in `${CLAUDE_SKILL_DIR}/scripts`, and each explains itself with 
 
 - **A packet is the handover.** Add a few lines on top saying what the job is. Do not gather the same things again by hand. Read it first, so nothing private goes to a model.
 - **Run it again at the end.** One more `prefetch.py`, with the checks and what is left to read, closes a job in one call.
+- **A big project answers by words within seconds** and goes on working out the meaning behind that. If a call says it is still loading, get on with the job: it finishes by itself, and it goes on from where it was if it is stopped. Never start a second one.
 - **The lane stays open** and follows changes by itself. It gives the graphics card back after 30 quiet seconds, and leaves it alone while a game is using it. `lane.py close PROJECT` frees the RAM when the job is over.
 - **`batch.py` refuses** anything that deletes, pushes, merges or publishes. Read what came before it, then run that one by itself.
 - **Huge runs:** run this first, then `loop.py` in Bare Agents. Every worker then starts with the project already in memory.

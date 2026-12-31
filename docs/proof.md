@@ -109,6 +109,7 @@ One run each, on a Linux computer with 4 cores and no graphics card.
 | 10 workers' first answers | Started for the call: about 3 s | Standing by: 0.7 to 2.5 s |
 | 100 reports read once by 4 sonnets | With the prompt cache: US$0.30 | Without it: US$0.16, same time |
 | 17,732 files | Searched off the drive: 1.9 s | Held in memory: 0.05 s for a question in words. First load 14 s, later ones 2.4 s |
+| Opening 17,732 files from two chats at once | One loader each, and nothing back until it had all finished | One loader. It answers by words after 14 s, 0.18 s a question, while the meaning is worked out behind it. Killed half way, it is back in 4.5 s and goes on |
 
 *Limits: single runs, and the one-chat question was worded a little differently. Exact-text search is no faster in memory than from a warm drive. The graphics card has not been timed with these scripts.*
 

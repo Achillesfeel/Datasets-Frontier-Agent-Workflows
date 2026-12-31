@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send out tracers. One call finds it, reads it, checks it and brings back the short answer, in place of a string of your own look-ups.
+"""Send out tracers. One call finds it, reads it, checks it and brings back the short answer, each as it lands, in place of a string of your own look-ups.
 
   trace.py PROJECT "where is the late fee worked out, and who calls it"
   trace.py PROJECT "is old_export still used?" "which settings does the login read?" "what breaks if Page.size is 0?"
@@ -51,8 +51,8 @@ what proves it, at most 8 short lines, with (path/of/file:LINE) after each fact.
 ANGLES = ("Go by meaning: LOOK first, then OPEN what is near.", "Go by names: FIND the exact words the code would use, then follow who calls whom.", "Start from the tests and docs, then the code they point at.")
 
 
-async def answer(a, crew, lane):
-    """The answers to a.questions as text, and an exit code."""
+async def answer(a, crew, lane, tell):
+    """Tells each answer as it lands. Gives the last line and an exit code."""
     t0, rules, kept = time.time(), LANE.format(turns=a.turns), {}
     a.tracers = a.tracers or (2 if a.sure else 1)
 
@@ -68,10 +68,11 @@ async def answer(a, crew, lane):
             kept[q] = await crew.ask("sonnet", SETTLE.format(q=q, said="\n\n---\n".join(said), lines=lines or "none", rules=rules), lane.look) or kept[q]
         wrong = [k for k in re.findall(r"[\w./\\-]+\.\w+:\d+", kept[q]) if "NO SUCH LINE" in lane.cited(k)]
         kept[q] = kept[q].strip() + (f"\n(no such line: {', '.join(wrong)})" if wrong else "")
+        await tell(f"## {q}\n{kept[q] or 'nothing came back'}\n")
     got = await asyncio.gather(*map(one, a.questions), return_exceptions=True)
     n = sum(map(bool, kept.values()))
     remember(" | ".join(a.questions), "trace", time.time() - t0, crew.spent, f"{n} of {len(a.questions)}", crew.stats)
-    text = "\n".join(f"## {q}\n{kept.get(q) or 'nothing came back'}\n" for q in a.questions) + f"\n{time.time() - t0:.0f} s, US${crew.spent:.3f}, {lane.state}"
+    text = f"{n} of {len(a.questions)} answered, {time.time() - t0:.0f} s, US${crew.spent:.3f}, {lane.state}"
     stop = next((g for g in got if isinstance(g, Stop)), None)
     return text + (f"\nstopped: {stop}" if stop else ""), stop.code if stop else 0 if n == len(a.questions) else 1
 
@@ -109,8 +110,12 @@ async def hold(minutes):
             lane = lanes[b.project]
             lane.refresh()
             opening = asyncio.ensure_future(lane.open())                    # quick when it is open. It also picks up what changed
+
+            async def tell(x):
+                w.write(json.dumps(x).encode() + b"\n")
+                await w.drain()
             if b.questions:
-                text, code = await answer(b, mine, lane)
+                text, code = await answer(b, mine, lane, tell)
             else:
                 await asyncio.gather(opening, crew.warm("haiku", max(0, 6 - len(crew.idle["haiku"]))), crew.warm("sonnet", max(0, 3 - len(crew.idle["sonnet"]))))
                 text, code = f"warm: {len(lane.names)} files, {lane.state}, {sum(map(len, crew.idle.values()))} workers standing by for {minutes:g} minutes", 0
@@ -149,7 +154,11 @@ def call(body, wait=600):
         with socket.create_connection(("127.0.0.1", n["port"]), timeout=3) as s:
             s.settimeout(wait)
             s.sendall(json.dumps({**body, "key": n["key"]}).encode() + b"\n")
-            return json.loads(s.makefile(encoding="utf-8").readline() or "null")
+            for line in s.makefile(encoding="utf-8"):
+                row = json.loads(line)
+                if isinstance(row, list):
+                    return row
+                print(row, flush=True)
     except (OSError, ValueError, KeyError):
         return None
 

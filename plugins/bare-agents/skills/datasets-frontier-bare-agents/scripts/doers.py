@@ -15,8 +15,9 @@ import sys
 import time
 from pathlib import Path
 
-from loop import KEEP_ENV, quiet, remember
+from loop import KEEP_ENV, LIMIT, quiet, remember
 
+LEAN = "You work alone in one folder with a few tools. Do the task you are given, prove it works, and report plainly what is true. No preamble."
 TRIPS = """Work in as few round trips as you can. Reading: send every Read, Grep and Glob you need together in one message, never one file per turn, or read several
 files with one shell command. Shell: run the steps you already know in one call (write a script and run it in the same message when it is more than one line), and
 stop on the first error. Run only the tests that cover your change: the full suite is run once, afterwards. A delete, push or other step that is hard to undo is
@@ -31,16 +32,19 @@ async def run(a):
             folders.append(Path(a.out).resolve() / f"copy{i + 1}")
             shutil.copytree(a.copies[0], folders[-1], ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".env*"))
     env, room = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")}, asyncio.Semaphore(a.at_once)
+    stopped = []
     s = stats.setdefault(a.model, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0))
 
     async def one(folder):
         async with room:
+            if stopped:
+                return folder, False, f"not started: {stopped[0]}"
             if spent[0] + a.budget_usd > a.cap_usd:
                 return folder, False, "not started: the cap is reached"
             spent[0] += a.budget_usd                    # held while it works
             p = await asyncio.create_subprocess_exec(
                 shutil.which("claude"), "-p", "--model", a.model, "--tools", a.tools, "--allowedTools", a.tools, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
-                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
+                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
             known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
             ask = f"{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
@@ -51,6 +55,8 @@ async def run(a):
                 if p.returncode is None:
                     p.kill()
                 return folder, False, "it did not finish"
+            if row.get("is_error") and LIMIT.search(str(row.get("result"))):
+                stopped.append(str(row.get("result"))[:120])
             usd, use = float(row.get("total_cost_usd") or 0), row.get("usage") or {}
             spent[0] += usd - a.budget_usd
             s["workers"], s["turns"], s["usd"] = s["workers"] + 1, s["turns"] + (row.get("num_turns") or 0), s["usd"] + usd
@@ -74,6 +80,7 @@ def main():
     ap.add_argument("--copies", nargs=2, metavar=("PROJECT", "N"))
     ap.add_argument("--out", default="work", help="where --copies go (default work)")
     ap.add_argument("--model", default="sonnet", choices=("haiku", "sonnet", "opus", "fable"))
+    ap.add_argument("--effort", default="medium", choices=("low", "medium", "high"))
     ap.add_argument("--tools", default="Bash,Read,Write,Edit,Glob,Grep")
     ap.add_argument("--budget-usd", type=float, default=2.0, help="for each worker (default 2)")
     ap.add_argument("--cap-usd", type=float, default=10.0, help="for all of them (default 10)")

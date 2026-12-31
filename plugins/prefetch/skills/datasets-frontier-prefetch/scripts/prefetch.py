@@ -37,7 +37,7 @@ def main():
     tool = lambda name, *x: subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py"), *map(str, x)], capture_output=True, text=True, encoding="utf-8", errors="replace")  # noqa: E731
     first = ["git status -sb", "git log -8 --date=short --format='%h %ad %s'"] if (root / ".git").exists() else []
     with ThreadPoolExecutor(3) as pool:
-        opened = pool.submit(tool, "lane", "open", root)
+        opened = pool.submit(tool, "lane", "open", root, "--wait", 60)
         batch = pool.submit(tool, "batch", *first, *a.run, "--cwd", root, "--deadline", a.deadline, *(["--read", *a.read] if a.read else [])) if first or a.run or a.read else None
         cards = pool.submit(lane.card)
         opened.result()
@@ -51,7 +51,8 @@ def main():
         cards = cards.result()
     on = str(at.get("search", ""))
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
-    head = "\n".join(["# Prefetch", f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
+    slow = at.get("loading")
+    head = "\n".join(["# Prefetch", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every worker" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
                       f"GPU    {gpu}", f"search {on or 'none'}", *(["size   too big for one chat to read: send tracers with trace.py, or loop.py --read, in Bare Agents"] if at.get("chunks", 0) > 3000 else []), f"ready in {time.time() - t0:.1f} s"])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)

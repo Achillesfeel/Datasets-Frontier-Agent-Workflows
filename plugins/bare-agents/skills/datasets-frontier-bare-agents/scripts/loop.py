@@ -180,7 +180,7 @@ class Crew:
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
         self.empty = out / "empty"
         self.empty.mkdir()
-        self.room, self.jobs = asyncio.Semaphore(a.at_once), set()
+        self.room, self.jobs, self.limit = asyncio.Semaphore(a.at_once), set(), []
 
     async def start(self, kind):
         """kind is a model, or "haiku once" for one that answers once and goes: without the cache it costs half."""
@@ -222,6 +222,8 @@ class Crew:
     async def work(self, tier, text, look, got):
         """A worker's final answer. look(reply, rounds left) gives what it asked to see, or None when the reply is final."""
         async with self.room:
+            if self.limit:
+                raise Stop(self.limit[0], 11)
             if self.spent >= self.a.cap_usd:
                 raise Stop(f"the cap of US${self.a.cap_usd:.2f} is reached", 1)
             kind = tier if look else f"{tier} once"
@@ -242,6 +244,8 @@ class Crew:
                     s["tokens_out"] += use.get("output_tokens") or 0
                     if row.get("is_error"):
                         why = str(row.get("result") or row.get("errors"))
+                        if LIMIT.search(why):
+                            self.limit.append(why[:200])         # nobody else sets out
                         raise Stop(why[:200], 11) if LIMIT.search(why) else OSError(why[:200])
                     said = str(row.get("result") or "")
                     text = await look(said, left) if look and left else None
@@ -292,7 +296,7 @@ class Lane:
     async def open(self):
         """Prefetch holds the project. It is left open, so the next run starts warm."""
         if self.tool:
-            p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(self.tool), "open", str(self.root), *(["--model", self.model] if self.model else []),
+            p = await asyncio.create_subprocess_exec(sys.executable, "-B", str(self.tool), "open", str(self.root), "--wait", "600", *(["--model", self.model] if self.model else []),
                                                      stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, **quiet())
             if await p.wait() == 0:
                 sys.path.append(str(self.tool.parent))
@@ -328,7 +332,7 @@ class Lane:
         return "\n".join(f"{p}:{n}  {t.strip()[at(t.strip()):][:500]}" for p, n, t in rows[:30]) + (f"\n{len(rows)} in all" if len(rows) > 30 else "") if rows else "nowhere"
 
     def LOOK(self, words):
-        if self.post and (near := self.post(self.root, words=words, n=6)) is not None:
+        if self.post and isinstance(near := self.post(self.root, words=words, n=6), list):
             return "\n\n".join(f"{p}:{n}\n" + "\n".join(f"{n + i}  {t[:600]}" for i, t in enumerate(text.split("\n")[:24])) for p, n, text in near) or "nothing near that"
         terms, best = sorted({w for w in re.findall(r"[\w-]{4,}", words.lower())}, key=len, reverse=True)[:6], {}
         for p, n, t in self.grep(terms) if terms else []:
@@ -571,6 +575,10 @@ class Loop:
             text = await self.ask(tier, BUILD.format(ask=a.ask, finished=finished, carry=carry, angle="", rules=self.rules, how=FILES, found=f"{near}\n\n# The check, before anything is changed\n{before}"))
             test = await self.test(0, k, text)
             self.say(f"{tier}: {'passes the check' if test[0] else 'does not pass'}")
+            if test[0] and a.quick:
+                self.best, self.open = text, ""
+                self.keep(test)
+                return True
             if test[0]:
                 return await self.judge(0, finished, [text], [test], True, [], [])
             carry = f"\n# The last try, which did not pass\n{text[:20_000]}\n\n{test[1][-4000:]}\n"
@@ -579,11 +587,12 @@ class Loop:
     async def judge(self, n, finished, versions, tests, making, threads, found):
         a = self.a
         work = "\n\n".join(f"# Version {k}\n{v}\n\n# {'What happened when it was put in place' if making else 'The real lines it names'}\n{t[1]}" for k, (v, t) in enumerate(zip(versions, tests), 1))
-        verdict = await self.ask("fable", JUDGE.format(ask=a.ask, finished=finished, count=f"are {len(versions)} versions of it" if len(versions) > 1 else "is the finished thing", rules=self.rules, work=work))
-        m = re.search(r"BEST:\D*(\d+)", verdict)
-        k = min(max(int(m[1]) if m else 1, 1), len(versions)) - 1
-        passed = bool(re.search(r"(?m)^\W*PASS\b", verdict)) and tests[k][0]
-        reasons = re.split(r"(?m)^\W*(?:PASS|BACK)\b", verdict)[-1].strip()
+        said = await self.crowd(self.ask("fable", JUDGE.format(ask=a.ask, finished=finished, count=f"are {len(versions)} versions of it" if len(versions) > 1 else "is the finished thing", rules=self.rules, work=work))
+                                for _ in range(max(1, a.shape[3])))
+        votes = [min(max(int(m[1]) if (m := re.search(r"BEST:\D*(\d+)", v)) else 1, 1), len(versions)) - 1 for v in said] or [0]
+        k = max(set(votes), key=votes.count)
+        passed = sum(bool(re.search(r"(?m)^\W*PASS\b", v)) for v in said) * 2 > len(said) and tests[k][0]        # more than half of them
+        reasons = "\n".join(re.split(r"(?m)^\W*BACK\b", v)[-1].strip() for v in said if re.search(r"(?m)^\W*BACK\b", v))
         note = await self.ask("opus", ADVERSARY.format(ask=a.ask, rules=self.rules, work=versions[k] + (f"\n\n# What happened when it was put in place\n{tests[k][1]}" if making else "")))
         drifted = bool(re.search(r"(?m)^\W*DRIFTED\b", note))
         why = re.split(r"(?m)^\W*(?:TRUE|DRIFTED)\b", note)[-1].strip()
@@ -635,7 +644,8 @@ def main():
     ap.add_argument("--check", metavar="COMMAND", help="make files, and this has to pass in the copy")
     ap.add_argument("--again", metavar="FOLDER", help="go on from this earlier run. The ask is then what is still not right")
     ap.add_argument("--whole", action="store_true", help="with --check: the whole crew at once, not haiku, sonnet and opus in turn first")
-    ap.add_argument("--shape", default="12,4,2,1", help="scouts, checkers, builders, judge (default 12,4,2,1). Wide: 100,50,10,1")
+    ap.add_argument("--quick", action="store_true", help="with --check: what passes the command is done, with no judge. For a strong check only")
+    ap.add_argument("--shape", default="12,4,2,1", help="haiku, sonnet, opus, fable (default 12,4,2,1). Wide: 100,50,10,1")
     ap.add_argument("--rounds", type=int, default=3, help="most times round (default 3)")
     ap.add_argument("--turns", type=int, default=4, help="rounds of looking each worker has (default 4)")
     ap.add_argument("--cap-usd", type=float, default=5.0, help="starts no worker past this (default 5)")

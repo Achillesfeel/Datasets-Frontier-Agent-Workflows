@@ -84,6 +84,8 @@ def build(a, about, out, root, names):
             words.append(x)
     if words:
         found = lane.post(root, words=" ".join(words), n=12)
+        if not isinstance(found, list):
+            found = None
         if found is None:
             sys.exit("pack: to find a place from words, open a lane first: lane.py open PROJECT")
         said = {w for w in re.findall(r"[a-z]{3,}", " ".join(words).lower().replace("_", " "))} - set("the and for what where when how does with from that this are not has get which".split())
@@ -165,7 +167,8 @@ def build(a, about, out, root, names):
         parts.append("# Its last changes\n" + changed.strip())
     if not parts:
         sys.exit("pack: nothing in the project matches that")
-    packet = "\n\n".join(parts)
+    late = ("# What it relies on", "# Imports and", "# Docs that")            # if it has to be cut, these go first
+    packet = "\n\n".join(sorted(parts, key=lambda p: p.startswith(late)))
     Path(out).write_text(packet[:a.max] + ("\n\n(cut here: it was longer)" if len(packet) > a.max else "") + "\n", encoding="utf-8")
     print(f"{out}: {min(len(packet), a.max):,} characters, from {', '.join(dict.fromkeys(n for n, _ in places)) or ', '.join(a.whole)}")
 
