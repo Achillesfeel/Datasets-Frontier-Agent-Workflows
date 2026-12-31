@@ -1,6 +1,6 @@
 # Plan: Frontier Loadout as one product
 
-**Status:** waiting for a go. Nothing below has started.
+**Status:** go given 1 January 2027 for the whole plan. Stage 1 is done: 930 files, each with a home. Stage 2 is part done: 1,794 results with their quotes found in the sources, joined into 50 findings. The last check of those is not run. A rebuild of the eight skills is proposed as the next stage and waits for an answer.
 
 **Done means:** a stranger can open the repository, see what the product is and what is proven, install it and use it. Every document and every number from the two retired plugins is either in its one home here or listed as left out, with the reason.
 
@@ -26,7 +26,7 @@
 
 ## Stages
 
-- [ ] **1. Map.** List every document and result from the old plugins, the history and the private records. Give each one home: here, private, or left out with the reason.
+- [x] **1. Map.** List every document and result from the old plugins, the history and the private records. Give each one home: here, private, or left out with the reason.
   - Check: a script finds no file in the sources that the map does not name.
 - [ ] **2. Evidence.** One table of results in `frontier.db`, one page in `research/`. Each result says how it was measured, when, on what, how many runs, and its limit. Repeats are joined. Where two results disagree, both stay and the page says so.
   - Check: a script matches every number in the README and docs to a row. A bare agent that did not build it checks a sample against the sources.
