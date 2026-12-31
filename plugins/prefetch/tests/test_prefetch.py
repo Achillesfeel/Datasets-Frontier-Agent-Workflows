@@ -1207,3 +1207,54 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual((rows[0]["path"], rows[0]["ok"], rows[0]["data"]), ("repos/a/b", False, None))
         self.assertIn("NaN or Infinity", rows[0]["error"])
         self.assertEqual((rows[1]["ok"], rows[1]["data"]), (True, {"login": "x"}))
+
+
+FAKEBIN = script.parents[1] / "evals/fakebin"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in gh has no extension, so Windows cannot run it")
+def test_eval_batches_run_through_the_stand_in_gh(tmp_path):
+    """The reads the three eval cases describe, through evals/fakebin/gh placed first on PATH. No network."""
+    def batch_of(state, *args):
+        env = dict(os.environ, PATH=str(FAKEBIN) + os.pathsep + os.environ.get("PATH", ""), FAKE_STATE=str(tmp_path / state))
+        run = subprocess.run([sys.executable, "-I", "-B", str(script), *args], capture_output=True, text=True,
+                             encoding="utf-8", env=env, cwd=str(tmp_path), timeout=60)
+        return run.returncode, json.loads(run.stdout)
+
+    repo = "repos/acme/widgets/"
+    # big-batch-with-failures: commit subjects apart from the other reads
+    refs = [f"abc{n}" for n in range(1, 7)]
+    code, got = batch_of("subjects", "--jq", ".commit.message", "--first-line", *(f"{repo}commits/{ref}" for ref in refs))
+    assert code == 0
+    assert [(row["path"], row["data"]) for row in got] == [(f"{repo}commits/{ref}", f"Subject of {ref}") for ref in refs]
+
+    code, got = batch_of("mixed", *(repo + name for name in ("readme-html", "notfound", "ratelimit", "latin")))
+    html, notfound, limited, latin = got
+    assert code == 1, "a failed row must make the exit status nonzero"
+    assert not html["ok"] and "HTML page" in html["error"]
+    assert not notfound["ok"] and "HTTP 404" in notfound["error"]
+    assert limited["ok"], limited
+    assert (tmp_path / "mixed/calls.log").read_text(encoding="utf-8").split().count(repo + "ratelimit") == 2
+    assert latin["ok"] and "invalid UTF-8" in latin["warning"]
+
+    # paginated-list-size-cap-deadline
+    started = time.monotonic()
+    code, got = batch_of("pages", "--paginate", "--max-bytes", "500", "--deadline", "3",
+                         repo + "issues?state=open", repo + "big2000", repo + "slow30")
+    issues, big, slow = got
+    assert code == 1
+    assert issues["ok"] and [item["id"] for item in issues["data"]] == [0, 1, 2, 3, 4, 5]
+    assert not big["ok"] and big["bytes"] > 500 and "--max-bytes 500" in big["error"]
+    assert slow["exit"] == 124 and "--deadline" in slow["error"]
+    assert time.monotonic() - started < 20, "the batch ran on past its deadline"
+
+    # the quota check in the guide, then a spent limit: one lookup of rate_limit, and no call for the rows after it
+    code, got = batch_of("quota", "--jobs", "1", "--jq", ".resources.core.remaining", "rate_limit")
+    assert (code, got[0]["data"]) == (0, "5000")
+    started = time.monotonic()
+    code, got = batch_of("quota", "--jobs", "1", repo + "alwayslimit", repo + "readme")
+    assert code == 1
+    assert "HTTP 429" in got[0]["error"] and "core rate limit is spent and resets at" in got[0]["error"]
+    assert got[1]["error"].startswith("Not requested.") and "resets at" in got[1]["error"]
+    assert (tmp_path / "quota/calls.log").read_text(encoding="utf-8").split() == ["rate_limit", repo + "alwayslimit", "rate_limit"]
+    assert time.monotonic() - started < 10, "a limit that resets in an hour must stop the batch at once"

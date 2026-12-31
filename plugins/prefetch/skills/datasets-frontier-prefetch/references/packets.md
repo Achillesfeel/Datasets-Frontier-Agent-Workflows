@@ -6,6 +6,8 @@ Use this page to check a packet's rules, limits or omissions.
 - Use `packet.py` alone for excerpts of the code and tests that a brief names.
 - Use `folder_packet.py` for a capped overview of a folder.
 - Read [whole-file packets](job-packets.md) when every listed file must arrive complete. The copied files give no protection. Get authority before you run code from them.
+- Read [chunk packets](chunk-packets.md) when every line of a tree must reach some reader, or a packet must hold an exact line range. `folder_packet.py` shows only the start of each file.
+- Read [staged commands](staged-commands.md) when a reader needs the output of commands. `stage.py` runs them. The scripts on this page never run a command.
 - Read [meaning packets](meaning-packets.md) before you run `meaning_packet.py`. The rest of this page covers only `packet.py` and `folder_packet.py`.
 
 ## Cost and authority
@@ -74,6 +76,12 @@ Try one real brief or small folder before you broaden the run.
 - **The brief can be vague.** It may name a `path:line`, a function such as `` `Shelf.add` ``, or nothing. With nothing named, the code is searched for, by meaning on the graphics card when a local model is installed, and the packet says so. Check that it is the code you mean. `--keywords-only` skips the model. It finds less, in about 2 seconds against 24 (the median over the 48 commits below).
 - **Two sizes from one run.** `--max-bytes` (default 24,000) limits the packet and `--wide-bytes` (default 72,000) the wider one, `NAME.wide.md`. The wider one is written only when something was left out. Its second line names the packet it belongs to: `Wider packet of: "NAME.md"`. A later run replaces or removes only the wider packet whose second line names its own packet's file name, letter for letter. Any other packet or empty file at `NAME.wide.md` is left as it is, and the row's `note` says so. A file there that is not a packet at all makes the row fail before anything is written. The named code comes first, then each section gives its best item in turn. **Not included** lists what had no room.
 - **One second pass.** `--missing-from ANSWER` takes a `needs_context` answer (a reader's reply that the packet lacked something) from Bare Agents' `run_oneshot.py --contract` and adds what it asked for. It writes to `--out`, and the same `--out` replaces the first packet without asking: give it a new one to keep both. Pass the answer from the folder its run wrote: `results.jsonl` there must show that run as the last one for that answer, and passed. When the run recorded the answer's digest (`answer_sha256`), the file must still have those bytes. Without a digest, as in Bare Agents 2.8.12 and earlier, the name and any recorded length (`answer_bytes`) are checked. The packet notes explain that the length cannot detect a same-length change. An object recovered from prose (`NAME.recovered.json`) counts only when that run accepted it with `--accept-embedded-json`. An answer with no row there counts only when it is one whole JSON answer of the contract, bare or in one closed fence. Any other answer is refused with the reason, and the packet is not written: run the agent again into a fresh `--out-dir`. Prefetch never writes `results.jsonl`. The limit is then 72,000 bytes. What does not exist goes under **Not found**, so nobody asks a third time.
+- **More than one hop out.** `--depth N` (default 1, at most 4) repeats the two lookups, who uses it and what it calls, from what the hop before found: who uses the users, and what the called code calls. Each further hop has its own sections, such as **Who uses it, 2 hops out**, and each heading there says the distance and the name it was reached by. They come after every other section, inside the same `--max-bytes` and `--wide-bytes`, so the nearest evidence keeps its place. At most 12 names are followed from one hop to the next, and code already shown is not followed again. The row gains `depth`, `hops` (for each distance: `uses`, `calls` and `left_out`, the count that had no room) and `not_followed` (what went past the 12). Every hop is matched by name, so a match is more likely to be unrelated code the further out it is. It shows where to look and does not prove who calls what.
+
+  ```text
+  python -I -B scripts/packet.py --root . --brief "WORK/brief.md" --out "WORK/DEEP.md" --for slice --depth 2
+  ```
+
 - **Many slices at once.** Put `"for": "slice"` on each line of a `--list-file`. The project is read once for all of them.
 - **Everything is matched by name.** A call made through a variable, a name built at run time or a config file is not found. The packet shows where to look. It does not prove who calls what.
 - Git is only read. Nothing the repository configures is run, and nothing is fetched. A shallow clone has only the history it holds.
@@ -86,7 +94,7 @@ The path rules, guards and secret rules below hold with `--for` too. The excerpt
 
 ### Paths and guards
 
-- Write `path` or `path:line`, relative to `--root`. Both slash styles work.
+- Write `path`, `path:line` or `path:START-END`, relative to `--root`. Both slash styles work.
 - A path with a space cannot be named: the parser splits it and may find a different file. Leave that file out of the brief, read it directly, and say so in your answer.
 - The script refuses absolute paths, even inside the root.
 - It resolves `..` and links, then refuses targets outside the root.
@@ -98,7 +106,9 @@ The path rules, guards and secret rules below hold with `--for` too. The excerpt
 
 - A named line shows 30 lines either side by default. Change this with `--span`.
 - A path without a line shows the first 60 lines by default, or twice `--span`.
-- A line past the end adds a note and shows the start of the file.
+- A range, such as `scripts/packet.py:20-32`, shows exactly those lines, both ends included. `--span` neither widens nor clips it, and it stays whole when other excerpts are narrowed for size. With `--for` it is not widened to the whole function. A range that runs past the end stops at the last line. A brief written earlier with `path:N-M` now gets exactly lines N to M, where it used to get the window around line N. A line followed by a date or a third number, such as `app.py:3-2024-01-05`, is still one line.
+- A line past the end adds a note and shows the start of the file. So does a range that starts past the end or is written backwards.
+- A range is still subject to `--max-bytes`: one that does not fit is dropped whole and listed under **Not included**, never cut short. When it is the only code named, the row warns that no source excerpt fits, or fails with `--for`. Raise the limit or name a shorter range.
 - Test matching looks for a named file's stem and shows up to five lines per test file.
 - A match does not prove coverage, and the script never runs tests.
 - `--tests` replaces the default patterns: `tests/**/*.py`, `**/test_*.py`, `**/*_test.py`, `**/*.test.*` and `**/*.spec.*`. Repeat it for more patterns.
@@ -127,7 +137,7 @@ Save one JSON object per line as `WORK/briefs.jsonl`. Save a second brief as `WO
 python -I -B scripts/packet.py --list-file "WORK/briefs.jsonl" --jsonl
 ```
 
-- A line may also hold `out`, `span`, `commands`, `max_bytes`, `tests`, `for`, `wide_bytes`, `missing_from` and `keywords_only`.
+- A line may also hold `out`, `span`, `commands`, `max_bytes`, `tests`, `for`, `wide_bytes`, `missing_from`, `keywords_only` and `depth`.
 - Paths in the list start from the current folder, not the list file.
 - Give each brief its own `out`. Two briefs that would write one file, such as two in one folder that both default to `PREFETCH.md`, are refused with exit 2 before anything is written. With `--for`, a brief's `NAME.wide.md` counts as its file too, so do not give another brief that name.
 - Do not combine `--list-file` with `--root`, `--brief` or `--out`.

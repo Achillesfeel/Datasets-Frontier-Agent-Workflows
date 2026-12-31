@@ -2,6 +2,7 @@
 
   index.py build ROOT INDEX --model DIR [--seconds N] [--max-tokens 256] [--token-budget N] [--readers 16] [--meter 10]
   index.py status INDEX
+  index.py query INDEX "plain words" [--top 8] [--model DIR] [--json]
   index.py tune ROOT --model DIR [--chunks 1024] [--device auto]
 
 build can be stopped and started as often as you like: it stops cleanly at --seconds, when a file named STOP
@@ -20,11 +21,19 @@ new, the rates, and where the time went. Three things can limit a run and the me
 8,192 above. tune times three token limits and four budgets on ROOT's own text and names the fastest for this machine.
 It writes nothing to ROOT or an index. With --device auto, a first run saves the device choice beside the model. A
 setting the card cannot hold is reported and the rest still run.
+
+query ranks a saved index against plain words, once, with no holder running: it reads the shards, embeds the words and
+prints the score, path:first-last and the count of identical copies of the best --top chunks. It writes nothing in
+the index or the project; a first run on a machine times the devices and saves the choice beside the model, as build
+does. It needs the same packages and model as build. Left out, --model is the model the index names, looked for where
+build looks: $PREFETCH_MODEL_DIR, the default folder, then that name in each model place.
 """
 import argparse
 import collections
 import contextlib
 import json
+import math
+import os
 import queue
 import random
 import signal
@@ -340,6 +349,129 @@ def status(a):
                       "max_tokens": m["max_tokens"], "index_mb": round(size / 1e6, 1)}))
 
 
+def load(index):
+    """(manifest, vectors, hashes) of a saved index, read as save.py laid it out. Nothing is locked or written."""
+    import numpy as np
+    d = Path(index)
+    m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+    again = "build the index again"
+    if not isinstance(m, dict):                  # holder.py asks the same three things of a manifest before it starts
+        raise ValueError(f"manifest.json is not an object; {again}")
+    if type(m.get("max_tokens")) is not int or m["max_tokens"] <= 0:
+        raise ValueError(f"manifest.json has no valid max_tokens; {again}")
+    if not isinstance(m.get("shards"), list) or any(type(n) is not int or n < 0 for n in m["shards"]):
+        raise ValueError(f"manifest.json has no valid list of shards; {again}")
+    parts, hashes = [], []
+    for n in m["shards"]:
+        _, vectors, names = save.shard_files(n)
+        part, rows = np.load(d / vectors), (d / names).read_text(encoding="ascii").split()
+        if part.ndim != 2 or part.dtype.kind != "f" or (parts and part.shape[1] != parts[0].shape[1]):
+            raise ValueError(f"{vectors} is not a table of vectors as wide as the others (its shape is {part.shape}); {again}")
+        if len(part) != len(rows):               # a cut-off write or a restored file: every later row would be another chunk's
+            raise ValueError(f"shard {n:05d} of the index does not agree with itself: {len(part)} vectors and "
+                             f"{len(rows)} hashes; build the index again")
+        parts.append(part)
+        hashes += rows
+    vec = np.concatenate(parts).astype(np.float32) if parts else np.zeros((0, 1), dtype=np.float32)
+    return m, vec, hashes
+
+
+def files(index):
+    """The record of each file the index holds now: a later line replaces an earlier one, and a removal ends it."""
+    held, journal = {}, Path(index) / "files.jsonl"
+    if journal.is_file():
+        with open(journal, encoding="utf-8", errors="surrogateescape") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                    path = r["p"]
+                except (ValueError, KeyError, TypeError):
+                    continue                     # a line cut off by a crash
+                if r.get("deleted"):
+                    held.pop(path, None)
+                else:
+                    held[path] = r
+    return list(held.values())
+
+
+def chunk_places(index):
+    """{chunk hash: [(path, first, last)]} over the files the index holds. A record or chunk that is not as build writes
+    it points nowhere a reader could open, so it is left out, as a line cut off by a crash is."""
+    where = {}
+    for r in files(index):
+        cut = r.get("c") or ()
+        if not isinstance(r["p"], str) or not isinstance(cut, (list, tuple)):
+            continue
+        for c in cut:
+            if (isinstance(c, (list, tuple)) and len(c) == 3 and type(c[0]) is int and type(c[1]) is int
+                    and isinstance(c[2], str)):
+                where.setdefault(c[2], []).append((r["p"], c[0], c[1]))
+    return where
+
+
+def query_model(given, kept):
+    """The model folder to embed the words with: the one given, else the model the index names, found as build finds one."""
+    made = Path(str(kept or "")).name            # build keeps the folder's name, not where it was
+
+    def same(folder):
+        # Build kept the name as it was typed, which for a link is the link's own name; the folder a link leads to, and
+        # the folder behind `.`, count as well.
+        names = {Path(folder).name, Path(os.path.abspath(folder)).name, Path(folder).resolve().name}
+        return not made or any(made.casefold() == n.casefold() if sys.platform == "win32" else made == n for n in names)
+
+    if given:
+        tried = [mp.model_dir(given)]
+    else:                                        # $PREFETCH_MODEL_DIR or the default, then that name in each model place
+        tried = [mp.model_dir(None)] + [mp.model_dir(place / made) for place in mp.MODEL_PLACES if made]
+        tried = [t for t in tried if t[1] and same(t[0])][:1] or tried[:1]
+    d, onnx = tried[0]
+    if not onnx:
+        raise ValueError(f"no embedding model in {d} (it needs model.onnx and tokenizer.json): give the folder the index "
+                         "was built with as --model" + (f"; its name was {made}" if made else ""))
+    if not same(d):
+        raise ValueError(f"the index was built with {made}, and {d} is another model: its vectors would not compare. "
+                         "Give that model's folder as --model")
+    return d
+
+
+def query(a):
+    """One meaning search of a saved index, with no holder: the best a.top chunks, each a pointer and not its text."""
+    import numpy as np
+    t = time.perf_counter()
+    m, vec, hashes = load(a.index)
+    where = chunk_places(a.index)
+    load_s = time.perf_counter() - t
+    model = query_model(a.model, m.get("model"))
+    found, t = [], time.perf_counter()
+    if any(h in where for h in hashes):          # an index with nothing to show never loads the model
+        try:
+            g = gpu.Gpu(model, max_tokens=m["max_tokens"])
+        except ImportError as exc:
+            raise ValueError(f"{exc}: query needs numpy, onnxruntime and tokenizers, as build does; "
+                             "see references/meaning-packets.md") from exc
+        q = np.asarray(g.embed([a.text])[0], dtype=np.float32)
+        if q.shape[0] != vec.shape[1]:
+            raise ValueError(f"the model in {model} gives vectors of {q.shape[0]} numbers and the index holds {vec.shape[1]}: "
+                             "give the model the index was built with as --model")
+        scores = vec @ q
+        for i in np.argsort(-scores, kind="stable"):
+            places = where.get(hashes[i])        # none: the file that held this chunk has changed or gone
+            if places and math.isfinite(scores[i]):      # a damaged vector has no rank, and NaN is not JSON
+                found.append({"score": round(float(scores[i]), 3), "path": places[0][0], "first": places[0][1],
+                              "last": places[0][2], "copies": len(places) - 1})
+                if len(found) == a.top:
+                    break
+    answer_s = time.perf_counter() - t
+    if a.json:
+        print(json.dumps({"vectors": len(hashes), "top": a.top, "model": str(model), "max_tokens": m["max_tokens"],
+                          "load_seconds": round(load_s, 2), "answer_seconds": round(answer_s, 2), "results": found}))
+        return
+    print(f"{len(hashes):,} vectors loaded in {load_s:.1f}s; answered in {answer_s:.2f}s")
+    for r in found:
+        print(f"  {r['score']:.3f}  {mp.folder_packet.one_line(r['path'])}:{r['first']}-{r['last']}"
+              + (f"   (+{r['copies']} identical copies)" if r["copies"] else ""))
+
+
 def sample(root, most):
     """Up to `most` chunks from files spread over the project, reading no more files than that takes. Same tree, same chunks."""
     files = sorted(rel for rel, size in mp.folder_packet.scan(root)[0]
@@ -415,6 +547,12 @@ def main(started=None):
     b.add_argument("--meter", type=float, default=METER_S, help=f"Seconds between meter lines (default {METER_S}; 0 turns it off).")
     s = sub.add_parser("status")
     s.add_argument("index")
+    qy = sub.add_parser("query", help="one meaning search of a saved index, with no holder running")
+    qy.add_argument("index")
+    qy.add_argument("text", help="Plain words to search for.")
+    qy.add_argument("--top", type=int, default=8, help="Chunks to show (default 8).")
+    qy.add_argument("--model", help="The folder of the model the index was built with (default: that model, found by its name in the usual model places).")
+    qy.add_argument("--json", action="store_true", help="Print one JSON object and no table.")
     t = sub.add_parser("tune", help="time each token limit and budget on this machine")
     t.add_argument("root")
     t.add_argument("--model", required=True)
@@ -428,12 +566,14 @@ def main(started=None):
         for flag, least in (("--seconds", 0), ("--max-tokens", 1), ("--token-budget", 0), ("--meter", 0)):
             if getattr(a, flag[2:].replace("-", "_")) < least:
                 ap.error(f"{flag} must be at least {least}")
+    if a.cmd == "query" and a.top < 1:
+        ap.error("--top must be at least 1")
     if a.cmd == "tune" and a.chunks < 1:
         ap.error("--chunks must be at least 1")
     if a.cmd == "build" and not a.token_budget:
         a.token_budget = default_budget(a.max_tokens)
     try:
-        {"build": build, "status": status, "tune": tune}[a.cmd](a)
+        {"build": build, "status": status, "query": query, "tune": tune}[a.cmd](a)
     except (OSError, ValueError) as exc:
         if not getattr(a, "changing", False):      # nothing indexed yet: a bad ROOT, INDEX or option
             ap.error(str(exc))

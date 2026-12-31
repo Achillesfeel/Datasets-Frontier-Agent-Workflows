@@ -30,6 +30,9 @@ TWIN_CHARS = 20                           # a shorter line is alike by chance
 TOGETHER = 30                             # a commit that changes more files than this says nothing about which belong together
 LONG = 150                                # a longer function is shown around the named line, not whole
 GIT_SECONDS = 30
+FOLLOW = 12                               # with --depth: the most names followed from one hop to the next
+FOLLOW_LINES = 20                         # and the most use lines of one file looked at to name its callers
+USES, CALLS = "Who uses it", "What it calls and reads"
 KEYWORDS = frozenset("if for while switch catch return else do try with match case when until elif except assert not and or in is new "
                      "throw typeof sizeof await yield lambda print len str int float bool list dict set tuple range open super isinstance "
                      "sorted min max sum any all zip map filter enumerate getattr setattr hasattr repr type".split())
@@ -161,6 +164,14 @@ class Target:
             here = self.names.setdefault(rel, [])
             for line in asked:
                 around = project.holding(rel, line) if line else []
+                # A range is shown as asked, never widened to its function. It is known by its `end`, not by its class:
+                # run as a script, packet.py is the module __main__, and its Span is not the packet.Span seen here.
+                if getattr(line, "end", None) is not None:
+                    here += [name for _, _, name in around[:1] if not name.startswith("__")]
+                    here += [name for n, name, _ in project.definitions(rel) if line < n <= line.end]
+                    if project.lines(rel):
+                        self.ranges.setdefault(rel, []).append((int(line), line.end))
+                    continue
                 for first, last, name in around[:2]:
                     if name.startswith("__") and name != around[-1][2]:
                         continue                              # __init__ is used by its class's name
@@ -202,17 +213,27 @@ def block(rel, body, numbers, around, what="", most=60):
 
 
 class Item:
-    def __init__(self, section, rel, text, place=None):
+    def __init__(self, section, rel, text, place=None, hits=(), at=None):
         self.section, self.rel, self.text, self.place = section, rel, text, place or packet.inline(rel)
+        self.hits, self.at = hits, at       # for --depth: the lines that use it; (first line, last line, name) of what is called
 
 
 def who_uses(target):
     """The files that use a named definition, most uses first. A name defined in more than one place counts only in a
     file that also mentions the named file, so a common method name does not bring in unrelated callers. For a place
     outside any definition: the files that load that file."""
-    p, uses = target.project, {}                               # file -> ({lines that use it}, {lines that only import or note it})
-    for rel, names in target.names.items():
-        stem, shown = has(Path(rel).stem), target.ranges.get(rel, [])
+    uses = uses_of(target.project, target.names, target.ranges)
+    order = sorted(uses.items(), key=lambda u: (-len(u[1][0]), u[0] not in target.names, u[0]))
+    return [Item(USES, rel, block(rel, target.project.lines(rel), sorted(real or aside)[:8], 2), hits=sorted(real))
+            for rel, (real, aside) in order]
+
+
+def uses_of(p, named, ranges):
+    """{file: ({lines that use a name}, {lines that only import or note it})} for named, {file: [names defined there]}.
+    ranges, {file: [(first, last)]}, are the lines of those definitions themselves, which are not uses."""
+    uses = {}
+    for rel, names in named.items():
+        stem, shown = has(Path(rel).stem), ranges.get(rel, [])
         patterns = [(has(n), len({r for r, _ in p.index.get(n, [])}) > 1) for n in names]
         for other in p.code:
             body = p.lines(other)
@@ -230,14 +251,20 @@ def who_uses(target):
             for n in hits:
                 aside = names and re.match(r"\s*(?:from|import|use|require|using|#|//|\*)", body[n - 1])
                 uses.setdefault(other, (set(), set()))[bool(aside)].add(n)
-    order = sorted(uses.items(), key=lambda u: (-len(u[1][0]), u[0] not in target.names, u[0]))
-    return [Item("Who uses it", rel, block(rel, p.lines(rel), sorted(real or aside)[:8], 2)) for rel, (real, aside) in order]
+    return uses
 
 
 def what_it_calls(target):
     """The start of each project function that the named code calls, and each setting it reads, in that order."""
-    p, seen, out = target.project, {(r, n) for r, names in target.names.items() for n in names}, []
-    for rel, ranges in target.ranges.items():
+    seen = {(r, n) for r, names in target.names.items() for n in names}
+    return calls_from(target.project, target.ranges, seen)
+
+
+def calls_from(p, ranges, seen, section=CALLS, how=""):
+    """what_it_calls for any ranges, {file: [(first, last)]}. seen, a set of (file, name), holds what is already shown
+    and gets each new one. how: words for the heading after the name."""
+    out = []
+    for rel, ranges in ranges.items():
         body = p.lines(rel)
         for a, b in ranges:
             text = "\n".join(body[a - 1:b])
@@ -254,8 +281,67 @@ def what_it_calls(target):
                 end = p.extent(other, start)
                 shown = range(start, min(end, start + 24) + 1)
                 more = f" (first {len(shown)} of {end - start + 1} lines)" if len(shown) < end - start + 1 else ""
-                out.append(Item("What it calls and reads", other, block(other, p.lines(other), shown, 0, f" `{name}`{more}"), f"{packet.inline(other)}:{start} {name}"))
+                out.append(Item(section, other, block(other, p.lines(other), shown, 0, f" `{name}`{more}{how}"), f"{packet.inline(other)}:{start} {name}",
+                                at=(start, end, name)))
     return out
+
+
+def hop_title(section, distance):
+    """The heading of a section at that distance: the plain one for the first hop."""
+    return section if distance == 1 else f"{section}, {distance} hops out"
+
+
+def further(target, uses, calls, depth, follow=None):
+    """(sections, what was not followed) for hops 2 to depth: who uses the users, and what the called code calls.
+    uses and calls are the first hop's items. Each hop repeats the same lookup by name from what the hop before found,
+    so it is weaker evidence than that hop and its headings say how far out it is. Nothing is shown twice, a call that
+    leads back to code already shown ends there, and at most `follow` names go from one hop to the next."""
+    p, follow = target.project, follow or FOLLOW
+    start = {(rel, name) for rel, names in target.names.items() for name in names}
+    users, called = set(start), start | {(i.rel, i.at[2]) for i in calls}
+    shown = {i.rel: set(i.hits) for i in uses}                 # file -> the use lines already in the packet
+    sections, skipped = [], []
+
+    def limited(found, hop, what):
+        if len(found) > follow:
+            skipped.append(f"{hop} hops out: {len(found) - follow} more {what} not followed (the limit is {follow} names a hop)")
+        return found[:follow]
+
+    for hop in range(2, depth + 1):
+        callers = []                                           # (file, name, first line, last line) of each function that used it
+        for item in uses:
+            for n in item.hits[:FOLLOW_LINES]:
+                for first, last, name in p.holding(item.rel, n)[:1]:
+                    if (item.rel, name) not in users:
+                        users.add((item.rel, name))
+                        callers.append((item.rel, name, first, last))
+        callers = limited(callers, hop, "users were")
+        named, ranges = {}, {}
+        for rel, name, first, last in callers:
+            named.setdefault(rel, []).append(name)
+            ranges.setdefault(rel, []).append((first, last))
+        found = []
+        for rel, (real, _) in uses_of(p, named, ranges).items():
+            new = [n for n in sorted(real - shown.get(rel, set()))[:FOLLOW_LINES]
+                   if not any((rel, name) in users for _, _, name in p.holding(rel, n)[:1])]
+            if new:
+                body = p.lines(rel)
+                via = [name for name in dict.fromkeys(n for names in named.values() for n in names)
+                       if any(has(name).search(body[n - 1]) for n in new)][:3]
+                shown.setdefault(rel, set()).update(new)
+                found.append((-len(new), rel, new, ", ".join(f"`{v}`" for v in via)))
+        uses = [Item(hop_title(USES, hop), rel, block(rel, p.lines(rel), new[:8], 2, f" ({hop} hops out, by name: uses {via})"), hits=new)
+                for _, rel, new, via in sorted(found)]
+        deeper = []
+        for item in limited(calls, hop, "called names were"):
+            first, last, name = item.at
+            how = f" ({hop} hops out, by name: reached from `{name}`)"
+            deeper += calls_from(p, {item.rel: [(first, min(last, first + LONG - 1))]}, called, hop_title(CALLS, hop), how)
+        calls = deeper
+        sections += [uses, calls]
+        if not uses and not calls:
+            break
+    return sections, skipped
 
 
 def same_code(target):

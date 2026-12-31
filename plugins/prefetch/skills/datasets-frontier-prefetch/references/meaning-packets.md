@@ -2,7 +2,7 @@
 
 Use meaning packets when a plain-language report names no file. The script ranks project code against each report and writes one numbered packet per report. For a single job, [`packet.py --for job`](packets.md#a-head-start-on-a-job) runs the same search and adds the users, tests, docs and history of what it finds.
 
-- Run every command from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`.
+- Each command gives its script as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it runs from any folder. Claude Code fills that name in on the skill page only. When you run a command from this page by hand, substitute the skill folder's full path, or set a shell variable of that name first. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`.
 - Use `python3` instead of `python` on Linux and macOS.
 - Replace uppercase names with your own paths, and quote paths that contain spaces.
 - Keep reports, packets and jobs outside the project. If they are inside it, a [live holder](#choose-one-off-or-live) searches reports and earlier packets as if they were project code. A one-off run leaves this run's reports and earlier packets out of its search.
@@ -18,7 +18,7 @@ Use meaning packets when a plain-language report names no file. The script ranks
 Write one question in `REPORTS/one.md`, then run the smallest check.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --root PROJECT --report REPORTS/one.md --out-dir PACKETS-trial --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --root PROJECT --report REPORTS/one.md --out-dir PACKETS-trial --max-bytes 8000 --wide-bytes 24000
 ~~~
 
 - Expect exit 0 and a row with `"ok": true`. `"method"` is `"keywords+meaning"` with a local model and `"keywords"` without one. `ran_on` names the device.
@@ -30,7 +30,7 @@ Keep each report well below `--max-bytes`. The packet holds the report too, and 
 Broaden to a folder of reports once that packet shows the function or symbol the report asks about. If it does not, add a symbol name or a word from the code to the report and rerun in a new folder. The project is indexed once for all the reports in a run, so pass related reports together.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --code-first --root PROJECT --reports-dir REPORTS --out-dir PACKETS --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --code-first --root PROJECT --reports-dir REPORTS --out-dir PACKETS --max-bytes 8000 --wide-bytes 24000
 ~~~
 
 - Use `--code-first` for implementation questions only. It skips common tests, prose and configuration files.
@@ -56,7 +56,7 @@ Exit 1 means at least one report failed. The other packets still exist. Read `er
 Retry only the failed report in a new folder.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --root PROJECT --report REPORTS/failed.md --out-dir PACKETS-retry --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --root PROJECT --report REPORTS/failed.md --out-dir PACKETS-retry --max-bytes 8000 --wide-bytes 24000
 ~~~
 
 The fixed packet stays in `PACKETS-retry`. [`questions.py pack`](#grouped-questions) reads one folder, so pack `PACKETS-retry` as its own job with a new `JOB` name. Use `PACKETS-retry/wide` for its second pass.
@@ -82,7 +82,7 @@ Meaning ranking is optional. It needs Python packages and a local ONNX embedding
 The model folder needs `tokenizer.json` and either `model.onnx` or `onnx/model.onnx`. `BAAI/bge-small-en-v1.5` (133 MB) is a good first model. If no such folder exists yet, ask the user to download the model's ONNX files into `MODEL`, or to approve your download command. Use that environment's Python to probe it.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --probe --model-dir MODEL
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --probe --model-dir MODEL
 ~~~
 
 - Expect an empty `missing` list and a `fastest` device. Exit 0 alone does not prove that meaning ranking works.
@@ -91,7 +91,7 @@ python -I -B scripts/meaning_packet.py --probe --model-dir MODEL
 Test one report before a full batch.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --root PROJECT --report REPORTS/one.md --out-dir PACKETS-meaning --model-dir MODEL --device auto --batch low --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --root PROJECT --report REPORTS/one.md --out-dir PACKETS-meaning --model-dir MODEL --device auto --batch low --max-bytes 8000 --wide-bytes 24000
 ~~~
 
 - Expect `"method": "keywords+meaning"`. Check `ran_on` for the device and `note` for any fallback.
@@ -180,7 +180,7 @@ Readers almost never guessed: 2 wrong answers in 270. When the code was not in t
 - **Live** uses `--live-index LANE/index` to ask a running holder. The holder refreshes once per command and uses its own single model. The refresh compares size and modified time, so see the [limits](live-directory.md#limits) for an edit that keeps both.
 
 ~~~bash
-python -I -B scripts/meaning_packet.py --live-index LANE/index --root PROJECT --reports-dir REPORTS --out-dir PACKETS-live --code-first --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --live-index LANE/index --root PROJECT --reports-dir REPORTS --out-dir PACKETS-live --code-first --max-bytes 8000 --wide-bytes 24000
 ~~~
 
 - Leave out `--keywords-only`, `--model-dir`, `--device`, `--batch` and `--vector-cache`.
@@ -205,17 +205,25 @@ Fix failed rows first, because `pack` cannot see missing packets. Keep each job 
 Pack only packets for implementation questions. Put reports about tests or docs in their own reports folder and build them into their own output folder, so `pack` never sees them. Read those packets yourself, because `check` gives exit 1 for any answer that cites tests or docs.
 
 ~~~bash
-python -I -B scripts/questions.py pack PACKETS JOB --size 4
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/questions.py" pack PACKETS JOB --size 4
 ~~~
 
 - Expect exit 0 and a `questions` count equal to the number of main packets in `PACKETS`, one per report with `"ok": true`. `JOB` must not already exist.
-- Launch with `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents): `--prompt-file JOB/steps.txt --packets-dir JOB/in --out-dir JOB/out`. Its [commands page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md#grouped-questions) has the full line.
-- Run it with the free `--plan` first, and check that against the job’s approval and remaining allowance. Leave out `--contract`: the generated steps set their own answer form.
+- Launch with `run_oneshot.py` from [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents): `--prompt-file JOB/steps.txt --packets-dir JOB/in --out-dir JOB/out`. The line below is ready to paste, and its [commands page](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/plugins/bare-agents/skills/datasets-frontier-bare-agents/references/commands.md#grouped-questions) explains each part.
+
+~~~bash
+python -I -B "BARE_AGENTS_SKILL/scripts/run_oneshot.py" --prompt-file "JOB/steps.txt" --packets-dir "JOB/in" --out-dir "JOB/out" --model haiku --jobs 4 --budget-usd 0.20 --plan
+~~~
+
+- `BARE_AGENTS_SKILL` is the full path of the Bare Agents skill folder, which is not this skill's folder. In a clone it is `plugins/bare-agents/skills/datasets-frontier-bare-agents`. Prefetch does not run this line: the chat that launches the readers does.
+- `--model` and `--budget-usd`, the most one reader may spend, are the user's to choose. The values shown are examples. `--jobs` is how many readers run at once.
+- With `--plan` the line is free: it prints an estimate and starts no reader. Check that against the job’s approval and remaining allowance. After the user approves the plan, run the same line without `--plan`. Add `--cap-usd` to refuse a batch above the approved total.
+- Leave out `--contract`: the generated steps set their own answer form.
 
 Check the answers with the same `--root` you gave `meaning_packet.py`. The cited paths are relative to it.
 
 ~~~bash
-python -I -B scripts/questions.py check "PACKETS" "JOB" --root "PROJECT" > "JOB/checked.json"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/questions.py" check "PACKETS" "JOB" --root "PROJECT" > "JOB/checked.json"
 ~~~
 
 - `quote_checked` means the quote matches the packet and the current file. You still judge the conclusion.
@@ -227,14 +235,14 @@ python -I -B scripts/questions.py check "PACKETS" "JOB" --root "PROJECT" > "JOB/
 Prepare one second pass if any rows say `needs_context`.
 
 ~~~bash
-python -I -B scripts/questions.py pack "PACKETS/wide" "SECOND" --retry "JOB/checked.json"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/questions.py" pack "PACKETS/wide" "SECOND" --retry "JOB/checked.json"
 ~~~
 
 - The check output can include source paths, quotes and answers. Keep both check outputs, `JOB/checked.json` and `SECOND/checked.json`, in their private job folders and use fresh output names. `--retry` reads a check output saved as UTF-8 with or without a byte order mark, or UTF-16 with a byte order mark.
 - Run the launcher's free `--plan` for `SECOND` and check that the existing approval and remaining allowance cover it. If they do, launch it the same way as `JOB`: `--prompt-file SECOND/steps.txt --packets-dir SECOND/in --out-dir SECOND/out`. If they do not, stop and ask the user.
 
 ~~~bash
-python -I -B scripts/questions.py check "PACKETS/wide" "SECOND" --root "PROJECT" > "SECOND/checked.json"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/questions.py" check "PACKETS/wide" "SECOND" --root "PROJECT" > "SECOND/checked.json"
 ~~~
 
 Stop after the second pass. `--retry` skips `invalid` rows, so recover those and any remaining questions directly. Search the project for a symbol from the report, open the source file and confirm the answer there.

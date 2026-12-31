@@ -1934,3 +1934,82 @@ class CappedRead(unittest.TestCase):
         gh = FakeGh(chunks=1, first=b"[" + b"1," * 49 + b"1]")  # 101 bytes
         code, row = self.read(gh, "--max-bytes", "101")
         self.assertEqual((code, row["ok"], row["data"], gh.killed), (0, True, [1] * 50, False))
+
+
+# ---- a range a brief names as path:START-END ---------------------------------------------------------------------
+
+def ranged(tmp_path, capsys, brief, *more, lines=200):
+    """(exit code, row, packet text) for a brief about big.py, a file of `lines` numbered lines."""
+    root = tmp_path / "repo"
+    root.mkdir(exist_ok=True)
+    (root / "big.py").write_text("".join(f"row_{n} = {n}\n" for n in range(1, lines + 1)), encoding="utf-8", newline="\n")
+    (tmp_path / "brief.md").write_text(brief, encoding="utf-8")
+    out = tmp_path / "PREFETCH.md"
+    code = packet.main(["--root", str(root), "--brief", str(tmp_path / "brief.md"), "--out", str(out), *more])
+    row = json.loads(capsys.readouterr().out)[0]
+    return code, row, out.read_text(encoding="utf-8") if row["ok"] else ""
+
+
+def rows_shown(text):
+    return [int(n) for n in re.findall(r"(?m)^ *\d+  row_(\d+) = ", text)]
+
+
+def test_a_range_in_a_brief_is_one_mention_with_its_first_and_last_line():
+    found = packet.mentions("See src/app.py:10-20 and app.py:7 here, not v1.2-3")
+    assert [(w, p, int(n)) for w, p, n in found] == [("src/app.py:10-20", "src/app.py", 10), ("app.py:7", "app.py", 7)]
+    assert found[0][2].end == 20 and not isinstance(found[1][2], packet.Span)
+
+
+def test_a_named_range_is_shown_exactly_and_span_does_not_clip_it(tmp_path, capsys):
+    code, row, text = ranged(tmp_path, capsys, "Read big.py:40-140 first.\n", "--span", "5")
+    assert code == 0 and row["files"] == ["big.py"]
+    assert rows_shown(text) == list(range(40, 141))
+    assert "### `big.py` lines 40-140 of 200\n" in text
+
+
+def test_a_named_range_is_not_widened_by_span_either(tmp_path, capsys):
+    _, _, text = ranged(tmp_path, capsys, "Read big.py:40-42 first.\n")
+    assert rows_shown(text) == [40, 41, 42]
+
+
+def test_a_line_followed_by_a_date_or_more_numbers_is_still_one_line(tmp_path, capsys):
+    for brief in ("Read big.py:100-2024-01-05 first.\n", "Read big.py:100-120-140 first.\n"):
+        assert packet.mentions(brief)[0][1:] == ("big.py", 100) and not isinstance(packet.mentions(brief)[0][2], packet.Span)
+        _, _, text = ranged(tmp_path, capsys, brief, "--span", "5")
+        assert rows_shown(text) == list(range(95, 106))
+    for brief in ("Read big.py:100-120-then stop.\n", "Read big.py:100-120.\n", "Read big.py:100-120, then stop.\n"):
+        assert str(packet.mentions(brief)[0][2]) == "100-120"               # a range still ends at ordinary punctuation
+
+
+def test_a_bare_path_and_a_single_line_keep_their_windows(tmp_path, capsys):
+    _, _, text = ranged(tmp_path, capsys, "Read big.py first.\n", "--span", "5")
+    assert rows_shown(text) == list(range(1, 11))
+    _, _, text = ranged(tmp_path, capsys, "Read big.py:100 first.\n", "--span", "5")
+    assert rows_shown(text) == list(range(95, 106))
+
+
+def test_a_range_stays_whole_when_the_windows_are_narrowed_for_size(tmp_path, capsys):
+    brief = "Read big.py:10-80 and big.py:150 first.\n"
+    _, _, roomy = ranged(tmp_path, capsys, brief)
+    assert rows_shown(roomy) == list(range(10, 81)) + list(range(120, 181))
+    _, row, tight = ranged(tmp_path, capsys, brief, "--max-bytes", str(len(roomy.encode()) - 200))
+    assert row["dropped"] == []
+    assert rows_shown(tight) == list(range(10, 81)) + list(range(130, 171))     # the window gave way, the range did not
+
+
+def test_a_range_past_the_end_stops_at_the_end_and_a_backwards_one_is_reported(tmp_path, capsys):
+    _, _, text = ranged(tmp_path, capsys, "Read big.py:195-900 first.\n")
+    assert rows_shown(text) == list(range(195, 201))
+    code, row, text = ranged(tmp_path, capsys, "Read big.py:30-20 first.\n", "--span", "2")
+    assert code == 0 and "`big.py:30-20`: the range 30-20 ends before it starts" in text
+    assert rows_shown(text) == [1, 2, 3, 4]                                      # as for a line past the end: the start of the file
+    _, _, text = ranged(tmp_path, capsys, "Read big.py:300-310 first.\n", "--span", "2")
+    assert "`big.py:300-310`: line 300-310 is past the end of the file (200 lines)" in text
+
+
+def test_depth_needs_for_and_stays_between_one_and_four(tmp_path, capsys):
+    for more in (["--depth", "2"], ["--for", "slice", "--depth", "5"], ["--for", "slice", "--depth", "0"]):
+        with pytest.raises(SystemExit) as stop:
+            ranged(tmp_path, capsys, "Read big.py:3 first.\n", *more)
+        assert stop.value.code == 2
+        assert "depth" in capsys.readouterr().err

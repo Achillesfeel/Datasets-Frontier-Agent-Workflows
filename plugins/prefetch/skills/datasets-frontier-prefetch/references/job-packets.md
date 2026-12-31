@@ -2,16 +2,18 @@
 
 Use this when the model that will read the packet needs every line of a known set of files. For excerpts around the lines a brief names, use a [code packet](packets.md#code-packets). For who uses the code, its tests, docs and history, use [`packet.py --for`](packets.md#a-head-start-on-a-job). A Bare Agents workflow takes both: the whole files here, and that packet as its `context`. A hand-picked list answers only what is on it: a question about test coverage or callers gets a confident "not covered" when the test file or the CI workflow was left off, so list those too or use `packet.py --for job`. Choose one project and list only the files that model may see. Read each file first. If a file holds a password or key, leave it off the list. Prefetch refuses secret files [by name only](packets.md#secrets). It cannot see a key pasted inside an ordinary file. Do not change the project's files from that read until the command finishes.
 
+The command below gives its script as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it runs from any folder. Claude Code fills that name in on the skill page only. When you run it by hand, substitute the skill folder's full path, or set a shell variable of that name first. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`.
+
 Save a UTF-8 JSON list as `files.json` and pass its path to `--files`. Inside the list, use paths relative to the project with forward slashes. Spell each path with the same upper and lower case as on disk. Order determines the order in the packet.
 
 ```json
 ["src/limits.py", "tests/test_limits.py"]
 ```
 
-From the Prefetch skill directory, `plugins/prefetch/skills/datasets-frontier-prefetch` in a clone, give the command a new output folder outside the project. It refuses an existing folder.
+Give the command a new output folder outside the project. It refuses an existing folder.
 
 ```sh
-python -I -B scripts/job_packet.py --root project --files files.json --out job --max-bytes 300000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/job_packet.py" --root project --files files.json --out job --max-bytes 300000
 ```
 
 `project` and `job` are stand-ins. Replace `project` with the path to your project folder and `job` with the path for the output folder. If the shell cannot find `python`, use `python3`.

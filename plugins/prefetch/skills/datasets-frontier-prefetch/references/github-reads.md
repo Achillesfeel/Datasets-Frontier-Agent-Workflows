@@ -13,21 +13,27 @@ Use [prefetch.py](../scripts/prefetch.py) to batch live, read-only GitHub REST r
 
 ## Read a batch
 
-Run commands from the skill folder. In a clone it is `plugins/prefetch/skills/datasets-frontier-prefetch`. On Linux and macOS, use `python3` instead of `python`.
+Each command gives its script as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it runs from any folder. Claude Code fills that name in on the skill page only. When you run a command from this page by hand, substitute the skill folder's full path, or set a shell variable of that name first. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. On Linux and macOS, use `python3` instead of `python`.
 
 Run the batch directly. It needs no login check or trial read first, because each failed row carries `gh`'s own error.
 
-```text
-python -I -B scripts/prefetch.py --jq .name --first-line licenses/mit licenses/apache-2.0
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jq .name --first-line licenses/mit licenses/apache-2.0
 ```
 
 - Write repository paths in full, such as `repos/OWNER/REPO/commits/REF`.
 - Never use `{owner}`, `{repo}`, `:owner`, `:repo` or `:branch`. `gh` may fill them from the wrong local repository, so the helper refuses these five and any brace. Only a colon right before `owner`, `repo` or `branch` is refused: write it as `%3A`, as in `q=user%3Aowner`. Other colons are fine.
 - Omit the leading slash. The helper refuses full URLs, `..` paths and GraphQL.
 - `--first-line` keeps only the first line of each endpoint's filtered output. Leave it out when a filter yields several lines, such as `.[].name`. It needs a filter for every endpoint.
-- `--jobs` accepts 1 to 16 and defaults to 8.
+- `--jobs` accepts 1 to 16 and defaults to 8. Use `--jobs 1` for a sequential comparison, or a lower width when the service asks for less traffic, for example after a secondary rate limit.
 - If `gh` is missing, or every row fails with a login error or HTTP 401, stop and tell the user. Do not ask for a token.
 - `gh auth status` can confirm a login failure. Keep its output private because it can show account details.
+
+For commit subjects that only GitHub can answer, or the first line of any text field, use `--first-line` with a plain field selector. Each row's `data` is one line, with no body text. The same command works in bash and PowerShell.
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jq .commit.message --first-line "repos/OWNER/REPO/commits/REF1" "repos/OWNER/REPO/commits/REF2"
+```
 
 For long batches, use a list file, because a huge argument list can pass the Windows command-line limit of about 32,767 characters.
 
@@ -35,14 +41,14 @@ For long batches, use a list file, because a huge argument list can pass the Win
 - Save it as UTF-8, or as UTF-16 with a byte order mark.
 - To give one line its own filter, write the endpoint, then a real tab character, then the filter. That filter replaces `--jq` for that line.
 
-```text
-python -I -B scripts/prefetch.py --jq .name --list-file reads.txt
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jq .name --list-file reads.txt
 ```
 
 ## Fetch every page
 
-```text
-python -I -B scripts/prefetch.py --paginate --jq ".[].key" "licenses?per_page=5"
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --paginate --jq ".[].key" "licenses?per_page=5"
 ```
 
 - Without `--paginate`, a list endpoint returns one page.
@@ -56,14 +62,24 @@ python -I -B scripts/prefetch.py --paginate --jq ".[].key" "licenses?per_page=5"
 - Read `$PSVersionTable.PSVersion` first, because the rule for inner double quotes depends on it. In PowerShell 7.2 and earlier, including 5.1, escape them as `\"`.
 
 ```powershell
-python -I -B scripts/prefetch.py --jq '.[] | select(.key == \"mit\") | .name' licenses
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jq '.[] | select(.key == \"mit\") | .name' licenses
 ```
 
 - In PowerShell 7.3 or later with default settings, and in bash, omit those backslashes.
+- In PowerShell, `${CLAUDE_SKILL_DIR}` reads a PowerShell variable, not an environment variable. Write the full path in its place, or set it first with `$CLAUDE_SKILL_DIR = 'FULL PATH'`.
 - Pass an array as `@paths` in PowerShell or `"${paths[@]}"` in bash.
 
 ## Know the limits
 
+A batch needs no quota check first. Before a big one, this free call shows how many core requests the account has left. It does not count against the limit.
+
+```sh
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jobs 1 --jq .resources.core.remaining rate_limit
+```
+
+- If the number is smaller than the batch, send fewer rows, or wait for the reset. `--jq .resources.core.reset` gives it in seconds since 1970, UTC.
+- Search endpoints count against their own limits: read `.resources.search.remaining` or `.resources.code_search.remaining`.
+- When GitHub asks for less traffic, such as a secondary rate limit, run the failed rows again with `--jobs 1` or another width below the default 8.
 - When a rate limit is spent, the helper reads the free `rate_limit` endpoint and shares the answer across the batch. It waits for the reset only if that fits inside `--deadline`. Otherwise it stops at once, and each `error` names the reset time in UTC.
 - `Not requested.` in an `error` means the helper made no call for that row, because the limit was already known to be spent or paused.
 - A secondary rate limit has no reset time that `gh` can show. If the reply states no Retry-After, the helper waits 60 seconds once if that fits, or stops at once.

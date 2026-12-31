@@ -1,12 +1,14 @@
 # Prefetch operations
 
-Start with the [short guide](../SKILL.md). From this skill folder use `python -I -B scripts/NAME.py --help`. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. The examples below also work from another directory if you replace the skill path. Use local commands only on authorised data.
+Start with the [short guide](../SKILL.md). For any script's options, run `python -I -B "${CLAUDE_SKILL_DIR}/scripts/NAME.py" --help`. Each command gives its script as `"${CLAUDE_SKILL_DIR}/scripts/NAME.py"`, so it runs from any folder. Claude Code fills that name in on the skill page only. When you run a command from this page by hand, substitute the skill folder's full path, or set a shell variable of that name first. In a clone the skill folder is `plugins/prefetch/skills/datasets-frontier-prefetch`. Use local commands only on authorised data.
 
 - One or two known reads are usually quicker directly.
 - Use [whole files](job-packets.md) for a change to known text. This is a complete snapshot of each listed file with a hash manifest. A Bare Agents workflow creates this snapshot for you.
 - Before a fix, a review or an agent's brief, [fetch a head start on the job](packets.md#a-head-start-on-a-job) in one command.
 - For only the places a brief names, use a [code packet](packets.md). It holds excerpts around the named lines, so open the file for anything beyond them. For a broad overview, use a folder packet.
-- For questions with unknown locations, use [meaning packets](meaning-packets.md). Keywords alone need no model or index: use them for a few quick questions on a small tree. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM.
+- When every line of a tree must reach some reader, cut it into [chunk packets](chunk-packets.md). A folder packet shows only the start of each file.
+- When a reader with no tools needs the output of a few read-only commands, write [staged commands](staged-commands.md). `stage.py` is the only script here that runs commands, so read that page's checks first. For several known local steps of your own, see [batch local work](batch-local-work.md).
+- For questions with unknown locations, use [meaning packets](meaning-packets.md). Keywords alone need no model or index: use them for a few quick questions on a small tree. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM. For one question of a saved index with no holder running, use [`index.py query`](live-directory.md#search-a-saved-index-once).
 - For a small set of commits in a clone, use [local Git](local-git.md). Batch independent remote reads with the [GitHub helper](github-reads.md).
 - A packet is source material. Check the coverage, freshness, permission boundary and content before use. A size warning does not start workers or approve spending.
 - Release notes are in `CHANGELOG.md` and the development history is in `docs/HISTORY.md`. Both sit at the plugin root, two folders above this skill folder.
@@ -25,7 +27,7 @@ Start with the [short guide](../SKILL.md). From this skill folder use `python -I
 ## Everything for one job
 
 ```bash
-python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --out "<job>/PREFETCH.md" --for job --command "python -m unittest tests.test_x"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --out "<job>/PREFETCH.md" --for job --command "python -m unittest tests.test_x"
 ```
 
 - Use `--for slice` for a small, targeted change and `--for job` when the work also has to check the history, correct the docs and be written up.
@@ -38,7 +40,7 @@ python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --o
 Write one Markdown file per question in `reports/`. Each `reports/NAME.md` produces `packets/NAME.md`. Add `--wide-bytes` to also get `packets/wide/NAME.md`, a second packet at that byte size from the same search.
 
 ```sh
-python -I -B scripts/meaning_packet.py --root project --reports-dir reports --out-dir packets --code-first --max-bytes 8000 --wide-bytes 24000
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/meaning_packet.py" --root project --reports-dir reports --out-dir packets --code-first --max-bytes 8000 --wide-bytes 24000
 ```
 
 This uses the local model on the fastest device, usually the GPU. Add `--live-index LANE/index` to search the index of an open [lane](#keep-a-live-project) instead, or `--keywords-only` to skip the model. Put reports and packets in the private folder described in [Safety](#safety). Read failed rows before continuing. Use [grouped questions](meaning-packets.md#grouped-questions) for several related lookups.
@@ -48,7 +50,7 @@ This uses the local model on the fastest device, usually the GPU. Add `--live-in
 Without `--for`, `packet.py` holds only the places a brief names and the tests that mention those files.
 
 ```bash
-python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BLOCK.md" --command "python -m unittest tests.test_x"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/packet.py" --root "<project>" --brief "<job>/BLOCK.md" --command "python -m unittest tests.test_x"
 ```
 
 - `--root` is the folder the brief's paths belong to. Paths in the brief must resolve inside that root. The brief itself can live elsewhere.
@@ -68,7 +70,7 @@ A reader with no tools cannot open the file. Give it the packet in its prompt an
 A folder packet answers "what is this and what matters in it".
 
 ```bash
-python -I -B "scripts/folder_packet.py" --out-dir packets "<folder 1>" "<folder 2>"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/folder_packet.py" --out-dir packets "<folder 1>" "<folder 2>"
 ```
 
 When this chat will read the packet itself, add `--max-bytes 60000` to the command above before you run it, because a chat carries what it reads on every later call. Then open `packets/<folder name>.md`. The default 300,000-byte packet lists a two-level tree and file types. It includes up to 2,500 bytes from each eligible text file until the packet fills. Check the headings and last line for clipped or omitted files.
@@ -134,7 +136,7 @@ The [exclusions](packets.md#secrets) cover names such as `.env`, `*.pem`, `*.key
 ## GitHub reads
 
 ```bash
-python -I -B "scripts/prefetch.py" --jq .state "repos/OWNER/REPO/pulls/NUMBER1" "repos/OWNER/REPO/pulls/NUMBER2"
+python -I -B "${CLAUDE_SKILL_DIR}/scripts/prefetch.py" --jq .state "repos/OWNER/REPO/pulls/NUMBER1" "repos/OWNER/REPO/pulls/NUMBER2"
 ```
 
 `prefetch.py` runs `gh api` GET requests in parallel through the existing `gh` login.

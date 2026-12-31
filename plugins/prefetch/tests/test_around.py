@@ -884,3 +884,106 @@ def test_a_batch_item_cannot_replace_another_items_wider_packet_by_another_spell
     print("PROOF_REACHED", flush=True)
     assert rows[0]["ok"] and rows[0]["wide"] and not rows[1]["ok"] and "would both write" in rows[1]["error"]
     assert packet.companion_of(tmp_path / "a.wide.md") == "a.md"
+
+
+# ---- a range the brief names, and lookups more than one hop out --------------------------------------------------
+
+def test_a_named_range_is_shown_exactly_with_for_and_still_gets_its_surroundings(tmp_path, capsys):
+    project(tmp_path, "Look at store.py:12-14 only\n")
+    code, row, text = fetch(tmp_path, capsys, "--for", "slice", "--span", "1")
+    named = section(text, "The code the brief names")
+    assert code == 0 and "`store.py` lines 12-14 of" in named
+    assert "clean = tidy(name)" in named and 'raise ValueError("full")' in named
+    assert "def add_parcel" not in named and "return shelf" not in named     # not widened to the whole function
+    assert row["uses"] == ["desk.py"] and "def tidy(name):" in section(text, "What it calls and reads")
+
+
+def test_a_named_range_is_shown_exactly_with_for_when_packet_runs_as_a_script(tmp_path):
+    # Run as a script, packet.py is the module __main__ and around.py imports a second copy of it as `packet`.
+    root = project(tmp_path, "Look at store.py:12-14 only\n")
+    env = {**os.environ, "PREFETCH_MODEL_DIR": str(tmp_path / "no-model")}
+    done = subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS / "packet.py"), "--root", str(root), "--brief", str(tmp_path / "brief.md"), "--for", "slice"],
+                          capture_output=True, encoding="utf-8", env=env)
+    assert done.returncode == 0, done.stderr
+    named = section((tmp_path / "PREFETCH.md").read_text(encoding="utf-8"), "The code the brief names")
+    assert "`store.py` lines 12-14 of" in named
+    assert "def add_parcel" not in named and "return shelf" not in named     # not widened to the whole function
+
+
+CHAIN = {
+    **FILES,
+    "store.py": STORE.replace("return name.strip().lower()", "return squash(name).lower()"),
+    "text.py": "def squash(words):\n    return ' '.join(words.split())\n",
+    "front.py": "from desk import receive\n\n\ndef open_door(shelf):\n    return receive(shelf, 'A')\n",
+    "street.py": "from front import open_door\n\n\ndef knock(shelf):\n    return open_door(shelf)\n",
+}
+
+
+def test_without_depth_only_the_nearest_users_and_calls_are_fetched(tmp_path, capsys):
+    project(tmp_path, "Allow six in store.py:13\n", CHAIN)
+    _, row, text = fetch(tmp_path, capsys, "--for", "slice")
+    assert "open_door" not in text and "def squash" not in text and "hops out" not in text
+    assert "depth" not in row and "hops" not in row
+
+
+def test_depth_two_adds_who_uses_the_users_and_what_the_called_code_calls(tmp_path, capsys):
+    project(tmp_path, "Allow six in store.py:13\n", CHAIN)
+    code, row, text = fetch(tmp_path, capsys, "--for", "slice", "--depth", "2")
+    assert code == 0
+    assert "return add_parcel(shelf, label)" in section(text, "Who uses it\n")
+    users = section(text, "Who uses it, 2 hops out")
+    assert "`front.py` (2 hops out, by name: uses `receive`)" in users and "return receive(shelf, 'A')" in users
+    calls = section(text, "What it calls and reads, 2 hops out")
+    assert "`text.py` `squash` (2 hops out, by name: reached from `tidy`)" in calls and "def squash(words):" in calls
+    assert "knock" not in text                                              # three hops out
+    assert "--depth 2:" in text and "do not prove who calls what" in " ".join(text.split("## The code")[0].split())
+    assert row["depth"] == 2 and row["not_followed"] == []
+    assert row["hops"] == [{"distance": 1, "uses": ["desk.py"], "calls": ["store.py:5 tidy", "store.py:2 LIMIT"], "left_out": 0},
+                           {"distance": 2, "uses": ["front.py"], "calls": ["text.py:1 squash"], "left_out": 0}]
+
+
+def test_each_further_hop_is_labelled_with_its_distance(tmp_path, capsys):
+    project(tmp_path, "Allow six in store.py:13\n", CHAIN)
+    _, row, text = fetch(tmp_path, capsys, "--for", "job", "--depth", "4")
+    assert "return open_door(shelf)" in section(text, "Who uses it, 3 hops out")
+    assert "## Who uses it, 4 hops out" not in text                         # nothing uses knock: no empty section
+    assert [h["uses"] for h in row["hops"]] == [["desk.py"], ["front.py"], ["street.py"], []]
+    assert text.index("## Tests that already touch it") < text.index("## Who uses it, 2 hops out")   # the nearest evidence first
+
+
+def test_code_that_calls_itself_in_a_circle_is_not_followed_round_again(tmp_path, capsys):
+    files = {"ring.py": "def ping(n):\n    return pong(n - 1)\n\n\ndef pong(n):\n    return ping(n - 1) if n else 0\n",
+             "use.py": "from ring import ping\n\n\ndef start():\n    return ping(3)\n"}
+    project(tmp_path, "Fix ring.py:2\n", files)
+    code, row, text = fetch(tmp_path, capsys, "--for", "slice", "--depth", "4")
+    assert code == 0 and "## Who uses it, " not in text and "## What it calls and reads, " not in text
+    assert [h["uses"] for h in row["hops"]] == [["ring.py", "use.py"], [], [], []]
+    assert [h["calls"] for h in row["hops"]] == [["ring.py:5 pong"], [], [], []]
+
+
+def test_further_hops_stay_inside_the_size_limit_and_say_what_had_no_room(tmp_path, capsys):
+    far = {f"far{i:02}.py": f"from desk import receive\n\n\ndef far{i}(s):\n    return receive(s, '{'x' * 150}')\n" for i in range(30)}
+    project(tmp_path, "Allow six in store.py:13\n", {**CHAIN, **far})
+    _, row, text = fetch(tmp_path, capsys, "--for", "slice", "--depth", "2", "--max-bytes", "5000", "--wide-bytes", "40000")
+    assert len(text.encode()) <= 5000
+    assert "return add_parcel(shelf, label)" in text and "def tidy" in text and "test_full" in text
+    assert row["hops"][1]["left_out"] > 0 and "who uses it, 2 hops out:" in section(text, "Not included")
+    assert "far29" in Path(row["wide"]).read_text(encoding="utf-8")
+
+
+def test_names_past_the_limit_for_one_hop_are_not_followed_and_the_row_says_so(tmp_path, capsys, monkeypatch):
+    import around
+    monkeypatch.setattr(around, "FOLLOW", 2)
+    desks = {f"desk{i}.py": f"from store import add_parcel\n\n\ndef receive{i}(shelf):\n    return add_parcel(shelf, 'x')\n" for i in range(5)}
+    project(tmp_path, "Allow six in store.py:13\n", {**FILES, **desks})
+    _, row, _ = fetch(tmp_path, capsys, "--for", "slice", "--depth", "2")
+    assert row["not_followed"] == ["2 hops out: 4 more users were not followed (the limit is 2 names a hop)"]
+
+
+def test_a_list_file_line_can_set_the_depth(tmp_path, capsys):
+    root = project(tmp_path, "Allow six in store.py:13\n", CHAIN)
+    line = {"root": str(root), "brief": str(tmp_path / "brief.md"), "out": str(tmp_path / "PREFETCH.md"), "for": "slice", "depth": 2}
+    (tmp_path / "list.jsonl").write_text(json.dumps(line) + "\n", encoding="utf-8")
+    assert packet.main(["--list-file", str(tmp_path / "list.jsonl")]) == 0
+    row = json.loads(capsys.readouterr().out)[0]
+    assert row["depth"] == 2 and row["hops"][1]["uses"] == ["front.py"]

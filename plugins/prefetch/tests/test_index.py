@@ -1663,3 +1663,240 @@ def test_tune_refuses_a_folder_with_no_text_and_a_run_where_nothing_worked(tmp_p
     with pytest.raises(SystemExit) as no_text:
         index.main()
     assert no_text.value.code == 2 and "no text" in capsys.readouterr().err
+
+
+class WordGpu:
+    """Stands in for the card: a text's vector counts four words, so a question ranks the chunks that share its words."""
+    words, made = ("alpha", "beta", "gamma", "delta"), []
+
+    def __init__(self, model, device="auto", max_tokens=512, token_budget=8192):
+        WordGpu.made.append((str(model), max_tokens))
+        self.device, self.seconds, self.chunks = "fake", {"tokenise": 0.0, "card": 0.0}, 0
+
+    def embed(self, texts):
+        self.chunks += len(texts)
+        rows = np.array([[t.count(w) for w in self.words] for t in texts], dtype=np.float32)
+        return (rows / np.maximum(np.linalg.norm(rows, axis=1, keepdims=True), 1e-9)).astype(np.float16)
+
+
+@pytest.fixture
+def saved_index(tmp_path, monkeypatch):
+    """A real index on disk, written by build through save.py with a stand-in card, and a model folder with nothing in it."""
+    root, out, model = tmp_path / "root", tmp_path / "out", fake_model(tmp_path / "wordmodel")
+    root.mkdir()
+    (root / "a.py").write_text("alpha = 1\nalpha_two = 2\n", encoding="utf-8")
+    (root / "b.py").write_text("beta = 1\n", encoding="utf-8")
+    (root / "copy_one.py").write_text("gamma = 1\ngamma_two = 2\ngamma_three = 3\n", encoding="utf-8")
+    (root / "copy_two.py").write_text("gamma = 1\ngamma_two = 2\ngamma_three = 3\n", encoding="utf-8")
+    WordGpu.made = []
+    monkeypatch.setattr(index.gpu, "Gpu", WordGpu)
+    monkeypatch.setattr(index.mp, "as_doc", lambda chunk: chunk[3])      # the path stays out of the vector: copies then share one
+    monkeypatch.setattr(sys, "argv", ["index.py", "build", str(root), str(out), "--model", str(model), "--meter", "0"])
+    index.main()
+    WordGpu.made = []
+    return types.SimpleNamespace(root=root, out=out, model=model, patch=monkeypatch)
+
+
+def run_query(saved, capsys, *words):
+    saved.patch.setattr(sys, "argv", ["index.py", "query", str(saved.out), *words])
+    code = 0
+    try:
+        index.main()
+    except SystemExit as exc:
+        code = exc.code
+    got = capsys.readouterr()
+    return code, got.out, got.err
+
+
+def test_query_ranks_a_saved_index_with_no_holder(saved_index, capsys):
+    capsys.readouterr()
+    before = sorted((p.name, p.stat().st_size) for p in saved_index.out.iterdir())
+    code, out, err = run_query(saved_index, capsys, "where is alpha set", "--model", str(saved_index.model))
+    assert code == 0, err
+    lines = out.splitlines()
+    assert "vectors loaded in" in lines[0] and "answered in" in lines[0]
+    assert lines[1].split() == ["1.000", "a.py:1-2"]
+    assert WordGpu.made == [(str(saved_index.model), 256)]          # the token limit the index was built with
+    assert sorted((p.name, p.stat().st_size) for p in saved_index.out.iterdir()) == before      # reading only
+    assert not (saved_index.out / "LIVE.json").exists()
+
+
+def test_query_counts_identical_copies_and_keeps_to_top(saved_index, capsys):
+    capsys.readouterr()
+    code, out, err = run_query(saved_index, capsys, "gamma", "--model", str(saved_index.model), "--top", "1")
+    assert code == 0, err
+    rows = out.splitlines()[1:]
+    assert len(rows) == 1
+    assert rows[0].split()[:2] == ["1.000", "copy_one.py:1-3"] and rows[0].rstrip().endswith("(+1 identical copies)")
+    code, out, err = run_query(saved_index, capsys, "gamma", "--model", str(saved_index.model))
+    assert len(out.splitlines()[1:]) == 3                            # three different chunks, fewer than the default 8
+
+
+def test_query_json_gives_score_path_lines_and_copies(saved_index, capsys):
+    capsys.readouterr()
+    code, out, err = run_query(saved_index, capsys, "beta", "--model", str(saved_index.model), "--json", "--top", "2")
+    assert code == 0, err
+    got = json.loads(out)
+    assert got["vectors"] == 3 and got["top"] == 2 and len(got["results"]) == 2
+    assert got["results"][0] == {"score": 1.0, "path": "b.py", "first": 1, "last": 1, "copies": 0}
+    assert {"load_seconds", "answer_seconds", "model", "max_tokens"} <= set(got)
+
+
+def test_query_without_model_finds_the_model_the_index_names(saved_index, capsys, tmp_path):
+    capsys.readouterr()
+    saved_index.patch.delenv(index.mp.MODEL_ENV, raising=False)
+    saved_index.patch.setattr(index.mp, "DEFAULT_MODEL", tmp_path / "none" / "bge-small-en-v1.5")
+    saved_index.patch.setattr(index.mp, "MODEL_PLACES", (tmp_path / "none", tmp_path))
+    code, out, err = run_query(saved_index, capsys, "alpha")
+    assert code == 0, err
+    assert WordGpu.made == [(str(saved_index.model), 256)] and "a.py:1-2" in out
+    saved_index.patch.setenv(index.mp.MODEL_ENV, str(saved_index.model))       # the variable build reads counts too
+    assert run_query(saved_index, capsys, "alpha")[0] == 0
+    saved_index.patch.delenv(index.mp.MODEL_ENV)
+    saved_index.patch.setattr(index.mp, "MODEL_PLACES", (tmp_path / "none",))
+    code, out, err = run_query(saved_index, capsys, "alpha")
+    assert code == 2 and "--model" in err and "wordmodel" in err
+
+
+def test_query_leaves_out_a_file_the_index_has_dropped(saved_index, capsys):
+    (saved_index.root / "a.py").unlink()
+    saved_index.patch.setattr(sys, "argv", ["index.py", "build", str(saved_index.root), str(saved_index.out),
+                                            "--model", str(saved_index.model), "--meter", "0"])
+    index.main()
+    capsys.readouterr()
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model))
+    assert code == 0, err
+    assert "a.py" not in out and len(out.splitlines()[1:]) == 2      # its vector stays in the shard; no file holds it now
+
+
+def test_query_refuses_a_missing_or_wrong_model_with_a_plain_message(saved_index, capsys, tmp_path):
+    capsys.readouterr()
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(tmp_path / "nowhere" / "wordmodel"))
+    assert code == 2 and "no embedding model" in err and "Traceback" not in err
+    other = fake_model(tmp_path / "othermodel")
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(other))
+    assert code == 2 and "was built with" in err and "wordmodel" in err
+    assert WordGpu.made == []
+
+
+def test_query_says_which_packages_are_missing(saved_index, capsys):
+    def no_runtime(*args, **kwargs):
+        raise ModuleNotFoundError("No module named 'onnxruntime'")
+
+    capsys.readouterr()
+    saved_index.patch.setattr(index.gpu, "Gpu", no_runtime)
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model))
+    assert code == 2 and "onnxruntime" in err and "numpy, onnxruntime and tokenizers" in err and "Traceback" not in err
+
+
+def test_query_refuses_a_top_below_one_and_a_folder_with_no_index(saved_index, capsys, tmp_path):
+    capsys.readouterr()
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model), "--top", "0")
+    assert code == 2 and "--top must be at least 1" in err
+    saved_index.patch.setattr(sys, "argv", ["index.py", "query", str(tmp_path / "empty"), "alpha"])
+    with pytest.raises(SystemExit) as none:
+        index.main()
+    assert none.value.code == 2 and "manifest.json" in capsys.readouterr().err
+
+
+def test_query_refuses_a_shard_that_does_not_agree_with_itself(saved_index, capsys):
+    capsys.readouterr()
+    names = next(saved_index.out.glob("hashes-*.txt"))
+    names.write_text(names.read_text(encoding="ascii").split()[0] + "\n", encoding="ascii")
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model))
+    assert code == 2 and "does not agree with itself" in err
+
+
+def test_query_takes_the_linked_model_folder_the_index_was_built_with(tmp_path, monkeypatch, capsys):
+    real, link = fake_model(tmp_path / "real-model-v2"), tmp_path / "mlink"
+    try:
+        link.symlink_to(real, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("this system makes no links")
+    root, out = tmp_path / "root", tmp_path / "out"
+    root.mkdir()
+    (root / "a.py").write_text("alpha = 1\n", encoding="utf-8")
+    monkeypatch.setattr(index.gpu, "Gpu", WordGpu)
+    monkeypatch.setattr(index.mp, "as_doc", lambda chunk: chunk[3])
+    monkeypatch.setattr(sys, "argv", ["index.py", "build", str(root), str(out), "--model", str(link), "--meter", "0"])
+    index.main()
+    assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["model"] == "mlink"
+    saved = types.SimpleNamespace(out=out, patch=monkeypatch)
+    capsys.readouterr()
+    code, text, err = run_query(saved, capsys, "alpha", "--model", str(link))
+    assert code == 0 and "a.py:1-1" in text, err
+    monkeypatch.setenv(index.mp.MODEL_ENV, str(link))
+    assert run_query(saved, capsys, "alpha")[0] == 0
+    monkeypatch.delenv(index.mp.MODEL_ENV)
+    monkeypatch.setattr(index.mp, "DEFAULT_MODEL", tmp_path / "none" / "bge-small-en-v1.5")
+    monkeypatch.setattr(index.mp, "MODEL_PLACES", (tmp_path,))
+    WordGpu.made = []
+    code, text, err = run_query(saved, capsys, "alpha")
+    assert code == 0 and WordGpu.made == [(str(link), 256)], err
+    code, text, err = run_query(saved, capsys, "alpha", "--model", str(fake_model(tmp_path / "othermodel")))
+    assert code == 2 and "was built with mlink" in err
+
+
+def test_query_and_its_guide_say_what_a_first_run_saves_beside_the_model():
+    """With the automatic device, the first Gpu on a machine times the devices and keeps the choice beside the model."""
+    guide = (Path(index.__file__).resolve().parent.parent / "references" / "live-directory.md").read_text(encoding="utf-8")
+    about = guide.split("### Search a saved index once")[1].split("\n### ")[0]
+    said = " ".join(index.__doc__.split("\nquery ranks")[1].split())
+    for text in (about, said):
+        assert "writes nothing in the index or the project" in text and "beside the model" in text
+        assert "It writes nothing." not in text and "writes nothing and" not in text
+
+
+@pytest.mark.parametrize("manifest, said", [
+    ('["wordmodel"]', "not an object"),
+    ('{"model": "wordmodel", "max_tokens": 256}', "list of shards"),
+    ('{"model": "wordmodel", "shards": [1]}', "max_tokens"),
+    ('{"model": "wordmodel", "max_tokens": 256, "shards": ["1"]}', "list of shards"),
+    ('{"model": "wordmodel", "max_tokens": "256", "shards": [1]}', "max_tokens"),
+])
+def test_query_refuses_a_damaged_manifest_with_a_plain_message(saved_index, capsys, manifest, said):
+    capsys.readouterr()
+    (saved_index.out / "manifest.json").write_text(manifest, encoding="utf-8")
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model))
+    assert code == 2 and said in err and "build the index again" in err and "Traceback" not in err
+    assert WordGpu.made == []
+
+
+def test_query_refuses_a_vector_file_that_is_not_a_table(saved_index, capsys):
+    capsys.readouterr()
+    vectors = next(saved_index.out.glob("vectors-*.npy"))
+    np.save(vectors, np.load(vectors)[:, 0])
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model))
+    assert code == 2 and vectors.name in err and "build the index again" in err
+
+
+def test_query_passes_over_journal_records_that_are_not_as_build_writes_them(saved_index, capsys):
+    capsys.readouterr()
+    a_hash = next(h for r in index.files(saved_index.out) if r["p"] == "a.py" for _, _, h in r["c"])
+    with open(saved_index.out / "files.jsonl", "a", encoding="utf-8") as fh:
+        for record in ({"p": "z.py", "c": 5}, {"p": 7, "c": [[1, 2, a_hash]]}, {"p": "y.py", "c": [[1, 2]]},
+                       {"p": "x.py", "c": [[1, 2, 3]]}, {"p": "w.py", "c": [["1", 2, a_hash]]}, {"p": "v.py", "c": [5]},
+                       {"p": "u.py", "c": {"1": 2}}):
+            fh.write(json.dumps(record) + "\n")
+    code, out, err = run_query(saved_index, capsys, "alpha", "--model", str(saved_index.model), "--json")
+    assert code == 0, err
+    got = json.loads(out)["results"]
+    assert got[0] == {"score": 1.0, "path": "a.py", "first": 1, "last": 2, "copies": 0}
+    assert {r["path"] for r in got} == {"a.py", "b.py", "copy_one.py"}
+
+
+def test_query_json_stays_valid_when_a_vector_is_damaged(saved_index, capsys):
+    def refuse(token):
+        raise AssertionError(f"{token} is not JSON")
+
+    capsys.readouterr()
+    vectors = next(saved_index.out.glob("vectors-*.npy"))
+    rows = np.load(vectors)
+    rows[0] = np.nan
+    np.save(vectors, rows)
+    code, out, err = run_query(saved_index, capsys, "alpha beta gamma", "--model", str(saved_index.model), "--json")
+    assert code == 0, err
+    got = json.loads(out, parse_constant=refuse)
+    assert got["vectors"] == 3 and len(got["results"]) == 2          # the damaged chunk has no rank
+    code, out, err = run_query(saved_index, capsys, "alpha beta gamma", "--model", str(saved_index.model))
+    assert code == 0 and "nan" not in out.lower()

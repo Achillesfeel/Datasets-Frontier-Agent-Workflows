@@ -194,6 +194,20 @@ The default is 4,096 tokens a call up to 256 tokens a chunk, and 8,192 above. On
 - Text that appears twice, anywhere in the tree, is embedded once.
 - Progress is saved in pieces of 4,096 chunks, each written whole. A crash loses at most the piece in progress.
 
+### Search a saved index once
+
+`query` ranks a built index against plain words in one command, with no holder running. It prints pointers, not code: the score, `path:first-last` and how many identical copies each chunk has. It writes nothing in the index or the project and takes no lock. With no device choice saved yet, a first run times the devices and saves the choice beside the model, as `build` does.
+
+```bash
+python -I -B scripts/index.py query LANE/index "where the upload size is checked" --top 8 --model MODEL
+```
+
+- Use it for one or two questions of an index nobody holds, to see the ranking scores, or to check that a staged build already finds what you expect.
+- Use a held lane for anything more. Each `query` loads every vector and the model again, which a holder does once. Only a holder refreshes changed files, shows the code text, merges keyword ranking, and answers `confirm`, `find` and `copies`.
+- The answer is as old as the last `build`. Read the lines on disk before you rely on a pointer.
+- It needs the same packages and local model as `build`, and stops with a plain message when either is missing. A damaged index gets a plain message too, which says to build it again. Without `--model` it looks for the model the index names in the usual model places.
+- `--json` prints one object with `results`, each holding `score`, `path`, `first`, `last` and `copies`.
+
 ### Work in two grabs
 
 The first grab is to open the lane and run the work: steps 1 to 3 of [the procedure](#work-a-lane-from-open-to-close). The second is `changed`, `check` and `close`: steps 4 and 5. These are the commands for the second.

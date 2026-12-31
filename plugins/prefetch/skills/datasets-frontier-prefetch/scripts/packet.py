@@ -30,6 +30,21 @@ NOTE_BYTES = 60_000             # over this, the scripts' output recommends a Ba
 SEVERAL_AGENTS_BYTES = 300_000  # over this, more than one agent's packet: plan several agents
 MAX_BYTES, WIDE_BYTES = 24_000, 72_000
 KINDS = ("slice", "job")
+MAX_DEPTH = 4  # --depth: how many hops out --for repeats its lookups of who uses the code and what it calls
+
+
+class Span(int):
+    """A range a brief names as path:START-END, both lines included. It is its first line wherever one line is
+    expected, and `end` is its last. It is shown exactly: --span neither widens nor clips it. A line followed by a
+    date or a third number (app.py:3-2024-01-05) is not a range."""
+
+    def __new__(cls, start, end):
+        self = super().__new__(cls, start)
+        self.end = end
+        return self
+
+    def __str__(self):
+        return f"{int(self)}-{self.end}"
 
 
 def has_quote(quote, text):
@@ -70,7 +85,7 @@ def on_windows():
 # Splitting at '#' could select a different file with the same trailing path.
 # No file system takes a name over 255 characters. The two limits keep a long run of '#' or '{}' from taking hours.
 PATH_RX = re.compile(
-    r"(?<![\w@.\-/\\:])((?:[A-Za-z]:(?!\d+\b))?(?:[\w.\-\[\]+~#!{}]{0,255}[/\\]){0,128}[\w.\-\[\]+~]+)(?::(\d+))?"
+    r"(?<![\w@.\-/\\:])((?:[A-Za-z]:(?!\d+\b))?(?:[\w.\-\[\]+~#!{}]{0,255}[/\\]){0,128}[\w.\-\[\]+~]+)(?::(\d+)(?:-(\d+)(?![\w$]|-\d))?)?"
 )
 
 
@@ -158,6 +173,8 @@ def mentions(text):
     for m in PATH_RX.finditer(scan):
         path = unwrap(text[m.start(1):m.end(1)].rstrip(".")).rstrip(".")
         line = int(m.group(2)) if m.group(2) else label_lines.get(m.start())
+        if m.group(3):
+            line = Span(line, int(m.group(3)))                # app.py:10-20 names lines 10 to 20
         if names_a_file(path, line):
             link = LINK_RX.match(scan, m.end())
             target = link and PATH_RX.match(scan, link.end())
@@ -405,7 +422,9 @@ def merge(ranges):
 def ranges_for(asked, length, span):
     ranges = []
     for line in asked:
-        if line is None:
+        if isinstance(line, Span):
+            ranges.append((max(1, int(line)), min(length, line.end)))  # a named range, exactly as asked
+        elif line is None:
             ranges.append((1, min(length, 2 * span)))
         else:
             ranges.append((max(1, line - span), min(length, line + span)))
@@ -540,11 +559,20 @@ class Job:
         project.docs = [rel for rel in project.docs if not (root / rel).samefile(self.brief)]
         target = around.Target(project, found.wanted, "\n".join([text, *wants]))
         self.whole = target.ranges
-        self.sections = [around.who_uses(target), around.what_it_calls(target), around.same_code(target), around.its_tests(target)]
+        uses, calls = around.who_uses(target), around.what_it_calls(target)
+        self.sections = [uses, calls, around.same_code(target), around.its_tests(target)]
         self.days, self.past = None, ""
         if item["for"] == "job":
             history, self.days, self.past = around.its_history(target)
             self.sections += [around.change_together(target), around.its_docs(target), history, around.how_written(target)]
+        self.depth, self.not_followed = item.get("depth") or 1, []
+        self.titles = [(d, around.hop_title(around.USES, d), around.hop_title(around.CALLS, d)) for d in range(1, self.depth + 1)]
+        if self.depth > 1:                                   # after every other section, so the nearest evidence keeps its place
+            more, self.not_followed = around.further(target, uses, calls, self.depth)
+            self.sections += more
+            self.notes.append(f"--depth {self.depth}: the sections marked 'hops out' repeat the two lookups, who uses it and what it calls, "
+                              "from what the hop before found. Each hop is matched by name, so the further out, the more likely a "
+                              "match is unrelated code. They show where to look and do not prove who calls what.")
         if project.cut:
             self.notes.append("The project is larger than this script reads, so users, tests and docs in the unread part are not shown.")
         self.kind = item["for"]
@@ -670,6 +698,12 @@ def write_job(item, out, clock, batch):
         return list(dict.fromkeys(i.rel for i in kept if i.section.startswith(section)))
     row = {"for": item["for"], "files": list(job.found.wanted), "uses": shown("Who uses"), "calls": [i.place for i in kept if i.section.startswith("What it calls")],
            "tests": shown("Tests"), "dropped": dropped, "left_out": len(left), "wide": ""}
+    if job.depth > 1:
+        row |= {"depth": job.depth, "not_followed": job.not_followed,   # each hop on its own: what is shown and what had no room
+                "hops": [{"distance": d, "uses": list(dict.fromkeys(i.rel for i in kept if i.section == uses)),
+                          "calls": [i.place for i in kept if i.section == calls],
+                          "left_out": sum(i.section in (uses, calls) for i in left)}
+                         for d, uses, calls in job.titles]}
     if item["for"] == "job":
         row |= {"docs": shown("Docs"), "looked_back_days": job.days if job.days or not kept or not shown("Recent") else "all"}
     data = text.encode("utf-8", errors="replace")
@@ -769,9 +803,15 @@ def gather(root, tree, named, refresh=False, batch=None):
             found.skipped.setdefault(written, reason)
             continue
         length = len(found.loaded[rel][0])
+        if isinstance(line, Span) and line.end < line:
+            found.skipped.setdefault(written, f"the range {line} ends before it starts; write it as START-END")
+            line = None
         if line is not None and line > length > 0:
             found.skipped.setdefault(written, f"line {line} is past the end of the file ({length} lines)")
             line = None
+        if isinstance(line, Span):                            # kept inside the file, so every later step can trust it
+            first = max(1, int(line))
+            line = Span(first, max(first, min(line.end, length) if length else line.end))
         found.wanted.setdefault(rel, []).append(line)
         if fallback:
             found.by_name.setdefault(rel, []).append((line, written))
@@ -796,6 +836,7 @@ def excerpts_for(found, span, narrow=None, whole=None):
 
     Each excerpt is one range as asked (within span of the named lines) and is dropped whole under its label.
     With narrow, it shows only the lines within narrow of each named line in that range.
+    A range the brief names as START-END is shown exactly, whatever span or narrow is.
     whole, {rel path: ranges}, gives ranges to show in full in place of the lines around a named line inside them.
     """
     excerpts = []
@@ -810,7 +851,8 @@ def excerpts_for(found, span, narrow=None, whole=None):
             return f"`{inline(rel)}` lines {a}-{b} of {len(body)}" + by_name_note(found, rel, a, b)
 
         full = (whole or {}).get(rel, [])
-        loose = [n for n in asked if not (full and n is None) and not any(a <= (n or 1) <= b for a, b in full)]
+        loose = [n for n in asked if isinstance(n, Span)
+                 or not (full and n is None) and not any(a <= (n or 1) <= b for a, b in full)]
         for lo, hi in merge(full + ranges_for(loose, len(body), span)):
             inside = [n for n in asked if n is not None and lo <= n <= hi] if full else [n for n in asked if lo <= (n or 1) <= hi]
             parts = [(lo, hi)] if narrow is None or not inside else ranges_for(inside, len(body), narrow)
@@ -990,7 +1032,7 @@ def make_packet(index, item, clock, batch=None, written=None):
 
 
 ITEM_TYPES = {"root": str, "brief": str, "out": str, "commands": list, "span": int, "max_bytes": int, "tests": list,
-              "for": str, "wide_bytes": int, "missing_from": list, "keywords_only": bool}
+              "for": str, "wide_bytes": int, "missing_from": list, "keywords_only": bool, "depth": int}
 
 
 def read_list_file(path):
@@ -1037,6 +1079,11 @@ def check_item(item):
         raise ValueError("for must be " + " or ".join(KINDS) + ".")
     if not item.get("for") and (item.get("wide_bytes") or item.get("missing_from")):
         raise ValueError("--wide-bytes and --missing-from need --for slice or --for job.")
+    depth = item.get("depth")
+    if depth is not None and not item.get("for"):
+        raise ValueError("--depth needs --for slice or --for job.")
+    if depth is not None and not 1 <= depth <= MAX_DEPTH:
+        raise ValueError(f"depth must be from 1 to {MAX_DEPTH}.")
     # A reader has already found one packet too small, so the next one starts wide.
     item = {**item, "max_bytes": item["max_bytes"] if item["max_bytes"] is not None else WIDE_BYTES if item.get("missing_from") else MAX_BYTES}
     if item.get("for"):
@@ -1054,7 +1101,7 @@ def check_item(item):
 def main(argv=None, clock=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", help="The folder the brief's paths belong to. Nothing outside it is read.")
-    parser.add_argument("--brief", help="A text or Markdown file that names files as path or path:line.")
+    parser.add_argument("--brief", help="A text or Markdown file that names files as path, path:line or path:START-END (both lines included, shown exactly).")
     parser.add_argument("--out", help="Where to write the packet (default PREFETCH.md beside the brief).")
     parser.add_argument("--command", action="append", default=[], dest="commands", metavar="CMD",
                         help="A command for the packet's 'How to run' section, verbatim. Repeat for more.")
@@ -1063,6 +1110,10 @@ def main(argv=None, clock=None):
                         help="slice: also who uses the named code, what it calls and its tests. job: all that, plus the docs that "
                              "mention it, its recent history and how changes are written up. The brief may then name a function, or "
                              "nothing at all, and the code is searched for.")
+    parser.add_argument("--depth", type=int, metavar="N",
+                        help=f"With --for: how many hops out to look for who uses the named code and what it calls (default 1, at most "
+                             f"{MAX_DEPTH}). Each further hop repeats the lookup by name from what the hop before found, is labelled with "
+                             "its distance, and comes after everything else, within the same size limits.")
     parser.add_argument("--max-bytes", type=int,
                         help=f"The packet's size limit (default {MAX_BYTES}, or {WIDE_BYTES} with --missing-from).")
     parser.add_argument("--wide-bytes", type=int,
@@ -1080,15 +1131,15 @@ def main(argv=None, clock=None):
                              "large project, and it finds less.")
     parser.add_argument("--list-file", type=Path,
                         help="One JSON object a line: root and brief, and optionally out, commands, span, max_bytes, "
-                             "tests, for, wide_bytes, missing_from, keywords_only. --command, --span, --max-bytes and --tests fill in what a line leaves out, "
-                             "as do --for, --wide-bytes, --missing-from and --keywords-only; "
+                             "tests, for, wide_bytes, missing_from, keywords_only, depth. --command, --span, --max-bytes and --tests fill in what a line leaves out, "
+                             "as do --for, --wide-bytes, --missing-from, --keywords-only and --depth; "
                              "--root, --brief and --out cannot be combined with --list-file.")
     parser.add_argument("--jsonl", action="store_true",
                         help="Print each row as a JSON line (with 'index') as soon as it finishes.")
     args = parser.parse_intermixed_args(argv)
     defaults = {"out": args.out, "commands": args.commands, "span": args.span, "max_bytes": args.max_bytes,
                 "tests": args.tests or list(DEFAULT_TESTS), "for": args.kind, "wide_bytes": args.wide_bytes,
-                "missing_from": args.missing_from, "keywords_only": args.keywords_only}
+                "missing_from": args.missing_from, "keywords_only": args.keywords_only, "depth": args.depth}
     try:
         if args.list_file:
             if args.root or args.brief or args.out:

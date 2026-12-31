@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prefetch"
+  short_description: "Gather the evidence before work begins"
+  default_prompt: "Use $datasets-frontier-prefetch to gather the code, callers, tests and recent history for this task before any edit."
