@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def size(at):
-    """What to send, by how much there is to read. 295 files and 17,747 were measured (docs/proof.md). 1,000 is a line drawn between them."""
+    """What to send, by how much there is to read. 295 files and 17,747 were measured (research/EVIDENCE.md). 1,000 is a line drawn between them."""
     if at.get("loading") or at.get("files", 0) > 1000 or at.get("chunks", 0) > 3000:
         return "BIG. Do not read around in it yourself. Any question: tracers. A fix with a check: escalate. Read it all: pipeline. Several pieces: builder"
     return "small. One to three questions: look yourself, all in one call. More: tracers. Something small to write: one-shot. A fix with a check: escalate. Several pieces: builder"

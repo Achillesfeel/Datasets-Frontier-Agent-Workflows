@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Workers with hands: each gets its own folder and tools, and does the whole job in there.
+"""Bare agents with hands: each gets its own folder and tools, and does the whole job in there.
 
   doers.py "Make the test in check.py pass. Change only src/." --folders work/a work/b --model sonnet
   doers.py @task.md --copies PROJECT 3 --out work        three bare agents, each in its own copy of PROJECT
+  doers.py @task.md --copies PROJECT 1 --skill skills/debugging        and it works by that skill
+
+Give a skill when its method is what the job needs. It makes a bare agent heavier and slower, and on plain repairs Haiku did worse with one.
 
 They can read, write and run commands, so give them copies, not the real thing. Each leaves REPORT.md in its folder.
 """
@@ -12,6 +15,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -32,7 +36,14 @@ async def run(a):
             folders.append(Path(a.out).resolve() / f"copy{i + 1}")
             shutil.copytree(a.copies[0], folders[-1], ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".env*", Path(a.out).resolve().name))
     env, room = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")}, asyncio.Semaphore(a.at_once)
-    stopped = []
+    stopped, extra, tools, first = [], [], a.tools, ""
+    if a.skill:                         # a plugin that holds only these, so nothing is written in the job's folder and no memory comes with it
+        kit = Path(tempfile.mkdtemp(prefix="skill-"))
+        (kit / ".claude-plugin").mkdir()
+        (kit / ".claude-plugin/plugin.json").write_text('{"name": "with", "version": "1.0.0", "description": "The skills this job was given"}', encoding="utf-8")
+        for x in map(Path, a.skill):
+            shutil.copytree(x, kit / "skills" / x.resolve().name)
+        extra, tools, first = ["--plugin-dir", str(kit)], a.tools + ",Skill", f"/with:{Path(a.skill[0]).resolve().name} "       # named on the first line, it loads
     s = stats.setdefault(a.model, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0))
 
     async def one(folder):
@@ -43,11 +54,11 @@ async def run(a):
                 return folder, False, "not started: the cap is reached"
             spent[0] += a.budget_usd                    # held while it works
             p = await asyncio.create_subprocess_exec(
-                shutil.which("claude"), "-p", "--model", a.model, "--tools", a.tools, "--allowedTools", a.tools, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
+                shutil.which("claude"), "-p", "--model", a.model, "--tools", tools, "--allowedTools", tools, *extra, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
                 '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
             known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
-            ask = f"{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
+            ask = f"{first}{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
             try:
                 out, err = await asyncio.wait_for(p.communicate(ask.encode()), a.timeout)
                 row = json.loads(out)
@@ -69,6 +80,8 @@ async def run(a):
         folder, ok, said = await x
         ends.append((folder, ok, said))
         print(f"{'done  ' if ok else 'FAILED'} {len(ends)}/{len(folders)} {time.time() - t0:.0f} s US${s['usd']:.2f}  {folder}  {said}", flush=True)
+    if a.skill:
+        shutil.rmtree(kit, ignore_errors=True)
     remember(task, "doers", time.time() - t0, s["usd"], f"{sum(e[1] for e in ends)} of {len(ends)} done", stats)
     print(f"{time.time() - t0:.0f} s, US${s['usd']:.2f}")
     return 0 if all(e[1] for e in ends) else 1
@@ -79,6 +92,7 @@ def main():
     ap.add_argument("task", help="what to do, or @FILE")
     ap.add_argument("--packet", help="a file with what they need, from pack.py. It saves them looking")
     ap.add_argument("--folders", nargs="+", default=[])
+    ap.add_argument("--skill", action="append", default=[], metavar="FOLDER", help="a skill to work by: the folder that holds its SKILL.md. The first one is the main one")
     ap.add_argument("--copies", nargs=2, metavar=("PROJECT", "N"))
     ap.add_argument("--out", default="work", help="where --copies go (default work)")
     ap.add_argument("--model", default="sonnet", choices=("haiku", "sonnet", "opus", "fable"))
@@ -91,6 +105,9 @@ def main():
     a = ap.parse_args()
     if not a.folders and not a.copies:
         ap.error("give --folders or --copies")
+    for x in a.skill:
+        if not (Path(x) / "SKILL.md").is_file():
+            ap.error(f"no SKILL.md in {x}")
     return asyncio.run(run(a))
 
 
