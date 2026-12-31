@@ -450,18 +450,29 @@ def plan(lengths, budget):
     return out
 
 
+def load_tokenizer(folder, max_tokens):
+    """(tokenizer, padding id). It cuts at max_tokens and never pads. tokenizers 1.0 replaced the two setting calls with
+    attributes, and there only a compiled tokenizer encodes."""
+    from tokenizers import Tokenizer
+    tok = Tokenizer.from_file(str(Path(folder) / "tokenizer.json"))
+    if hasattr(tok, "enable_truncation"):
+        tok.no_padding()
+        tok.enable_truncation(max_tokens)
+    else:
+        from tokenizers import Truncation
+        tok.padding, tok.truncation = None, Truncation(max_length=max_tokens)
+        tok = tok.compile()
+    return tok, tok.token_to_id("[PAD]") or tok.token_to_id("<pad>") or 0
+
+
 class Embedder:
     def __init__(self, given, device, batch=DEFAULT_BATCH, pool="cls"):
         import numpy as np
         import onnxruntime as ort
         import tokenizers
-        from tokenizers import Tokenizer
         self.np, self.batch, self.pool, self.budget = np, batch, pool, budget_for(batch)
         d, onnx = model_dir(given)
-        self.tok = Tokenizer.from_file(str(d / "tokenizer.json"))
-        self.tok.no_padding()
-        self.tok.enable_truncation(MAX_TOKENS)
-        self.pad = self.tok.token_to_id("[PAD]") or self.tok.token_to_id("<pad>") or 0
+        self.tok, self.pad = load_tokenizer(d, MAX_TOKENS)
         so = ort.SessionOptions()
         so.enable_mem_pattern = False
         so.log_severity_level = 3
@@ -1104,6 +1115,12 @@ def add_reports(reports, folder):
     return ""
 
 
+def why(exc):
+    """An error's type and its own words, on one line. The words stop at 160 characters."""
+    words = " ".join(str(exc).split())[:160].rstrip()
+    return f"{type(exc).__name__}: {words}" if words else type(exc).__name__
+
+
 def load_models(models, wanted="auto", batch=DEFAULT_BATCH):
     """(embedders, a note on any that are missing or did not load) for [(folder, pooling)]. An empty list means keywords."""
     embedders, notes, lacked = [], [], []
@@ -1117,7 +1134,7 @@ def load_models(models, wanted="auto", batch=DEFAULT_BATCH):
             if wanted == "auto" and busy_note and busy_note not in notes:
                 notes.append(busy_note)
         except Exception as exc:              # the runtime is installed but does not load: any other model or keywords still run
-            notes.append(f"a model did not load: {type(exc).__name__}")
+            notes.append(f"a model did not load: {why(exc)}")
             continue
         if device.startswith("dml:") and sys.platform != "win32":
             fallback = "cuda" if "cuda" in devices() else "cpu"
@@ -1130,7 +1147,7 @@ def load_models(models, wanted="auto", batch=DEFAULT_BATCH):
                 e.device = "cpu"
             embedders.append(e)
         except Exception as exc:
-            notes.append(f"a model did not load on {device}: {type(exc).__name__}")
+            notes.append(f"a model did not load on {device}: {why(exc)}")
     if lacked:
         notes.insert(0, ("keywords only; meaning ranking needs: " if not embedders else "a model was left out; it needs: ")
                      + ", ".join(dict.fromkeys(x for one in lacked for x in one)))

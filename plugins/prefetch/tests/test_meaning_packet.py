@@ -1264,13 +1264,17 @@ def test_note_says_keywords_only_when_every_model_fails_to_load(tmp_path, monkey
     monkeypatch.setattr(mp, "missing_parts", lambda given=None: [])            # every part is there
 
     def broken(given, pool, fresh=False):
-        raise RuntimeError("the runtime does not load")
+        raise RuntimeError("the runtime\n  does not load " + "x" * 200)
 
     monkeypatch.setattr(mp, "fastest", broken)
     code = mp.main(["--model-dir", str(tmp_path / "model"), "--root", str(root), "--reports-dir", str(reports), "--out-dir", str(out)])
     row = json.loads(capsys.readouterr().out)[0]
     assert (code, row["method"]) == (0, "keywords")
-    assert row["note"] == "keywords only; a model did not load: RuntimeError"
+    assert row["note"] == "keywords only; a model did not load: RuntimeError: " + ("the runtime does not load " + "x" * 200)[:160]
+
+
+def test_an_error_with_no_words_is_named_by_its_type():
+    assert mp.why(RuntimeError()) == mp.why(RuntimeError(" \n")) == "RuntimeError"
 
 
 def test_note_is_unchanged_while_another_model_still_ranks(tmp_path, monkeypatch, capsys):
@@ -1295,7 +1299,7 @@ def test_note_is_unchanged_while_another_model_still_ranks(tmp_path, monkeypatch
     code = mp.main(["--device", "cpu", "--model-dir", str(tmp_path / "bad"), "--model-dir", str(tmp_path / "good"),
                     "--root", str(root), "--reports-dir", str(reports), "--out-dir", str(out)])
     row = json.loads(capsys.readouterr().out)[0]
-    assert (code, row["method"], row["note"]) == (0, "keywords+meaning", "a model did not load on cpu: RuntimeError")
+    assert (code, row["method"], row["note"]) == (0, "keywords+meaning", "a model did not load on cpu: RuntimeError: this one does not load")
 
 
 PAD = 9

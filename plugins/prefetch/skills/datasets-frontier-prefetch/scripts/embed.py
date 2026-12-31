@@ -24,13 +24,9 @@ BUCKETS = (64, 128, 256, 512)
 class Gpu:
     def __init__(self, model, device="auto", pool="cls", max_tokens=512, token_budget=8192):
         import onnxruntime as ort
-        from tokenizers import Tokenizer
         d, onnx = mp.model_dir(model)
         self.device = mp.fastest(model, pool)[0] if device == "auto" else device
-        self.tok = Tokenizer.from_file(str(d / "tokenizer.json"))
-        self.tok.no_padding()
-        self.tok.enable_truncation(max_tokens)
-        self.pad = self.tok.token_to_id("[PAD]") or self.tok.token_to_id("<pad>") or 0
+        self.tok, self.pad = mp.load_tokenizer(d, max_tokens)
         so = ort.SessionOptions()
         so.enable_mem_pattern = False
         so.log_severity_level = 3

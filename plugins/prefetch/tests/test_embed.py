@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import embed
+import meaning_packet as mp
 
 
 def test_device_names_pick_the_right_provider(monkeypatch, tmp_path):
@@ -39,7 +40,7 @@ def test_device_names_pick_the_right_provider(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(
         SessionOptions=types.SimpleNamespace, InferenceSession=Session))
     monkeypatch.setitem(sys.modules, "tokenizers", types.SimpleNamespace(Tokenizer=Tok))
-    monkeypatch.setattr(embed, "mp", types.SimpleNamespace(
+    monkeypatch.setattr(embed, "mp", types.SimpleNamespace(load_tokenizer=mp.load_tokenizer,
         model_dir=lambda m: (tmp_path, tmp_path / "model.onnx"), fastest=lambda m, p: (picked[0],)))
 
     cpu, cuda, dml = "CPUExecutionProvider", "CUDAExecutionProvider", "DmlExecutionProvider"
@@ -141,7 +142,7 @@ def stand_in(monkeypatch, tmp_path, loads=(CUDA, "DmlExecutionProvider", CPU), s
     monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(
         SessionOptions=types.SimpleNamespace, InferenceSession=Session))
     monkeypatch.setitem(sys.modules, "tokenizers", types.SimpleNamespace(Tokenizer=Tok))
-    monkeypatch.setattr(embed, "mp", types.SimpleNamespace(
+    monkeypatch.setattr(embed, "mp", types.SimpleNamespace(load_tokenizer=mp.load_tokenizer,
         model_dir=lambda m: (tmp_path, tmp_path / "model.onnx"), fastest=lambda m, p: (picked,)))
     return seen
 
@@ -192,3 +193,45 @@ def test_empty_batch_when_the_model_names_no_width(monkeypatch, tmp_path):
     empty = g.embed([])
     assert empty.shape == (0, 4)
     assert (g.chunks, g.tokens) == (0, 0)                    # finding the width is not counted as work
+
+
+def fake_tokenizers(monkeypatch, new):
+    """The tokenizers package as it was before 1.0 (settings are method calls) or from 1.0 (attributes, then compile)."""
+    log = []
+
+    class Ready:
+        def encode_batch(self, texts):
+            return [types.SimpleNamespace(ids=[1] * len(t)) for t in texts]
+
+        def token_to_id(self, t):
+            return {"[PAD]": 7}.get(t)
+
+    class Old(Ready):
+        def no_padding(self):
+            log.append("no padding")
+
+        def enable_truncation(self, n):
+            log.append(("cut", n))
+
+    class New:
+        padding = truncation = "from the file"
+
+        def compile(self):
+            log.append(("compiled", self.padding, self.truncation))
+            return Ready()
+
+    mod = types.ModuleType("tokenizers")
+    mod.Tokenizer = types.SimpleNamespace(from_file=lambda path: New() if new else Old())
+    if new:
+        mod.Truncation = lambda max_length: ("cut", max_length)
+    monkeypatch.setitem(sys.modules, "tokenizers", mod)
+    return log
+
+
+def test_a_tokenizer_loads_before_and_after_tokenizers_1_0(monkeypatch, tmp_path):
+    log = fake_tokenizers(monkeypatch, new=False)
+    tok, pad = mp.load_tokenizer(tmp_path, 64)
+    assert (log, pad, tok.encode_batch(["ab"])[0].ids) == (["no padding", ("cut", 64)], 7, [1, 1])
+    log = fake_tokenizers(monkeypatch, new=True)   # 1.0 removed no_padding and enable_truncation, and only a compiled one encodes
+    tok, pad = mp.load_tokenizer(tmp_path, 64)
+    assert (log, pad, tok.encode_batch(["ab"])[0].ids) == ([("compiled", None, ("cut", 64))], 7, [1, 1])
