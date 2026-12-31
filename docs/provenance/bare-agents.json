@@ -62,9 +62,9 @@
   "versions": 34,
   "files": 68,
   "files_identical": 51,
-  "files_adapted": 15,
+  "files_adapted": 14,
   "files_brought": 2,
-  "files_removed": 0,
+  "files_removed": 1,
   "files_missing": 0
  },
  "commits": [
@@ -2891,9 +2891,9 @@
    "bytes": 1297,
    "git_blob": "ad18e49c86dd6da17917f54d375c88a1907ec20a",
    "mode": "100644",
-   "status": "adapted",
+   "status": "removed",
    "combined_path": "plugins/bare-agents/.github/workflows/check.yml",
-   "reason": "A first line says GitHub runs only the root workflow here."
+   "reason": "Removed on the owner's say on 31 December 2026. GitHub runs only the workflows at a repository's root, so this file could never run here. The root workflow tests a copy of each plugin folder on its own, on Ubuntu and Windows. The file's content is kept by its sha256 here and in the earlier history."
   },
   {
    "path": ".gitignore",

@@ -1,6 +1,6 @@
 # Where the two earlier repositories went
 
-The two standalone repositories are accounted for here: 155 files, 57 pull requests, 67 changelog versions and 10 branches. No file is missing.
+The two standalone repositories are accounted for here: 155 files, 57 pull requests, 67 changelog versions and 10 branches. No file is missing. Two were removed on the owner's say: the nested CI file in each plugin folder, which could never run here.
 
 **51 of the 152 earlier commits are not in this repository's git history:** 21 from Prefetch and 30 from Bare Agents. Their results are in the files here, but the commit objects still live only in the earlier repositories. The earlier repositories are being absorbed into the owner's private archive, and that absorption needs those commits from the earlier repositories themselves. The two JSON files are its hand-over manifest. This repository does not do the absorption and does not name the archive.
 
@@ -17,9 +17,9 @@ The two standalone repositories are accounted for here: 155 files, 57 pull reque
 | Changelog versions | 33 | 34 |
 | Files | 87 | 68 |
 | Files identical | 70 | 51 |
-| Files adapted | 15 | 15 |
+| Files adapted | 14 | 14 |
 | Files brought | 2 | 2 |
-| Files removed | 0 | 0 |
+| Files removed | 1 | 1 |
 | Files missing | 0 | 0 |
 
 The files are those at the last standalone commits, `d0e8a08` for Prefetch and `2e4a154` for Bare Agents, compared with this repository on 31 December 2026. A file edited here later stays listed as it was that day. Commit ids in this page belong to the earlier repositories. Every pull request description is kept in the JSON as `body`, and every commit's full message as `message`. No pull request had a conversation comment. Review comments on lines of a diff, check logs and wiki pages were not read and are not here.
@@ -88,7 +88,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [.claude-plugin/marketplace.json](../plugins/prefetch/.claude-plugin/marketplace.json) | adapted | Listed both plugins. It now lists only this plugin, and the root marketplace lists both. |
 | [.claude-plugin/plugin.json](../plugins/prefetch/.claude-plugin/plugin.json) | adapted | Repository and homepage point here. The description is the one this repository already used. |
 | [.claude/CLAUDE.md](../plugins/prefetch/.claude/CLAUDE.md) | brought | Brought in as the plugin's contributor memory, kept at .claude/CLAUDE.md in the plugin folder. Paths follow this repository. |
-| [.github/workflows/check.yml](../plugins/prefetch/.github/workflows/check.yml) | adapted | A first line says GitHub runs only the root workflow here. |
+| `.github/workflows/check.yml` | removed | Removed on the owner's say on 31 December 2026. GitHub runs only the workflows at a repository's root, so this file could never run here. The root workflow tests a copy of each plugin folder on its own, on Ubuntu and Windows. The file's content is kept by its sha256 here and in the earlier history. |
 | [CHANGELOG.md](../plugins/prefetch/CHANGELOG.md) | adapted | Keeps the standalone wording and, from 1.15.1, sets this repository's account beside it. Links to old commits point here. |
 | [README.md](../plugins/prefetch/README.md) | adapted | Install and clone commands use this repository, and example paths start from plugins/prefetch. |
 | [benchmarks/README.md](../plugins/prefetch/benchmarks/README.md) | adapted | The study guide and shared data links go to main in place of a pinned commit. Commands run from plugins/prefetch. Two added sentences say the Prefetch 1.7.0 link is history and that the benchmark input is not in this Git history. |
@@ -128,7 +128,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [.claude-plugin/marketplace.json](../plugins/bare-agents/.claude-plugin/marketplace.json) | adapted | Listed both plugins. It now lists only this plugin, and the root marketplace lists both. |
 | [.claude-plugin/plugin.json](../plugins/bare-agents/.claude-plugin/plugin.json) | adapted | Repository and homepage point here. The description is the one this repository already used. |
 | [.claude/CLAUDE.md](../plugins/bare-agents/.claude/CLAUDE.md) | brought | Brought in as the plugin's contributor memory, kept at .claude/CLAUDE.md in the plugin folder. Paths follow this repository. |
-| [.github/workflows/check.yml](../plugins/bare-agents/.github/workflows/check.yml) | adapted | A first line says GitHub runs only the root workflow here. |
+| `.github/workflows/check.yml` | removed | Removed on the owner's say on 31 December 2026. GitHub runs only the workflows at a repository's root, so this file could never run here. The root workflow tests a copy of each plugin folder on its own, on Ubuntu and Windows. The file's content is kept by its sha256 here and in the earlier history. |
 | [CHANGELOG.md](../plugins/bare-agents/CHANGELOG.md) | adapted | Keeps the standalone wording and, from 2.8.10, sets this repository's account beside it. Links to old commits point here. |
 | [README.md](../plugins/bare-agents/README.md) | adapted | Install and clone commands use this repository, where Prefetch is already beside the plugin. The six-job results are a table. |
 | [benchmarks/README.md](../plugins/bare-agents/benchmarks/README.md) | adapted | The study guide and shared data links go to main in place of a pinned commit, with a new link to what was measured. Commands run from this repository's root. One added sentence says the shared data holds the brief study figures as reported. |

@@ -1,4 +1,4 @@
-# GitHub runs only the workflows at the repository root, so the two under plugins/*/.github never run here.
+# GitHub runs only the workflows at the repository root. Each plugin has its own job here, which tests a copy of its folder alone.
 name: check
 on:
   pull_request: # any base branch, so a pull request stacked on another is checked too
