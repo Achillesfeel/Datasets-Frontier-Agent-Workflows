@@ -11,10 +11,11 @@ python -I -B benchmarks/check.py
 python -I -B benchmarks/chart.py
 python -I -B plugins/bare-agents/benchmarks/score.py
 python -I -B plugins/bare-agents/benchmarks/verify.py
-python -I -B demo.py ../frontier-demo
+python -I -B demo.py ../frontier-demo-check
+python -B -m pytest -q -rs -p no:cacheprovider tests/test_one_repo.py
 ```
 
-Choose a new sibling directory for the demo. It prepares an example job and a plan. The input retains the two bugs deliberately. The fixture verifier runs the bundled synthetic programs after checking the fixture digest. Inspect any code changes before running them.
+The demo needs a sibling directory that does not exist yet and refuses one that does. The block uses `../frontier-demo-check` so that a `../frontier-demo` left by the README stays as it is. Remove `../frontier-demo-check` yourself before a second run. It prepares an example job and a plan. The input retains the two bugs deliberately. The fixture verifier runs the bundled synthetic programs after checking the fixture digest. Inspect any code changes before running them. The last line needs pytest. It checks that this one repository still holds both plugins and their records together.
 
 For the plugin suites use a development environment with pytest and NumPy. Some optional cases need platform facilities or a local embedding model. Run each suite from its own plugin folder so the two test environments stay separate.
 
@@ -25,7 +26,23 @@ cd ../bare-agents
 python -B -m pytest -q -rs -p no:cacheprovider tests
 ```
 
-The imported workflow files live under each plugin, where GitHub does not run them. The root workflow, `.github/workflows/check.yml`, runs the offline checks and both plugin suites on a pull request and on `main`. A local pass does not establish a hosted CI result.
+### Test a plugin on its own
+
+Either plugin can be developed and tested without the other. To prove that, copy its folder out of the checkout and test the copy. Use a new folder for each plugin, with nothing else in it, because the Bare Agents tests use a Prefetch folder when one sits beside them.
+
+```sh
+mkdir ../prefetch-alone ../bare-agents-alone
+cp -R plugins/prefetch ../prefetch-alone/prefetch
+cp -R plugins/bare-agents ../bare-agents-alone/bare-agents
+(cd ../prefetch-alone/prefetch && python -B -m pytest -q -rs -p no:cacheprovider tests)
+(cd ../bare-agents-alone/bare-agents && python -B -m pytest -q -rs -p no:cacheprovider tests)
+```
+
+Run that block in a POSIX shell from the combined root. The Bare Agents copy skips the tests that ask Prefetch's real `bridge.py`. They run in the checkout. See [the handover contract](docs/architecture.md#the-handover-contract) for what the two plugins share.
+
+### What GitHub runs
+
+The root workflow, `.github/workflows/check.yml`, runs on every pull request, whatever its base branch, and on pushes to `main`. The `offline` job runs the offline checks. The `prefetch` and `bare-agents` jobs each test a copy of one plugin on Ubuntu and Windows. The `bare-agents` job then runs the tests that use both plugins, in the checkout. Each plugin also carries its own workflow file, for a copy of the folder used as its own repository. GitHub does not run those two here. A local pass does not establish a hosted CI result.
 
 ## Verify the Claude Code package
 
@@ -39,18 +56,21 @@ claude --plugin-dir ./plugins/prefetch --plugin-dir ./plugins/bare-agents plugin
 claude --plugin-dir ./plugins/prefetch --plugin-dir ./plugins/bare-agents plugin details datasets-frontier-bare-agents
 ```
 
-Each inventory should show one skill. These local checks use the Claude Code CLI. They do not require starting a paid worker. They verify file discovery, leaving installation and live model behaviour as separate checks. If changing either distributed skill, keep its patch version consistent in both marketplaces, its plugin manifest and the catalogue. See [the distribution paths](docs/architecture.md#how-claude-code-finds-the-skills).
+All three checks should pass with no warning. Each plugin's contributor notes are at `plugins/<name>/.claude/CLAUDE.md`. They are for contributors, and the installed skill does not rely on them.
+
+Each inventory should show one skill. These local checks use the Claude Code CLI. They do not require starting a paid worker. They verify file discovery, leaving installation and live model behaviour as separate checks. If changing either distributed skill, keep its version consistent in the root marketplace, the plugin's own marketplace, its manifest, the catalogue and the README table. See [the distribution paths](docs/architecture.md#how-claude-code-finds-the-skills).
 
 ### What the package checks exercised
 
-On Windows, Claude Code 2.1.358 recognised one skill per plugin using the local directories alone and together. A versioned test layout held only the files each plugin would receive. The paging example found the companion script in that layout. An isolated copy without the companion asked for an explicit path and planned the job once supplied. A one-shot reader planned from a supplied packet on its own.
+This records an earlier check of the package, before the contributor notes and history pages joined the plugin folders. On Windows, Claude Code 2.1.358 recognised one skill per plugin using the local directories alone and together. A versioned test layout held only the files each plugin would receive. The paging example found the companion script in that layout. An isolated copy without the companion asked for an explicit path and planned the job once supplied. A one-shot reader planned from a supplied packet on its own.
 
 All 18 command-line scripts printed usage. Seventeen returned zero for `--help`. The live bridge uses positional arguments, prints its usage text and returns 2 without an index and verb. These checks did not install a plugin into a user's profile or start a paid model.
 
 ## Send a focused change
 
+- Read the contributor notes of the plugin you change, for [Prefetch](plugins/prefetch/.claude/CLAUDE.md) or [Bare Agents](plugins/bare-agents/.claude/CLAUDE.md).
 - Name the problem and affected plugin. Include a small working case beside the failure. If a packet, schema or command changes, check the consumer too.
-- Keep the plugins independently usable. Preserve explicit paths for jobs that use a different checkout. Check entry points, examples and versions in [catalog.json](catalog.json).
+- Keep the plugins independently usable. Preserve explicit paths for jobs that use a different checkout. Check entry points, examples and versions in [catalog.json](catalog.json). Send changes here. The [earlier repositories](docs/architecture.md#where-the-earlier-repositories-went) are being absorbed into the owner's private archive and take no changes.
 - For experiments include the baseline, fixed inputs, checks, repeats, failure counts, setup time and limitations. Use a new study ID or identify exactly which rows you are correcting. Follow the [dataset guide](benchmarks/README.md). Rebuild the chart with `python -I -B benchmarks/chart.py --write` only if its observations change.
 - Share only material you have rights to publish. Use synthetic fixtures in place of third-party code, work records and transcripts. Keep prompts containing private data, machine paths, live indexes and configuration outside the checkout.
 

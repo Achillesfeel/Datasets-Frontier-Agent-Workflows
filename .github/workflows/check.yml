@@ -1,7 +1,7 @@
 # GitHub runs only the workflows at the repository root, so the two under plugins/*/.github never run here.
 name: check
 on:
-  pull_request: { branches: [main] }
+  pull_request: # any base branch, so a pull request stacked on another is checked too
   push: { branches: [main] }
 permissions: { contents: read }
 jobs:
@@ -18,8 +18,12 @@ jobs:
       - run: python -I -B plugins/bare-agents/benchmarks/score.py
       - run: python -I -B plugins/bare-agents/benchmarks/verify.py
       - run: python -I -B demo.py ../frontier-demo
-  tests:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest], plugin: [prefetch, bare-agents] } }
+      - run: python -m pip install --quiet pytest==9.0.3
+      - run: python -B -m pytest -q -rs -p no:cacheprovider tests/test_one_repo.py
+  # Each plugin job copies one plugin folder out of the checkout and tests the copy. A plugin that needs the rest of
+  # the repository, or the other plugin, fails here.
+  prefetch:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -28,5 +32,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
       - run: python -m pip install --quiet pytest==9.0.3 numpy
-      - run: python -B -m pytest -q -rs -p no:cacheprovider tests
-        working-directory: plugins/${{ matrix.plugin }}
+      - name: Copy the plugin out of the checkout
+        shell: bash
+        run: mkdir "$RUNNER_TEMP/alone" && cp -R plugins/prefetch "$RUNNER_TEMP/alone/prefetch"
+      - name: Test the copy
+        run: python -B -m pytest -q -rs -p no:cacheprovider tests
+        working-directory: ${{ runner.temp }}/alone/prefetch
+  bare-agents:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -m pip install --quiet pytest==9.0.3
+      - name: Copy the plugin out of the checkout
+        shell: bash
+        run: mkdir "$RUNNER_TEMP/alone" && cp -R plugins/bare-agents "$RUNNER_TEMP/alone/bare-agents"
+      - name: Test the copy
+        run: python -B -m pytest -q -rs -p no:cacheprovider tests
+        working-directory: ${{ runner.temp }}/alone/bare-agents
+      # The copy skips these, because they ask Prefetch's real bridge.py.
+      - name: Test the handover to Prefetch, in the checkout
+        run: python -B -m pytest -q -rs -p no:cacheprovider tests/test_bridge_batch.py tests/test_run_chain.py -k prefetch
+        working-directory: plugins/bare-agents

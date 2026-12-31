@@ -38,7 +38,7 @@ Start with one job, two readers, a synthesiser and a separate reviewer. Compare 
 
 Repeat one bounded cycle. Check that documentation, changed files, refreshed evidence and the next assignment agree. Test an incorrect result that looks convincing, a missing worker and a job that already meets the objective. Measure wake-ups, repeated input, review overhead, fault detection and total time to acceptance.
 
-The historical 30 → 15 → 6 → 3 chain is a starting observation. A [model-free rehearsal](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md#rehearse-it-without-a-model) of ten such cycles over a held lane shows the plumbing holds. It measures no model behaviour. A 100 Haiku → 50 Sonnet → 10 Opus → 1 Fable hierarchy and a smaller team of highly capable workers are competing ideas. Neither allocation is a recommended default. Compare equivalent work and account for every reviewer before scaling.
+The historical 30 → 15 → 6 → 3 chain is a starting observation. A [model-free rehearsal](../plugins/bare-agents/skills/datasets-frontier-bare-agents/references/complete-loop.md#rehearse-it-without-a-model) of ten such cycles over a held lane shows the plumbing holds. It measures no model behaviour. One cycle with six live models, one drift trial and one gate trial were then each run once. Their [raw records](../benchmarks/trials/2026-12-31-loop/README.md) are single runs, so they give no rate. A 100 Haiku → 50 Sonnet → 10 Opus → 1 Fable hierarchy and a smaller team of highly capable workers are competing ideas. Neither allocation is a recommended default. Compare equivalent work and account for every reviewer before scaling.
 
 ## Acceptance across a cycle
 

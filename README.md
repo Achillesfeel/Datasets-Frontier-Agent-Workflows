@@ -9,7 +9,10 @@ I use these two Claude Code plugins to give several workers the same code to rev
 | [Prefetch](plugins/prefetch/README.md) · 1.15.4 | [Bare Agents](plugins/bare-agents/README.md) · 2.8.13 |
 |---|---|
 | Collects the relevant code, callers and tests in one file with line numbers. You can keep the index in RAM between searches. | Runs workers in parallel with the tools and budget you choose. You can compare and test their patches before applying one. |
+| [History](plugins/prefetch/docs/HISTORY.md) · [Provenance](docs/provenance/prefetch.json) | [History](plugins/bare-agents/docs/HISTORY.md) · [Provenance](docs/provenance/bare-agents.json) |
 | [Search by question](plugins/prefetch/README.md#search-by-question) · [Keep a project warm](plugins/prefetch/README.md#keep-a-project-in-ram) | [Plan a job](plugins/bare-agents/README.md#try-the-free-plan) · [Compare fixes](plugins/bare-agents/README.md#choose-a-workflow) |
+
+This one repository is the home of both plugins. Each has its own folder, version, changelog and tests, and can be developed and tested without the other. They meet through files, set out in [the handover contract](docs/architecture.md#the-handover-contract). [Where the earlier repositories went](docs/architecture.md#where-the-earlier-repositories-went) covers the time before that.
 
 Install either plugin or use the Python scripts directly. Bare Agents can read a file you supply. Its checked patch workflows use Prefetch’s `job_packet.py`. Live workers need Claude Code and can incur charges.
 
@@ -17,7 +20,7 @@ Install either plugin or use the Python scripts directly. Bare Agents can read a
 
 An archive browser has 21 records and shows ten per page. The first page skips ten records. The last page is missing.
 
-Run this with Git and Python 3.10 or later from a directory where both folders will be new.
+Run this with Git and Python 3.10 or later from a directory that has no `Datasets-Frontier-Agent-Workflows` or `frontier-demo` folder. On macOS and Linux the command may be `python3`.
 
 ```sh
 git clone https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows.git
@@ -34,9 +37,11 @@ Plan         US$3.70 planning ceiling | no model calls made
 Inspect      JOB.json and plan.json in the new folder
 ```
 
-Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts at 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
+A contest is two writers given the same job. A challenge is a new input tried against each fix that passes.
 
-The US$3.70 estimate includes every planned worker and probe. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
+Open `../frontier-demo/evidence.md`. You’ll see why `first_row` starts page one at row 10 and `page_count` gives you only two pages. [The checker](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/paging/check.py) expects three pages starting at rows 0, 10 and 20.
+
+The US$3.70 estimate includes every planned worker and probe. A probe is one small start-up check for each batch of agents. The ceiling counts every stage that might run. [Check the limits before a live run](plugins/bare-agents/skills/datasets-frontier-bare-agents/examples/README.md#run-only-with-approval).
 
 ## Test results
 
@@ -80,4 +85,4 @@ I’d like to [reproduce the playback mistake](docs/roadmap.md#r1--where-does-ev
 | [How to read the measurements](benchmarks/README.md) | [results.json](benchmarks/results.json) contains 139 tables across 35 study groups. Several tables describe the same runs. |
 | [Contributing and offline checks](CONTRIBUTING.md) | [CLAUDE.md](CLAUDE.md) gives Claude Code the project conventions. |
 
-[Datasets Frontier](https://github.com/Achillesfeel) · [Source history](docs/architecture.md#source-history) · [Research plan](docs/roadmap.md) · [MIT licence](LICENSE)
+[Datasets Frontier](https://github.com/Achillesfeel) · [Source history](docs/architecture.md#source-history) · [Provenance](docs/provenance.md) · [Research plan](docs/roadmap.md) · [MIT licence](LICENSE)

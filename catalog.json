@@ -17,7 +17,17 @@
     "dataset_guide": "benchmarks/README.md",
     "chart": "docs/assets/reader-results.svg",
     "score": "plugins/bare-agents/benchmarks/score.py",
-    "fixtures": "plugins/bare-agents/benchmarks/verify.py"
+    "fixtures": "plugins/bare-agents/benchmarks/verify.py",
+    "provenance": "docs/provenance.md",
+    "provenance_prefetch": "docs/provenance/prefetch.json",
+    "provenance_bare_agents": "docs/provenance/bare-agents.json",
+    "trials": "benchmarks/trials/2026-12-31-loop/README.md",
+    "trial_rehearsal": "benchmarks/trials/2026-12-31-loop/rehearsal",
+    "trial_live_loop": "benchmarks/trials/2026-12-31-loop/live-loop",
+    "trial_drift": "benchmarks/trials/2026-12-31-loop/drift",
+    "trial_gate": "benchmarks/trials/2026-12-31-loop/gate",
+    "workflow": ".github/workflows/check.yml",
+    "one_repo_test": "tests/test_one_repo.py"
   },
   "demo": {
     "path": "demo.py",
@@ -44,7 +54,7 @@
   "discovery": {
     "tools": "Command-line scripts under each skill. Consult the linked guide for complete arguments and the implementation for precise behaviour.",
     "helpers": "Imported Python modules without a command-line entry point.",
-    "source": "Original repository and commit imported for each plugin. The paths describe the combined checkout.",
+    "source": "History only. The earlier standalone repository each plugin came from, the commit imported and the last commit compared. Both plugins are now maintained here. The paths describe the combined checkout.",
     "launches_agents": "True when any mode can launch an agent. Local services and CPU probes are listed under side_effects.",
     "model_calls": {
       "none": "No model calls.",
@@ -81,11 +91,17 @@
       "manifest": "plugins/prefetch/.claude-plugin/plugin.json",
       "readme": "plugins/prefetch/README.md",
       "changelog": "plugins/prefetch/CHANGELOG.md",
+      "history": "plugins/prefetch/docs/HISTORY.md",
+      "contributor_notes": "plugins/prefetch/.claude/CLAUDE.md",
       "source": {
-        "repository": "Achillesfeel/Datasets-Frontier-Prefetch",
+        "note": "Historical record of an earlier standalone repository. This repository is where the plugin is maintained. The earlier repository is being absorbed into the owner's private archive, so no address is kept here. aligned_revision is the earlier repository's last tip and is not in this repository's history.",
+        "repository": "Datasets-Frontier-Prefetch",
         "revision": "c1da3dad9bc5df30fa6a0469d5865f0c104af9e1",
-        "aligned_revision": "deda53b596e8a40a501a53f97aededf629657fe0",
-        "history": "https://github.com/Achillesfeel/Datasets-Frontier-Prefetch/blob/deda53b596e8a40a501a53f97aededf629657fe0/docs/HISTORY.md"
+        "version": "1.15.0",
+        "aligned_revision": "d0e8a080e45afb5262b23946e55ec738473965ce",
+        "aligned_version": "1.15.4",
+        "history": "plugins/prefetch/docs/HISTORY.md",
+        "provenance": "docs/provenance/prefetch.json"
       },
       "requirements": [
         "Python 3.10 or later"
@@ -505,11 +521,17 @@
       "manifest": "plugins/bare-agents/.claude-plugin/plugin.json",
       "readme": "plugins/bare-agents/README.md",
       "changelog": "plugins/bare-agents/CHANGELOG.md",
+      "history": "plugins/bare-agents/docs/HISTORY.md",
+      "contributor_notes": "plugins/bare-agents/.claude/CLAUDE.md",
       "source": {
-        "repository": "Achillesfeel/Datasets-Frontier-Bare-Agents",
+        "note": "Historical record of an earlier standalone repository. This repository is where the plugin is maintained. The earlier repository is being absorbed into the owner's private archive, so no address is kept here. aligned_revision is the earlier repository's last tip and is not in this repository's history.",
+        "repository": "Datasets-Frontier-Bare-Agents",
         "revision": "27a8b3900b2a523d4d8d3e0b6a172a63e245263b",
-        "aligned_revision": "ee0d6e90734e5be50e548a88c44a27bd7b3511f8",
-        "history": "https://github.com/Achillesfeel/Datasets-Frontier-Bare-Agents/blob/ee0d6e90734e5be50e548a88c44a27bd7b3511f8/docs/HISTORY.md"
+        "version": "2.8.9",
+        "aligned_revision": "2e4a154a2cd8acc48e4cb6f4c9117f67d5b9405e",
+        "aligned_version": "2.8.13",
+        "history": "plugins/bare-agents/docs/HISTORY.md",
+        "provenance": "docs/provenance/bare-agents.json"
       },
       "requirements": [
         "Python 3.10 or later"
