@@ -16,6 +16,7 @@
     "check": "benchmarks/check.py",
     "dataset_guide": "benchmarks/README.md",
     "chart": "docs/assets/reader-results.svg",
+    "chart_script": "benchmarks/chart.py",
     "score": "plugins/bare-agents/benchmarks/score.py",
     "fixtures": "plugins/bare-agents/benchmarks/verify.py",
     "provenance": "docs/provenance.md",
@@ -652,6 +653,7 @@
           "launches_agents": true,
           "modes": {
             "--plan": "Estimate the batch without launching Claude or writing results.",
+            "--contract": "The answer must be one JSON object of the reader shape, and is checked. packet.py --missing-from takes it.",
             "default": "Paid launch. Check the total including the load probe before executing."
           },
           "side_effects": [

@@ -61,8 +61,8 @@
   "tags": 0,
   "versions": 33,
   "files": 87,
-  "files_identical": 71,
-  "files_adapted": 14,
+  "files_identical": 70,
+  "files_adapted": 15,
   "files_brought": 2,
   "files_removed": 0,
   "files_missing": 0
@@ -3304,8 +3304,9 @@
    "bytes": 4586,
    "git_blob": "b1e616c910146068e1050025c308dfab6978b0d0",
    "mode": "100644",
-   "status": "identical",
-   "combined_path": "plugins/prefetch/skills/datasets-frontier-prefetch/references/local-git.md"
+   "status": "adapted",
+   "combined_path": "plugins/prefetch/skills/datasets-frontier-prefetch/references/local-git.md",
+   "reason": "Its link follows the packet guide's renamed section, a head start on a job."
   },
   {
    "path": "skills/datasets-frontier-prefetch/references/meaning-packets.md",
@@ -3325,7 +3326,7 @@
    "mode": "100644",
    "status": "adapted",
    "combined_path": "plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md",
-   "reason": "Paths and links are the ones here. Says that a second pass replaces a first packet of the same name and which slice is meant."
+   "reason": "Paths and links are the ones here. Says that a second pass replaces a first packet of the same name and which slice is meant. The section on --for slice and --for job is headed a head start on a job."
   },
   {
    "path": "skills/datasets-frontier-prefetch/scripts/around.py",

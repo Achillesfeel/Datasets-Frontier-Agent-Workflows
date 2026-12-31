@@ -15,7 +15,7 @@ The `plan` command prints the maximum planned spend without calling a model. Act
 
 ## Install in Claude Code
 
-Add the shared marketplace once, then install Bare Agents. If you already use either plugin, check its source before switching. Keep one enabled copy of each. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin, and so does a copy from the earlier standalone Bare Agents marketplace. [Using an existing installation](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation)
+Add the shared marketplace once, then install Bare Agents. If you already use either plugin, check its source before switching. Keep one enabled copy of each. The earlier `bare-agents` and the current `datasets-frontier-bare-agents` count as the same plugin, and so does a copy from either earlier standalone marketplace. [Using an existing installation](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation)
 
 ```text
 /plugin marketplace add Achillesfeel/Datasets-Frontier-Agent-Workflows

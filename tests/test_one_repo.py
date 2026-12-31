@@ -2,6 +2,7 @@
 places, versions agree, no page holds an address of the earlier repositories and the hand-over manifest keeps every field.
 The catalogue, the copied files, the links between pages, the headline figures and the trial summary are held to the
 files they describe. No network and no earlier clone needed."""
+import hashlib
 import json
 import re
 from collections import Counter
@@ -203,6 +204,11 @@ def strings(obj):
         yield obj
 
 
+def kept(folder):
+    """The files and folders directly inside a folder, as paths from the repository root, without Python's cache."""
+    return sorted(p.relative_to(ROOT).as_posix() for p in folder.glob("*") if p.name != "__pycache__")
+
+
 def test_every_catalogue_path_exists():
     """benchmarks/check.py tests only some prefixes. This holds every string in the catalogue that starts at a file or
     folder of the repository root, the workflow and this test included."""
@@ -215,8 +221,17 @@ def test_every_catalogue_path_exists():
         folder = (ROOT / skill["path"]).parent
         assert sorted(skill["guides"]) == sorted(p.relative_to(ROOT).as_posix() for p in (folder / "references").glob("*.md"))
         for item in skill["tools"] + skill["helpers"]:
-            if "test" in item:
-                assert Path(item["test"]).name == f"test_{Path(item['name']).stem}.py", item["name"]
+            assert Path(item["test"]).name == f"test_{Path(item['name']).stem}.py", item["name"]
+        plugin = ROOT / skill["manifest"].split("/.claude-plugin/")[0]
+        assert sorted(skill["benchmark_files"] + [skill["benchmarks"]]) == kept(plugin / "benchmarks")
+        listed, unlisted = set(skill["examples"]), []
+        for entry in kept(folder / "examples"):  # a folder is listed whole, or every file directly in it is
+            files = kept(ROOT / entry)
+            if entry not in listed and not (files and set(files) <= listed):
+                unlisted.append(entry)
+        unlisted += [p.relative_to(ROOT).as_posix() for p in sorted((folder / "evals").glob("*/case.yaml"))
+                     if p.relative_to(ROOT).as_posix() not in listed]
+        assert unlisted == [], unlisted
 
 
 def test_the_offline_checks_are_one_list():
@@ -370,6 +385,8 @@ def test_the_trial_summary_equals_a_recount_of_its_records():
     row = {line.split("|")[1].strip(" `/"): line for line in (trial / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| `")}
     findings = text("docs/evidence.md").split("## Tried once on 31 December 2026")[1].split("\n## ")[0]
 
+    history = text("plugins/bare-agents/docs/HISTORY.md").split("### The loop, drift check and gate were each tried once")[1].split("\n### ")[0]
+
     def rows(folder, kind, tag="*"):
         return [json.loads(line) for path in sorted((trial / folder).glob(f"{kind}-{tag}.jsonl")) for line in path.read_text(encoding="utf-8").splitlines()]
 
@@ -378,6 +395,7 @@ def test_the_trial_summary_equals_a_recount_of_its_records():
         shown = [n for n in re.findall(r"US\$(\d+\.\d{6})", row[folder]) if abs(float(n) - spent) < 6e-7]
         assert shown, (folder, tag, spent)
         assert shown[0] in findings, (folder, tag)
+        assert shown[0] in history, (folder, tag)
 
     cycles = (trial / "rehearsal/cycles.txt").read_text(encoding="utf-8").splitlines()
     answers = sum(int(re.search(r"answers (\d+)", line)[1]) for line in cycles)
@@ -441,6 +459,7 @@ def test_the_manifest_can_rebuild_the_record(name):
     for row in data["pull_requests"]:
         assert isinstance(row["number"], int) and row["title"].strip() and row["state"] in {"merged", "open"}, row
         assert isinstance(row["body"], str), row["number"]
+        assert hashlib.sha256(row["body"].encode("utf-8")).hexdigest() == row["body_sha256"], row["number"]
         assert row["head_commit"] in known, row["number"]
         if row["state"] == "merged":
             assert day.match(row["merged_at"]) and row["merge_commit"] in known, row["number"]

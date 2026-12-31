@@ -19,6 +19,7 @@ From 1.15.1 to 1.15.4, two repositories used the same version numbers. Where the
 - This is now the one home of the plugin. The [development history](docs/HISTORY.md), the [contributor notes](.claude/CLAUDE.md) and the standalone changelog accounts are brought in. [The handover contract](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#the-handover-contract) with Bare Agents is stated. Docs only: no script changed.
 - The skill description no longer says it fetches everything a job will need. It now says it fetches a head start and that gaps must be checked, to agree with the packet guide. The lane procedure has one home in the live directory guide. Guide wording only: no script changed.
 - The live directory guide states three limits from the earlier pull requests: who the lock binds, how the other-computer cases were tested, and that the notice is read on every call. The skill page gives the command that installs Bare Agents. The pages link back to the root page, the contributing guide and the current evidence page. Docs only: no script changed.
+- The packet guide's section on `--for slice` and `--for job` is now headed "A head start on a job", to agree with the skill description, and the links to it follow. The README names both ids an earlier copy can have. The benchmark page links the shared evidence page. Docs only: no script changed.
 
 ## 1.15.3
 

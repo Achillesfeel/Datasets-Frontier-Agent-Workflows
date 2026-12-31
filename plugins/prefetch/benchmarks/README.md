@@ -1,6 +1,6 @@
 # Twelve code questions
 
-[Development history](../docs/HISTORY.md) · [Study guide](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/README.md) · [Download the shared data](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json)
+[Development history](../docs/HISTORY.md) · [Study guide](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/README.md) · [Download the shared data](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/benchmarks/results.json) · [Shared evidence](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/evidence.md#when-keeping-an-index-open-pays-off)
 
 This benchmark asks one thing: is the expected line in the evidence? It puts twelve questions to a fixed copy of Prefetch 1.7.0, 58 text files. That copy is commit `aa5040fb8cb668f6bb3499e2491892052063fe65` of the predecessor repository, `prefetch`. It is history and is not in this repository. A hit means the packet holds the right file, line number and full text of the line. It does not mean an answer is correct.
 

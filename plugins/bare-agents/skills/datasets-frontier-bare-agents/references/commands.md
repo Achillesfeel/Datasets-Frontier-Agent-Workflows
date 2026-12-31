@@ -246,7 +246,7 @@ python -I -B scripts/synthesis_check.py "WORK/FINDERS.json" "WORK/SYNTHESIS.json
 
 Group short, independent questions about one project. Keep different permissions, unrelated clients and conflicting tasks apart. Use one question per reader when you need independent judgement.
 
-Run these two free commands from the [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) skill folder, `plugins/prefetch/skills/datasets-frontier-prefetch` in the checkout. Check every packet row before you continue.
+Run these two free commands from the [Prefetch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/prefetch) skill folder, `plugins/prefetch/skills/datasets-frontier-prefetch` in the checkout. For an installed plugin, [checking a finding](full-guide.md#checking-a-finding) gives the folder. Check every packet row before you continue.
 
 ```sh
 python -I -B scripts/meaning_packet.py --root "PROJECT/src" --reports-dir "WORK/reports" --out-dir "WORK/packets" --keywords-only --code-first --max-bytes 8000 --wide-bytes 24000

@@ -28,7 +28,7 @@ python -I -B "${CLAUDE_SKILL_DIR}/scripts/packet.py" --root "PROJECT" --brief "W
 - For a single job or slice, a structured `needs_context` reply can supply `--missing-from ANSWER.md`. Use the answer saved by the run. Check its receipt (the answer's row in `results.jsonl`, written by Bare Agents) and any recorded digest. A matching name or length alone cannot confirm an older answer. An answer whose last run failed, or a recovered object that run did not accept, is refused. Keep [grouped retries](references/meaning-packets.md#grouped-questions) separate.
 - The brief, `PREFETCH.md` and `PREFETCH.wide.md` sit together in `WORK`. Before a Bare Agents `run_oneshot.py --packets-dir` run, put only the packets to send in a folder of their own: every `*.md` in that folder is sent as one paid agent each, except an earlier run's answers.
 
-If a slice misses related work, fetch again with `--for job`. [What it finds and misses](references/packets.md#everything-a-job-needs)
+If a slice misses related work, fetch again with `--for job`. [What it finds and misses](references/packets.md#a-head-start-on-a-job)
 
 ## Choose
 

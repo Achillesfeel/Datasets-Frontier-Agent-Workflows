@@ -4,7 +4,7 @@ Start with the [short guide](../SKILL.md). From this skill folder use `python -I
 
 - One or two known reads are usually quicker directly.
 - Use [whole files](job-packets.md) for a change to known text. This is a complete snapshot of each listed file with a hash manifest. A Bare Agents workflow creates this snapshot for you.
-- Before a fix, a review or an agent's brief, [fetch a head start on the job](packets.md#everything-a-job-needs) in one command.
+- Before a fix, a review or an agent's brief, [fetch a head start on the job](packets.md#a-head-start-on-a-job) in one command.
 - For only the places a brief names, use a [code packet](packets.md). It holds excerpts around the named lines, so open the file for anything beyond them. For a broad overview, use a folder packet.
 - For questions with unknown locations, use [meaning packets](meaning-packets.md). Keywords alone need no model or index: use them for a few quick questions on a small tree. Use a [live directory](live-directory.md) when repeated batches should reuse one embedding index held in RAM.
 - For a small set of commits in a clone, use [local Git](local-git.md). Batch independent remote reads with the [GitHub helper](github-reads.md).
@@ -29,9 +29,9 @@ python -I -B "scripts/packet.py" --root "<project>" --brief "<job>/BRIEF.md" --o
 ```
 
 - Use `--for slice` for a small, targeted change and `--for job` when the work also has to check the history, correct the docs and be written up.
-- The brief may name a line, a function or nothing. [What each one fetches](packets.md#everything-a-job-needs)
+- The brief may name a line, a function or nothing. [What each one fetches](packets.md#a-head-start-on-a-job)
 - Give the packet to an agent in its prompt, or to a [Bare Agents](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/tree/main/plugins/bare-agents) workflow in its `context` key.
-- Build one wider packet for a `needs_context` answer with `--missing-from NAME.answer.md`. Stop there. For a runner-produced answer, keep it in its run folder and use it only if the latest matching `results.jsonl` receipt shows a successful run and an accepted contract. The [second-pass rules](packets.md#everything-a-job-needs) cover standalone human answers, recovered answers and older receipts.
+- Build one wider packet for a `needs_context` answer with `--missing-from NAME.answer.md`. Stop there. For a runner-produced answer, keep it in its run folder and use it only if the latest matching `results.jsonl` receipt shows a successful run and an accepted contract. The [second-pass rules](packets.md#a-head-start-on-a-job) cover standalone human answers, recovered answers and older receipts.
 
 ## Meaning packet
 

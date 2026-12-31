@@ -45,6 +45,8 @@ cd plugins/bare-agents
 python -B -m pytest -q -rs -p no:cacheprovider tests/test_bridge_batch.py tests/test_run_chain.py -k prefetch
 ```
 
+Each plugin folder also holds its own marketplace file, `.claude-plugin/marketplace.json`, so a copy can be added as a marketplace by its path: `claude plugin marketplace add ../prefetch-alone/prefetch`. That file keeps the earlier marketplace name, so a plugin installed from the copy is listed as `datasets-frontier-prefetch@datasets-frontier-prefetch` or `datasets-frontier-bare-agents@datasets-frontier-bare-agents`. Use it only to test the folder alone. Remove the plugin and the marketplace afterwards with the steps in [Using an existing installation](docs/architecture.md#using-an-existing-installation). Installing from a copy was not run for this guide.
+
 ### What GitHub runs
 
 The root workflow, `.github/workflows/check.yml`, runs on every pull request, whatever its base branch, and on pushes to `main`. A newer run for the same pull request cancels the older one. Every job uses Python 3.12 and pytest 9.0.3.
@@ -87,7 +89,7 @@ This is the one list of places a plugin's version is written. Other pages point 
 5. `README.md`, the table at the top.
 6. `plugins/<name>/README.md`, the bold version in the last line.
 7. `plugins/<name>/CHANGELOG.md`, a new `## x.y.z` heading at the top.
-8. The installed pair. `INSTALLED_PAIRS` in the Bare Agents `examples/prepare.py`, the two version lines in `examples/README.md` beside it, and the pair in `plugins/bare-agents/tests/test_examples.py` name a Bare Agents version with the Prefetch version it expects. The pair for the current Bare Agents version must name the current Prefetch version.
+8. The installed pair. `INSTALLED_PAIRS` in the Bare Agents `examples/prepare.py`, the two version lines in `examples/README.md` beside it, and the pair in `plugins/bare-agents/tests/test_examples.py` name a Bare Agents version with the Prefetch version it expects. The pair for the current Bare Agents version must name the current Prefetch version. A Prefetch release therefore changes a file Bare Agents ships, so release Bare Agents in the same commit: bump it through this list too and add its new pair. Keep the old pairs.
 
 Then run `tests/test_one_repo.py`. It compares all eight places and fails on the first one left behind. Do not edit `docs/provenance.md`, `docs/provenance/*.json` or `source` in the catalogue. They record the earlier repositories as they were on 31 December 2026 and stay at 1.15.4 and 2.8.13.
 

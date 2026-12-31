@@ -1,6 +1,6 @@
 # Commit metadata from local Git
 
-To see how one piece of code changed lately, use [`packet.py --for job`](packets.md#everything-a-job-needs) instead: it searches the history of that code and shows the changed lines. This page is for a list of commits you already have.
+To see how one piece of code changed lately, use [`packet.py --for job`](packets.md#a-head-start-on-a-job) instead: it searches the history of that code and shows the changed lines. This page is for a list of commits you already have.
 
 For commit data that never changes, such as the subject line, use the requested checkout when it contains the commits. Do not start with `git show` over all the input IDs. Step 2 runs it with `--no-pager`, and only on the unique IDs that step 1 found to be commits. That avoids four problems with `git show`.
 

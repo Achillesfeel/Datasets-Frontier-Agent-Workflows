@@ -16,8 +16,8 @@ The two standalone repositories are accounted for here: 155 files, 57 pull reque
 | Tags | 0 | 0 |
 | Changelog versions | 33 | 34 |
 | Files | 87 | 68 |
-| Files identical | 71 | 51 |
-| Files adapted | 14 | 15 |
+| Files identical | 70 | 51 |
+| Files adapted | 15 | 15 |
 | Files brought | 2 | 2 |
 | Files removed | 0 | 0 |
 | Files missing | 0 | 0 |
@@ -65,7 +65,7 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 
 ### Prefetch files
 
-71 of 87 are identical. Paths are inside `plugins/prefetch/`.
+70 of 87 are identical. Paths are inside `plugins/prefetch/`.
 
 | Folder | Identical files |
 |---|---:|
@@ -80,7 +80,6 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | `skills/datasets-frontier-prefetch/evals/git-subjects-dup-missing-blob/graders/` | 6 |
 | `skills/datasets-frontier-prefetch/evals/paginated-list-size-cap-deadline/` | 2 |
 | `skills/datasets-frontier-prefetch/evals/paginated-list-size-cap-deadline/graders/` | 5 |
-| `skills/datasets-frontier-prefetch/references/` | 1 |
 | `skills/datasets-frontier-prefetch/scripts/` | 15 |
 | `tests/` | 18 |
 
@@ -99,8 +98,9 @@ The list of commits is under `commits` in the JSON. Those with `in_combined_hist
 | [skills/datasets-frontier-prefetch/references/github-reads.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/github-reads.md) | adapted | Names the skill folder by its path here. |
 | [skills/datasets-frontier-prefetch/references/job-packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/job-packets.md) | adapted | Names the skill folder by its path here and links to Bare Agents here. |
 | [skills/datasets-frontier-prefetch/references/live-directory.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/live-directory.md) | adapted | Paths are the ones here. One procedure now covers a lane from open to close. |
+| [skills/datasets-frontier-prefetch/references/local-git.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/local-git.md) | adapted | Its link follows the packet guide's renamed section, a head start on a job. |
 | [skills/datasets-frontier-prefetch/references/meaning-packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/meaning-packets.md) | adapted | Folder path and Bare Agents links are the ones here, and the launcher is named. |
-| [skills/datasets-frontier-prefetch/references/packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md) | adapted | Paths and links are the ones here. Says that a second pass replaces a first packet of the same name and which slice is meant. |
+| [skills/datasets-frontier-prefetch/references/packets.md](../plugins/prefetch/skills/datasets-frontier-prefetch/references/packets.md) | adapted | Paths and links are the ones here. Says that a second pass replaces a first packet of the same name and which slice is meant. The section on --for slice and --for job is headed a head start on a job. |
 | [tests/test_docs.py](../plugins/prefetch/tests/test_docs.py) | adapted | Adds checks that links stay inside the plugin, that no code imports Bare Agents and that the handover contract is present. |
 
 ### Bare Agents files
@@ -322,7 +322,7 @@ Both files have the same shape. Full commit ids are the keys that join the lists
 | `github` | The settings above, and the pull request totals with the numbers of the open drafts |
 | `counts` | One number per list below, plus commits in this history, pull requests by state and files by status |
 | `commits` | Every commit on every branch and pull request head: `sha`, `date` and `author_date` in UTC, `subject`, the full `message`, `tree`, `parents`, `branches`, `pull_request` or null, `on_main`, `on_tip` and `in_combined_history` |
-| `pull_requests` | `number`, `title`, `title_source`, `state`, `draft`, `url`, `created_at`, `merged_at`, `merge_method`, `merge_commit`, `merge_commit_in_combined_history`, `head_commit`, `commits` as a count, `version`, `changelog_heading_at_merge`, `changelog_entry` and `represented_in`. `title_in_git` appears where git and GitHub differ. `head_tree_equals_merge_tree` says the merged files equal the branch's |
+| `pull_requests` | `number`, `title`, `title_source`, `state`, `draft`, `url`, `created_at`, `merged_at`, `merge_method`, `merge_commit`, `merge_commit_in_combined_history`, `head_commit`, `commits` as a count, `version`, `changelog_heading_at_merge`, `changelog_entry` and `represented_in`. From GitHub also `closed_at`, `labels`, `conversation_comments` as a count, the description as `body`, and `body_sha256`, the sha256 of `body` as UTF-8. `title_in_git` appears where git and GitHub differ. `head_tree_equals_merge_tree` says the merged files equal the branch's |
 | `branches` | `name`, `tip`, `tip_on_main`, `commits_not_on_main`, `pull_request`, `tree_equals_merge_commit`, `outcome` and `represented_in` |
 | `tags` | Empty in both |
 | `versions` | `version`, `own_heading`, `represented_in`, `full_notes_commit` and `full_notes_in_combined_history` |

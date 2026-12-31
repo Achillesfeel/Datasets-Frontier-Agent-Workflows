@@ -22,7 +22,7 @@ Add the Agent Workflows marketplace once, then install Prefetch.
 /plugin install datasets-frontier-prefetch@datasets-frontier-agent-workflows
 ```
 
-If you already use Prefetch, check the source of your installed plugin before switching. The earlier standalone repository was its own marketplace, so a copy from there is listed as `datasets-frontier-prefetch@datasets-frontier-prefetch`. Keep one enabled copy, counting that one and any older `prefetch` installation. [How to switch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation). The commands and job format are unchanged.
+If you already use Prefetch, check the source of your installed plugin before switching. The earlier standalone Prefetch repository was its own marketplace, so a copy from there is listed as `datasets-frontier-prefetch@datasets-frontier-prefetch`. The earlier Bare Agents repository listed Prefetch too, so a copy from there is `datasets-frontier-prefetch@datasets-frontier-bare-agents`. Keep one enabled copy, counting those and any older `prefetch` installation. [How to switch](https://github.com/Achillesfeel/Datasets-Frontier-Agent-Workflows/blob/main/docs/architecture.md#using-an-existing-installation). The commands and job format are unchanged.
 
 In Claude Code, try `/datasets-frontier-prefetch:datasets-frontier-prefetch Find where this project handles a rate limit.` The plugin and skill share a name.
 
@@ -52,7 +52,7 @@ Open `../../../demo-job.md` to inspect the function, callers, tests, docs and an
 
 The move into `plugins/prefetch` changed the file paths. To see earlier changes to `prefetch.py`, run `git log c1da3da -- skills/datasets-frontier-prefetch/scripts/prefetch.py` from the repository root. The [development history](docs/HISTORY.md) links earlier release notes to the measurements that changed the code.
 
-On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs)
+On 48 past changes, with one changed line named, `--for job` held 74 of the 149 other files each change went on to touch, against 31 without it. [What it finds and misses](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job)
 
 ### Search by question
 
@@ -71,7 +71,7 @@ Keywords need no model. On twelve test questions, the small packet held the righ
 | When you need | Use |
 |---|---|
 | A known line or two | Read the file directly |
-| A head start on a fix: code, callers, tests, docs, history | [One command before you start](skills/datasets-frontier-prefetch/references/packets.md#everything-a-job-needs) |
+| A head start on a fix: code, callers, tests, docs, history | [One command before you start](skills/datasets-frontier-prefetch/references/packets.md#a-head-start-on-a-job) |
 | A file mentioned in a brief | [Code packet](skills/datasets-frontier-prefetch/references/packets.md) |
 | A complete set of files for a patch | [Whole files and a hash manifest](skills/datasets-frontier-prefetch/references/job-packets.md) |
 | Relevant code without knowing file names | [Meaning packets](skills/datasets-frontier-prefetch/references/meaning-packets.md) |

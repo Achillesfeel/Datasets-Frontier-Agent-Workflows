@@ -2,7 +2,7 @@
 
 Use this page to check a packet's rules, limits or omissions.
 
-- Use `packet.py --for slice` or `--for job` before a fix, a review or an agent's brief. See [everything a job needs](#everything-a-job-needs).
+- Use `packet.py --for slice` or `--for job` before a fix, a review or an agent's brief. See [a head start on a job](#a-head-start-on-a-job).
 - Use `packet.py` alone for excerpts of the code and tests that a brief names.
 - Use `folder_packet.py` for a capped overview of a folder.
 - Read [whole-file packets](job-packets.md) when every listed file must arrive complete. The copied files give no protection. Get authority before you run code from them.
@@ -55,7 +55,7 @@ python -I -B scripts/folder_packet.py --out-dir "WORK/packets" scripts
 
 Try one real brief or small folder before you broaden the run.
 
-## Everything a job needs
+## A head start on a job
 
 `packet.py --for slice` and `--for job` read the brief, then fetch what surrounds the code it names. A slice here is the smaller of the two packets, not the list of files that a Bare Agents chain calls a slice.
 
