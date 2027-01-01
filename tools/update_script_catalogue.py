@@ -20,7 +20,7 @@ CATALOGUE = {
         "Plan, build, check and review a whole job with parts that need to work together.",
         '"Build and check the agreed pieces" --root PROJECT --check "python -m pytest -q"',
         ("bare-worker-build",), ("builder",),
-        ("In one run, the builder made a whole phone app",),
+        ("In one run, the builder made a whole phone app", "Build skips checkout copies already replaced by staged pieces"),
     ),
     "crew.py": (
         "Shared launcher and receipt accounting for the model-backed Loadout scripts. Imported by its callers.",
@@ -115,6 +115,17 @@ CATALOGUE = {
 }
 
 LOCAL_FINDINGS = (
+    (
+        "Can Build join the pieces without first copying files it will replace?",
+        "Build skips checkout copies already replaced by staged pieces",
+        "The join copied 19 files, including six old 4 MiB files immediately overwritten.",
+        "The join copied 13 files. Median moved from 155.7 to 136.2 ms, with the same staged and joined bytes.",
+        "Five alternating Windows pairs with six replaced files, one unchanged file and the joined check.",
+        "2 January 2027",
+        "Local wire-in and check fixture. The timing covers neither model work nor whole-job speed.",
+        "thin",
+        "research/EVIDENCE.md#joining-staged-build-files",
+    ),
     (
         "Can folder inventory avoid repeating the same path categorisation?",
         "Folder inventory computes each category once per file",

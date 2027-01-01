@@ -169,12 +169,22 @@ class Held:
 
         def load(n):
             try:
-                return (self.root / n).read_bytes()
+                with (self.root / n).open("rb") as f:
+                    data = f.read(BIGGEST + 1)
+                    if len(data) > BIGGEST:
+                        # A file can grow after the inventory stat.
+                        return None, max(len(data), os.fstat(f.fileno()).st_size)
+                    return data, None
             except OSError:
-                return b""
+                return None, None
         with ThreadPoolExecutor(16) as pool:            # a solid-state drive is quickest with many readers at once
-            for n, data in zip(new, pool.map(load, new)):
-                self.add(n, data, now[n])
+            for n, (data, size) in zip(new, pool.map(load, new)):
+                if data is None:
+                    if size is not None:
+                        oversized[n] = size
+                    del now[n]  # A failed read has no stamp, so the next scan can try it again.
+                else:
+                    self.add(n, data, now[n])
         self.db.commit()
         self.oversized = oversized
         self.files, self.count, self.ram = len(now), self.db.execute("select count(*) from chunks").fetchone()[0], 0

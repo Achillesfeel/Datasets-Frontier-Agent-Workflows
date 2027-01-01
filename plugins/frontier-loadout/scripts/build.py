@@ -207,12 +207,15 @@ class Build:
             if "patched" not in s:
                 async def patch(p):
                     old, new = self.out / "pieces" / p["id"], self.out / "pieces" / (p["id"] + ".new")
-                    if old.with_name(p["id"] + ".first").is_dir():
-                        return                      # done before it was stopped
+                    first = old.with_name(p["id"] + ".first")
+                    if first.is_dir():
+                        if not old.is_dir():
+                            (new if self.files(new) else first).rename(old)
+                        return
                     async with gate:
                         await self.loop("Someone tried it, and this is what broke:\n" + s["attacks"][p["id"]], new, "--again", str(old), "--shape", "2,1,1,1", "--rounds", "1", "--at-once", "5", share=max(share, 0.6))
                     if self.files(new):
-                        old.rename(old.with_name(p["id"] + ".first"))
+                        old.rename(first)
                         new.rename(old)
                 for x in await asyncio.gather(*map(patch, bad), return_exceptions=True):
                     if isinstance(x, Exception):
@@ -230,12 +233,12 @@ class Build:
             whole, mine = self.out / "whole", {}
             shutil.rmtree(whole, ignore_errors=True)
             whole.mkdir()
-            for n in lane.every if lane else []:
-                if (lane.root / n).is_file():
-                    (whole / n).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(lane.root / n, whole / n)
             for p in s["plan"]:
                 mine.update(self.files(self.out / "pieces" / p["id"]))
+            for n in lane.every if lane else []:
+                if n not in mine and (lane.root / n).is_file():
+                    (whole / n).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(lane.root / n, whole / n)
             for n, f in mine.items():
                 (whole / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, whole / n)

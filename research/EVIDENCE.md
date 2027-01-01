@@ -67,9 +67,13 @@ The paired two-read case used the same Windows arrangement. It went from 1,200.9
 
 Wave 1 reports that the small files are usable after Git checks them out. Wave 2 reports the big files, and the final count describes the checkout. In a local Git and HTTP fixture, the 307,200-byte file stalled after 5,000 bytes with one transfer slot. The 102,400-byte file used the slot next, and the first file resumed at byte 5,000 while its original connection was still stalled. Both files matched the original bytes. When the fixture listed a small file Git could not check out, Wave formerly reported 5 of 5 and exited 0. It now reports the Wave 1 failure and exits 1.
 
-Wave 2 uses a per-file time estimate from the same or neighbouring binary size bands. With at least four applicable samples it uses the slower end of recent first-attempt results, preferring this run's samples over saved ones. Otherwise it estimates from the partial clone's elapsed time and total small-file KiB. The default adds 15% to the estimate, with a one-second minimum. Each retry multiplies the allowance by another 1.10. The allowance sets the socket timeout and is checked between chunks. With a controlled 128 KiB input the clock gave 2.00 s from the fallback, then 4.00 s from supplied samples on the current and next run. The sampled estimate gives 4.60 s with the default buffer and 5.06 s on the first retry.
+Wave 2 uses a per-file time estimate from the same or neighbouring binary size bands. With at least four applicable samples it uses the slower end of recent first-attempt results, preferring this run's samples over saved ones. Otherwise it estimates from the partial clone's elapsed time and total small-file KiB. The default adds 15% to the estimate, with a one-second minimum. Each retry multiplies the allowance by another 1.10. Each body read gets the remaining time from that allowance. With a controlled 128 KiB input the clock gave 2.00 s from the fallback, then 4.00 s from supplied samples on the current and next run. The sampled estimate gives 4.60 s with the default buffer and 5.06 s on the first retry.
 
-The earlier [Linux stand-in in PR #15](https://github.com/Achillesfeel/Frontier-Loadout/pull/15) reported 10,000 small files ready at 3.2 s and all 10,500 ready at 23.7 s. A plain clone made files available at 24.4 s on that fixture. The current local fixture checks progress, resume and checkout accuracy. It provides no live GitHub speed comparison.
+A local Windows HTTP fixture sent the first 5,000 bytes around 0.8 s into a 1.0 s attempt and then stalled. In three alternating pairs, median time holding the slot fell from 1.820 s to 1.000 s. All six attempts kept the same 5,000 partial bytes. These times cover the stalled attempt. The one-slot checkout fixture separately verifies the next download and resume.
+
+The earlier [Linux stand-in in PR #15](https://github.com/Achillesfeel/Frontier-Loadout/pull/15) reported 10,000 small files ready at 3.2 s and all 10,500 ready at 23.7 s. A plain clone made files available at 24.4 s on that fixture. The current local fixture checks progress, resume and checkout accuracy.
+
+On 2 January 2027, one Windows pair downloaded the public Loadout draft at `61cccc2`, both at depth 1. Wave reported 85 small files ready at 1.7 s and completed all 95 files at 3.796 s. Plain clone completed at 1.416 s. Both copies matched the revision and had a clean Git status. This small checkout gave plain clone the earlier first usable result on that run.
 
 ### Folder inventory and comparisons
 
@@ -82,6 +86,12 @@ Three independent owner lookups now use the existing batch pool. Five paired run
 ### Worker readiness and completion
 
 A local Trace fixture replaced a stale registration while a request was waiting, then answered a repeat through the warm holder. A separate no-listener fixture returned a startup failure. Doers fixtures preserved the final report and usage when a launcher lingered and confirmed the process was reaped. A missing assignment folder left an independent worker's result available. These checks use model stand-ins.
+
+### Joining staged build files
+
+Build now takes a staged piece file directly when it joins the checkout. In a Windows integration fixture with six 4 MiB replacements and one unchanged file, the join used 13 copies where it previously used 19. It skipped 24 MiB of old bytes that would be overwritten. Five alternating pairs had medians of 155.7 and 136.2 ms, with ranges of 146.5–164.8 and 124.3–147.7 ms. The staged and joined bytes matched and the joined check passed in every run.
+
+An interruption between the two renames that accept a patched piece could leave it missing from integration. A resumed-build fixture restores that on-disk state and verifies that the patched piece is recovered and a live project edit remains protected.
 
 ### Earlier route comparisons
 
@@ -97,7 +107,7 @@ The known file read returned `return days * 2` at `fees.py:2` in 0.001 s. For th
 
 ### Checking a large file
 
-`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. In the independent CLI test, the first completed scan reported one file above the limit. After the file shrank, Prefetch still showed one until a refresh completed. The second completed scan reported zero and search found the marker. The size count describes the last scan. Named coverage and a direct read answer whether a specific file is available for the job. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
+`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. In the independent CLI test, the first completed scan reported one file above the limit. After the file shrank, Prefetch still showed one until a refresh completed. The second completed scan reported zero and search found the marker. The size count describes the last scan. Named coverage and a direct read answer whether a specific file is available for the job. In a separate growth-during-read fixture, a file changed from a short line to 1,000,020 bytes after the inventory stat. The old first scan indexed it. The bounded read records the over-limit byte count on that same scan, keeps the file out of search and leaves the exact read available. A separate test locks a file for its first read. The follow-up scan now retries and indexes it without requiring a timestamp change. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
 
 ### Keeping each Prefetch packet with its request
 

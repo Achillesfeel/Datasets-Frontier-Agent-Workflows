@@ -72,21 +72,25 @@ def right(at, x):
 
 
 def fetch(url, x, to, most, key):
-    """Brings one file, or the rest of it, for at most this many seconds. What came is kept, so the next go starts there. (here and right, new bytes, seconds)"""
+    """Fetch one file within its read allowance, keeping partial bytes for the next attempt."""
     at = to / x["path"]
-    half, t = at.with_name(at.name + ".part"), time.time()
+    half, t = at.with_name(at.name + ".part"), time.monotonic()
     at.parent.mkdir(parents=True, exist_ok=True)
     have = was = half.stat().st_size if half.exists() else 0
     ask = urllib.request.Request(url, headers={"Accept-Encoding": "identity", **({"Range": f"bytes={have}-"} if have else {}), **({"Authorization": f"token {key}"} if key else {})})
     try:
         with urllib.request.urlopen(ask, timeout=most) as r, open(half, "ab" if r.status == 206 else "wb") as f:
             have = have if r.status == 206 else 0
-            while time.time() - t < most and (data := r.read1(1 << 18)):
+            connection = r.fp.raw._sock  # urllib's buffered HTTP(S) response shares this socket.
+            while have < x["size"] and (remaining := most - (time.monotonic() - t)) > 0:
+                connection.settimeout(remaining)
+                if not (data := r.read1(1 << 18)):
+                    break
                 f.write(data)
                 have += len(data)
     except (OSError, http.client.HTTPException):
         pass
-    took = time.time() - t
+    took = time.monotonic() - t
     if have < x["size"]:
         return False, have - was, took
     if right(half, x):

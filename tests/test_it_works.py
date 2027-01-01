@@ -337,8 +337,9 @@ def test_the_builder_killed_after_every_step_still_finishes(shop):
     big, seen = shop.tmp / "big", []
     live = shop.root / "one.txt"
     live.write_bytes(b"original\n")
+    interrupted_swap = False
     first = ["two small files", "--root", shop.root, "--check", f'"{sys.executable}" -c "open(\'one.txt\'); open(\'two.txt\'); open(\'tax.py\')"', "--out", big]
-    for _ in range(12):
+    for _ in range(13):
         p = subprocess.Popen([sys.executable, str(SCRIPTS["build"]), *map(str, ["--go-on", big] if (big / "state.json").is_file() else first)], cwd=shop.root, env=shop.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         line = next((x for x in p.stdout if x.startswith("[")), "")
         seen.append(line[line.find("]") + 1:].split()[1:2])
@@ -347,8 +348,19 @@ def test_the_builder_killed_after_every_step_still_finishes(shop):
         if "sum up" in line:
             break
         p.kill()
+        p.wait()
+        if seen[-1] == ["patch"] and not interrupted_swap:
+            # Restore the on-disk state between the two piece renames.
+            old = big / "pieces/one"
+            assert old.with_suffix(".first").is_dir()
+            old.rename(old.with_suffix(".new"))
+            state = big / "state.json"
+            saved = json.loads(state.read_text(encoding="utf-8"))
+            saved.pop("patched")
+            state.write_text(json.dumps(saved), encoding="utf-8")
+            interrupted_swap = True
     p.wait()
-    assert seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
+    assert interrupted_swap and seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
     assert (big / "files/one.txt").read_text(encoding="utf-8") == "mended\n"
     assert "LEFT" in shop("loop", "--apply", big, code=1)
     assert live.read_bytes() == b"edited after the build started\n"

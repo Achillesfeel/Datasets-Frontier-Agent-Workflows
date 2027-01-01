@@ -21,5 +21,5 @@ The automated suite uses a stand-in for the models. [Draft checks by revision](h
 
 - Fresh Windows proof with real models for the full repair ladder, swarm loop and builder. The automated suite covers these routes with stand-ins.
 - A matched comparison of the builder with one chat given the same request.
-- A fresh live GitHub transfer comparison for Wave. The current download fixture uses local Git and HTTP. [Transfer proof](research/EVIDENCE.md#staged-checkout-and-transfer-timing)
+- Repeated live Wave comparisons on differently sized checkouts and connections. The live Loadout pair and the local stall-and-resume fixture are recorded. [Transfer proof](research/EVIDENCE.md#staged-checkout-and-transfer-timing)
 - A broader check of when chats choose a Loadout route by themselves. In the 1 January 2027 trial, four chats correctly answered the same four questions about this small repository. The chat using tracers took 38 s. The three chats that read directly took 14 to 17 s.
