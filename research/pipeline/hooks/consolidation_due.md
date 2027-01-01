@@ -1,4 +1,88 @@
-# consolidation_due (`consolidation-due.py`, `consolidation_due.py`)
+# `consolidation-due`
+
+**At session start, it reminded the owner that the three-weekly tidy-up of notes was due.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 102 lines at first, at most 172 | 8 | Retired 28 Dec 2026. The replacement is not named |
+
+Why it was retired: the notes it gathered had moved elsewhere from 22 Dec, and the owner judged the new one simpler and better.
+
+## How it works
+
+```text
+session starts
+  │
+  ├─ switched off, or a helper agent? ──► say nothing
+  ├─ already said today on this login? ─► say nothing
+  ▼
+read the date of the last tidy-up
+  ├─ under 21 days old ─────────────────► say nothing
+  ├─ none yet, before 26 Dec 2026 ──────► say nothing
+  ▼
+note: "the consolidation is due" + the command to type
+  (a note only, never blocks; any error is silent)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Reminder and gather tests together, 12 Dec | Old scripts: 78 passed, 4 failed | New scripts: 83 of 83 |
+| File-lock tests across several hooks, 11 Dec (this hook's figure not recorded) | 3/4, 3/4 and 2/4 | 4/4 each |
+
+Whether the reminder got the tidy-up done was not measured. How often it fired was not measured.
+
+## How it was tested
+
+No test on record shows whether it helped.
+
+**1. Reminder and gather tests, 12 Dec 2026**
+- **Tested on:** `test_consolidation.py`
+- **Against:** the old scripts
+- **Run by:** a test script; who ran it is not recorded
+- **Judged by:** tests passed
+- **Result:** 78 passed and 4 failed on the old, 83 of 83 on the new
+- **Falls short:** also covers the gather, so the reminder's share is unknown. Does not show it helps
+- **Verdict:** only shows that it runs
+- **Source:** commit c32fe1af
+
+**2. File-lock tests, 11 Dec 2026**
+- **Tested on:** several hooks sharing state between logins
+- **Against:** the hooks before the fix
+- **Run by:** not recorded
+- **Judged by:** tests passed out of 4
+- **Result:** 3/4, 3/4 and 2/4 before; 4/4 each after
+- **Falls short:** which figure belongs to this hook is not recorded
+- **Verdict:** thin
+- **Source:** commit 595e69f2
+
+**3. Installer tests, 12 Dec 2026**
+- **Tested on:** the installer
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** tests passed
+- **Result:** 14 of 14
+- **Falls short:** says nothing about whether the reminder helps
+- **Verdict:** only shows that it runs
+- **Source:** commit c32fe1af
+
+## Where it broke
+
+- 11 Dec: logins could lose each other's once-a-day entry. Fixed the same day, though another record says "not installed".
+- 11 Dec: a fresh install put old, unfixed hooks back. Fixed by making the installed copy the source.
+- 12 Dec: default folders pointed at an old user. Fixed.
+- Date not recorded: app chats could be put under the wrong account. No fix shown.
+- By 28 Dec: the tidy-up had never run to the end. With no earlier run, the default first due date was only 26 Dec, so this says little about the reminder.
+
+## Worth keeping
+
+- One file lock and a whole-file swap for state shared between logins. It waits at most 2 s, then goes ahead.
+- Build default folders from the current user's home (`Path.home()`).
+
+---
+
+## The full record
 
 **What it was for:** the owner said they would rather set it to 30 days, with a scheduled reminder to run the consolidation of the md files across all projects, which then decides the global MD changes (number 4036).
 It was built as a session-start note every 3 weeks, not 30 days (number 4036).

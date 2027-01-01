@@ -1,4 +1,95 @@
-# act_notes
+# `act_notes`
+
+**It reminded a chat of the owner's rule just as it did the thing the rule covers.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 141 lines at first, 141 at most | 2 | Retired 23 Dec 2026, removed 24 Dec. No replacement named |
+
+## How it works
+
+```text
+Chat is about to run a command, write, edit or use the web
+        │
+        ▼
+Switched off? ──► yes: say nothing
+        │ no
+        ▼
+Does the file or command match a rule? ──► no: say nothing
+        │ yes
+        ▼
+Already told this chat? ──► yes: say nothing
+        │ no
+        ▼
+Add a short note ──► the action goes ahead (never blocked)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Time per tool call, 4 hooks together (this one's share and conditions not recorded) | not recorded | about 0.6 s added |
+| Told a chat something it could not know, 5 hooks together | not recorded | 1 time in 1,290 outputs |
+
+## How it was tested
+
+**1. Hook audit, date not recorded (retired 23 Dec 2026 after it)**
+- **Tested on:** outputs from five note hooks, including this one
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** how often a note told a chat something it could not know
+- **Result:** 1 time in 1,290 outputs, for the five together
+- **Falls short:** no figure for this hook alone. Does not show if chats acted differently
+- **Verdict:** thin
+- **Source:** number 3604 record, "How it went"
+
+**2. Gate review, 12 Dec 2026**
+- **Tested on:** the first build
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** review of what it asked for
+- **Result:** "fix forward": it asked for a typed yes on every README write
+- **Falls short:** does not show the notes helped
+- **Verdict:** can't tell
+- **Source:** PR #66, number 3841
+
+**3. Code tests, date not recorded**
+- **Tested on:** three note hooks, including this one
+- **Against:** expected test results
+- **Run by:** not recorded
+- **Judged by:** pass count
+- **Result:** 44/44, 80/80 and 75/75 passed. Which count is this hook's is not recorded
+- **Falls short:** does not show it helps
+- **Verdict:** only shows that it runs
+- **Source:** packet record for numbers 3841 and 3604
+
+**4. Install check, 13 Dec 2026**
+- **Tested on:** the installed file
+- **Against:** its source file
+- **Run by:** not recorded
+- **Judged by:** file match and being registered
+- **Result:** it matched, and was registered in 3 set-ups
+- **Falls short:** does not show it fired or helped
+- **Verdict:** only shows it was installed
+- **Source:** number 3841 record
+
+## Where it broke
+
+- 12 Dec 2026: the README rule was too wide. Narrowed 22 Dec (commit 75fb7131, PR #147).
+- Date not recorded: "3 of my doers took a hook's hand-over page back out", held against the README rule. Rule narrowed.
+- Date not recorded: 4 hooks together slowed tool calls by about 0.6 s. This one was later retired.
+- Records clash: undated lessons say it was never live, but the 13 Dec check says it was registered.
+
+## Worth keeping
+
+- Note only, never block: turning it off loses only the reminders.
+- Say each note once per chat for each file or command (web note once per chat). Helpers keep their own list.
+- Use for timely reminders, with narrow triggers. Whether they change what a chat does was not measured.
+
+---
+
+## The full record
+
 **What it was for:** "says the owner's own line at the moment a chat does the act the line is about" (the script's description, not a quote from them) (number 3841).
 Its lines came from their old memory, "sorted to a hook on 10 Dec 2026" (number 3841).
 

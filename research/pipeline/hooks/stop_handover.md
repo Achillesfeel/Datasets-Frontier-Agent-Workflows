@@ -1,4 +1,56 @@
-# stop_handover (stop_handover.py 1.0.0)
+# `stop_handover`
+
+**When the agent stops, it drafts a facts-only handover note if a fresh, complete one is missing.**
+**The `Stop` hook can fire many times in one session.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-11-24 (v1.0.0) | 460 lines | 1 | Off: built, not installed at wrap-up; no later install on record |
+
+## How it works
+
+```text
+agent stops (Stop hook)
+  │
+  ├─ already active, wrong event, unreadable ─► does nothing
+  ▼
+check newest handover note
+  │
+  ├─ OK ─► save LAST-RUN.json, say nothing
+  ▼
+MISSING, STALE (over 240 min) or INCOMPLETE
+  │
+  ▼
+write facts-only draft + LAST-RUN.json
+  │
+  ▼
+short message only if session or status changed
+(every time if the draft write fails)
+never blocks (exit 0)
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+Nobody tested it, as far as the records show.
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+Design only, not shown working: it records facts and leaves decisions to a person.
+Reach for it when sessions may end without a handover note (record: number 1778).
+Gaps seen in the code: checks labels, not content; git text is not filtered for logins.
+
+---
+
+## The full record
+
 **What it was for:** If there is no fresh, complete handover note, write a facts-only draft. "It records and never decides." This is the file's own docstring; the packet quotes no words from the owner (number 1778).
 **Fires on:** `Stop`; no tools. It does nothing if `stop_hook_active` is set, the event is named something else, or the input is unreadable (the last writes a line to stderr) (number 1778).
 **Does:** Note only; it never asks or blocks, and always exits 0 (number 1778).

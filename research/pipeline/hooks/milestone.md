@@ -1,4 +1,99 @@
-# milestone
+# `milestone`
+
+**At every 250,000 tokens of chat used, it told Claude to pause, review, save lessons and carry on.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 7 Dec 2026 | 97 lines at first, 98 at most | 3 | Retired and off. No replacement named. Switched off on 8 Dec to set up properly first; the owner said to keep the script. Later removed because it cost PC time while off. On 31 Dec, still installable through a PARKED entry, and proposed for removal. No ruling on that found |
+
+## How it works
+
+```text
+A tool is used, or a message is sent
+ │
+ ▼
+Switched off, or a helper agent? ─► yes: say nothing
+ │
+ ▼
+Read chat size from the transcript (no model call)
+ │
+ ▼
+New 250,000 step reached? ─► no: say nothing
+ │
+ ▼
+Add a note (never blocks):
+ review ─► self-grade ─► save lessons ─► save progress
+ └► carry on with the task
+```
+
+If a compact takes the chat below a step already noted, it re-arms (can fire for that step again).
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Time to start, on the owner's PC | 44 ms through Git Bash | 23 ms started directly |
+| PC time lost while switched off but still set up (method not recorded) | not recorded | 11 minutes a day |
+
+## How it was tested
+
+**1. Start-up speed, date not recorded**
+- **Tested on:** the owner's PC
+- **Against:** starting it through Git Bash
+- **Run by:** not recorded
+- **Judged by:** milliseconds to start
+- **Result:** 23 ms against 44 ms. How busy the PC was is not recorded
+- **Falls short:** speed only. Nobody measured whether it improved work, lessons or cost
+- **Verdict:** thin
+- **Source:** timing source not recorded. The direct start came in commit 61adeb7f
+
+**2. Build tests, 7 Dec 2026**
+- **Tested on:** the script
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** tests passing
+- **Result:** 22 tests. Two were seen to fail; the details are not recorded
+- **Falls short:** does not show that it helps
+- **Verdict:** only shows that it runs
+- **Source:** commit ae4af61a
+
+**3. Installer test, 13 Dec 2026**
+- **Tested on:** the installer
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** not recorded
+- **Result:** the installer got its first test, with a fix to use the current user's home folder
+- **Falls short:** does not test whether the review helps
+- **Verdict:** only shows that it runs
+- **Source:** commit b8b51534, number 3735
+
+**4. Use in a real chat, date not recorded**
+- **Tested on:** a real chat
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether it fired
+- **Result:** it fired. No count is recorded
+- **Falls short:** does not show what came of the review
+- **Verdict:** only shows that it runs
+- **Source:** the packet gives none
+
+## Where it broke
+
+- 7 Dec 2026: the installer could not find its own direct-start entries, so reinstalling would have doubled them. Fixed.
+- By 13 Dec 2026: the installer wrote to the wrong user's home folder, so installs changed nothing. Fixed.
+- By 13 Dec 2026: switched off but still set up, it kept costing PC time. Fixed by taking it out of the settings.
+- While the hook was off, nothing carried the 500k refresh rule.
+
+## Worth keeping
+
+- A short review note that never blocks. The owner called it better than compacting (squashing the chat).
+- Reach for it on long runs. Its effect on the work has not been measured.
+- Take care with "save lessons". The 31 Dec plan says its `LESSONS.md` output is something `PROJECT.md` rules out.
+- If auto-compact is also off, a full chat stops until `/compact` or a new chat.
+
+---
+
+## The full record
 
 **What it was for:**
 - The owner asked (7 Dec) that at every 250k of context used, a hook fire and force a quick review and update: quickly review the statistics, run self-eval, update the Lessons.md file with the 4 categories, and continue working (number 3997).

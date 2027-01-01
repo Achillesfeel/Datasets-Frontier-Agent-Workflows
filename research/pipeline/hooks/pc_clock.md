@@ -1,4 +1,95 @@
-# pc_clock (later `clock.py`)
+# `pc_clock` (later `clock.py`)
+
+**It tells the chat the PC's date and time, so it does not guess.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 79 lines at first; later size not recorded | 2 main ones: first, and rebuild (with later changes) | On, as `clock.py` |
+
+## How it works
+
+```text
+You send a prompt             Chat writes or edits a file
+        │                                │
+        ▼                                ▼
+First one, or 15+ min?        New date-time, today or later?
+        │ yes                            │ yes
+        ▼                                ▼
+Read PC clock                 Ahead, or 10+ min behind?
+        │                                │ yes
+        ▼                                ▼
+Note: day, date, time         Note: fix it (never blocks)
+
+Off switch: "pc-clock": "off"   If it fails: stays silent
+```
+
+The write check skips:
+- bus files (left to the bus gate)
+- UTC stamps
+- earlier days
+- stamps already in the file
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Guessed times (date and conditions not recorded) | Up to 2½ hours fast | Not measured |
+| Shared notes, 11 Dec, after the first clock was removed | 20 of 89 timed after they arrived, up to 3 min ahead | Not measured |
+| One work stream (date and hook state not recorded) | 9 of 33 times ahead, by 1 to 26 min | Not measured |
+| Start-up time, 7 Dec (stated for clock and two other hooks) | Started through a shell | About 20 ms less per start |
+| How often it spoke, before 23 Dec | "41 times a chat, 69 of them in the same minute" (units unclear) | Not measured |
+| Cost of the prompt note | No note | About 20 tokens each time |
+
+## How it was tested
+
+**1. Start-up speed, 7 Dec**
+- **Tested on:** starting the clock, nudge and milestone hooks
+- **Against:** starting them through a shell
+- **Run by:** not recorded
+- **Judged by:** time per start
+- **Result:** about 20 ms less with no shell; PC load not recorded
+- **Falls short:** shows speed only, not fewer wrong times
+- **Verdict:** thin
+- **Source:** commit 61adeb7f
+
+**2. Rebuild checks, about 12 Dec**
+- **Tested on:** the rebuilt `clock.py`
+- **Against:** an empty hook
+- **Run by:** not recorded
+- **Judged by:** checks passed or failed
+- **Result:** 36 passed; they failed against the empty hook
+- **Falls short:** does not show that chats write fewer wrong times
+- **Verdict:** only shows that it runs
+- **Source:** number 3582
+
+**3. First version checks, date not recorded**
+- **Tested on:** the first clock hook
+- **Against:** nothing
+- **Run by:** not recorded; a checker agreed
+- **Judged by:** checks passed
+- **Result:** 80 passed
+- **Falls short:** no live run inside Claude Code is recorded with these checks
+- **Verdict:** only shows that it runs
+- **Source:** number 4029
+
+## Where it broke
+
+- 5 to 8 Dec: the first version only told the time; removed 8 Dec (owner said not needed); rebuilt 12 Dec with a time check.
+- After 8 Dec: memory notes still pointed to the removed hook; they had to be corrected.
+- Written reminders did not stop guessed stamps.
+- Up to 23 Dec: it spoke too often; cut to once per 15 minutes per chat, effect not measured.
+- Records disagree: one says the first version was not installed, but commit 61adeb7f says it was live on 7 Dec.
+
+## Worth keeping
+
+- Check the times the chat writes, as well as telling it the time.
+- Give a note only, and never block the work.
+- Use tests that fail against an empty hook.
+
+---
+
+## The full record
+
 **What it was for:** stop chats writing dates and times from memory. On 5 Dec the owner asked whether their task bar should not be read, so that it is known and dated to this PC (number 3582).
 
 **Fires on:**

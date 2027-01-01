@@ -1,4 +1,99 @@
-# skill_log
+# `skill_log`
+
+**It quietly writes one line each time a skill is loaded.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 100 lines at first, 162 at most | 9 | On (listed "Live"). An "off for now" note from 8 Dec is still open. Installed on all 3 accounts on 13 Dec. Found in settings on all 3 on 16 Dec |
+
+**8 Dec: the owner ruled to keep it, while other hooks were removed.**
+Why: the owner was still assessing how often their skills from the rebuild are used.
+
+## How it works
+
+```text
+Chat loads a skill          Person types /name
+        └──────────┬──────────────┘
+                   ▼
+         Switched off? ──► yes: stop
+                   ▼ no
+   Work out the account (paying body first, folder second)
+                   ▼
+   Take a lock (wait 2 s at most, then write anyway)
+                   ▼
+   Add 1 line: time, account, chat, skill, who, how
+                   ▼
+   Says nothing, blocks nothing ──► counted later by hand
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Lines lost when 12 writes landed at once (11 Dec) | 1 lost with no lock (another record says "1 of 13") | All 12 kept with the lock |
+
+How often skills get used, going by this log: not measured on record.
+
+## How it was tested
+
+**1. Many writes at once, 11 Dec**
+- **Tested on:** 12 writes to the log at the same moment
+- **Against:** the same log with no lock
+- **Run by:** not recorded
+- **Judged by:** lines kept
+- **Result:** 1 line lost without the lock, none with it
+- **Falls short:** small count, and the two records differ (12 or 13 lines)
+- **Verdict:** thin. It does show a real loss and that the lock helped in this test
+- **Source:** commit 595e69f2, number 3913
+
+**2. Lock proof tests across several hooks, date not recorded**
+- **Tested on:** several hooks, including runs before and after the lock
+- **Against:** no lock
+- **Run by:** not recorded
+- **Judged by:** checks passed out of 4
+- **Result:** 3/4, 3/4 and 2/4 before, 4/4 each after
+- **Falls short:** which figure belongs to this hook is not recorded
+- **Verdict:** can't tell for this hook on its own
+- **Source:** commit 595e69f2
+
+**3. Code test set, date not recorded**
+- **Tested on:** the hook's tests, including 16 copies writing at once
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 63 of 63 passed
+- **Falls short:** does not show the log helps the owner judge skill use
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+**4. Catching a typed /name, date not recorded**
+- **Tested on:** made-up input
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether the typed skill was caught
+- **Result:** passed
+- **Falls short:** not tried live. It is also untested whether a typed skill gets logged twice
+- **Verdict:** only shows that it runs
+- **Source:** number 4061
+
+## Where it broke
+
+- 11 Dec: writes at the same moment lost a line. Fixed with a lock.
+- 11 Dec: a fresh install put back old hooks from before fixes. Fixed by using the installed copies as the source.
+- 13 Dec: the install pointed at an old user, so the live accounts did not change. Fixed.
+- 25 Dec: desktop app chats were logged under the wrong account. Fixed, but an unknown paying body still falls back to the folder name.
+- 31 Dec: the note inside the code still says the account comes from the folder. No fix on record.
+
+## Worth keeping
+
+Logging with no model, so no chat has to remember to do it.
+Catching typed /name as well as chat loads (tested with made-up input only).
+A short lock when many chats share one file: wait 2 s at most, then write anyway.
+
+---
+
+## The full record
+
 **What it was for:** A hook logs every load (number 4061). The owner said they were still assessing how often their skills from the rebuild are used.
 **Fires on:** PostToolUse for tool Skill; UserPromptExpansion with expansion_type slash_command (number 4061). **Does:** neither notes, asks nor blocks. It silently appends one line per skill load to a TSV file and always exits 0 (number 4561).
 **The words it says:** none, in first and last versions ("It never prints anything") (number 4061, number 4561).

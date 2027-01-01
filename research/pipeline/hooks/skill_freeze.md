@@ -1,4 +1,72 @@
-# skill_freeze
+# `skill_freeze`
+
+**It refused edits to skills, so new ideas went into a notes file instead.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| First seen 5 December 2026 | 78 lines | 1 | Retired. Source removed 11 December 2026. No replacement recorded |
+
+## How it works
+
+```text
+A chat tries to write or edit a file
+        │
+        ▼
+Switch set to "off"? ── yes ─► edit allowed
+        │ no
+        ▼
+Load frozen folders (settings file, or built-in list)
+        │ settings file broken ─► edit allowed
+        ▼
+Is the file inside a frozen folder? ── no ─► edit allowed
+        │ yes
+        ▼
+Refuse, name the folder, say where to put the idea
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Checks passed, before it was installed | not recorded | 49 passed |
+| Time live, date not recorded | not on | about 34 minutes (3:54 pm to 4:28 pm) |
+
+The record conflicts on whether it was ever installed.
+Two Lessons entries say it was not installed, with no yes on file.
+Another says it went live.
+Neither state is dated.
+So "went live" and "about 34 minutes" are not settled.
+
+How often it fired or blocked while live was not measured.
+
+## How it was tested
+
+**1. The 49 checks, date not recorded**
+- **Tested on:** the hook before it was installed. The cases are not recorded
+- **Against:** nothing recorded
+- **Run by:** not recorded
+- **Judged by:** checks passed
+- **Result:** 49 passed. It also passed its checker
+- **Falls short:** does not show that it helped in real use
+- **Verdict:** only shows that it runs
+- **Source:** hook record number 4050
+
+## Where it broke
+
+- Date not recorded: the owner had it removed about 34 minutes after it went live. Reason not recorded. Source removed 11 December 2026 (commit 68b3d0c2, merged in 6bf8db8d).
+
+Known gaps: it could not stop shell writes, links, short path names or edits made outside Claude Code.
+
+## Worth keeping
+
+- The refusal message: it named the folder, gave another place for the idea and said how to switch it off.
+- For new hooks: try a one-time note first, and block only when truly needed.
+- Do not lock skill editing with a freeze hook.
+
+---
+
+## The full record
+
 **What it was for:** To stop any chat editing a skill once the skills were rebuilt; ideas go to the job's CANDIDATES.md instead (the docstring calls this the owner's decision, December 2026, number 4050). The packet quotes no words of the owner's for the purpose.
 
 **Fires on:** PreToolUse for Write, Edit and NotebookEdit (number 4050). **Does:** Blocks (`deny`) when the target file is a frozen folder or inside one (number 4050).

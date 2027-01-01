@@ -1,4 +1,118 @@
-# memory_read
+# `memory_read`
+
+**It made a chat read the whole global memory file before doing any work.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 78 lines at first, 294 at most | 6 | Retired and off. Claude Code loads the file itself |
+
+## How it works
+
+```text
+Chat starts, is cleared, or is compacted (shortened)
+  │
+  ▼
+Note to the chat: "read the whole memory file"
+  │
+  ▼
+Chat tries to use a tool
+  ├─ reading the memory file, to-do tools, helpers ─► allowed
+  ├─ no memory file, or no chat record ─────────────► allowed
+  ├─ the hook itself fails ─────────────► allowed, with warning
+  ▼
+Full read on record, matching the file as it is now?
+  ├─ yes ─► tool runs
+  └─ no ──► tool blocked: "read the file first"
+```
+
+This is the final version. The first had only the note, at start and after compaction.
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Live test of the note, installed on four set-ups | not recorded | 3 of them each read the file to the last line |
+| One real chat with the block on | not recorded | First 2 reads refused until the memory file was read |
+| Time added, on a 60 MB chat | not recorded | 314 ms first call, 72 ms after |
+| Bare (stripped-down) agents on one set-up | not recorded | 8 of 13 lost their work, yet all 13 were reported as finished cleanly |
+| Another run of 6 workers | not recorded | 1 never started; the others read about 10,000 tokens each |
+| Crashes from bare agents with no chat record, 22 Dec | not recorded | 86 in one day |
+| Global memory file in skilled workers (the file loading, not the hook alone) | not recorded | 35 to 48% of their cost |
+
+## How it was tested
+
+Nobody measured whether it reduced drift, as far as the records show.
+
+**1. Did the note get the file read? Date not recorded**
+- **Tested on:** live chats on set-ups with the hook installed
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** was the file read to the last line
+- **Result:** yes on three set-ups. Four had it installed
+- **Falls short:** no run without the hook. Does not show rules were followed better
+- **Verdict:** thin
+- **Source:** packet, "What was measured"; number not recorded
+
+**2. Did the block force the read? Date not recorded**
+- **Tested on:** one real chat, plus an agent that read the file first
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** were tools refused until the read, and allowed after it
+- **Result:** 2 reads refused in the chat. The agent that read first passed
+- **Falls short:** very small. Does not show less drift
+- **Verdict:** thin
+- **Source:** packet, "What was measured" and "Worth keeping"; number not recorded
+
+**3. What it did to bare agents and workers, date not recorded**
+- **Tested on:** a run of 13 bare agents, and another of 6 workers
+- **Against:** nothing
+- **Run by:** agents; model not recorded
+- **Judged by:** work kept, workers started, tokens read
+- **Result:** 8 of 13 lost their work. 1 of 6 never started
+- **Falls short:** covers these runs only, not normal chats
+- **Verdict:** proven harm in these runs
+- **Source:** packet, "What was measured"; ADR 0013 on bare workers ignoring the message
+
+**4. Agents with no chat record, 22 Dec**
+- **Tested on:** real use by bare agents running with no screen
+- **Against:** nothing
+- **Run by:** bare agents; model not recorded
+- **Judged by:** crash count
+- **Result:** 86 crashes in one day
+- **Falls short:** no count after the fix
+- **Verdict:** proven failure
+- **Source:** number 4646
+
+**5. Speed of the block, date not recorded**
+- **Tested on:** a 60 MB chat
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** milliseconds per tool call
+- **Result:** 314 ms first, 72 ms after
+- **Falls short:** says nothing about whether it helps
+- **Verdict:** only shows that it runs, and how fast
+- **Source:** commit db467129
+
+## Where it broke
+
+- 12 Dec: failures were silent. Fixed in code the same day (commit 9754c217, marked "Not installed").
+- 22 Dec: a missing chat record crashed it, 86 times in a day. Changed in v1.2.1 to let the call through.
+- By 22 Dec: asking the installer for help, or mistyping a check, rewrote settings with no backup. Fixed (commit 50e92a84).
+- Date not recorded: it blocked bare agents and workers lost work. Ended by taking it off, 23 Dec.
+- Date not recorded: blocked agents were reported as finished cleanly (a launcher fault). Fix not recorded.
+- Date not recorded: it stopped a helper that had no Read tool. Way round: `MEMORY_READ_HOOK=off`.
+- Date not recorded: the hook pointed to a missing file and errored, seen 2 times. Fix not recorded.
+- After removal: some pages still called it live. Fix not recorded.
+
+## Worth keeping
+
+- Check that the read succeeded and matches the file now, not just that it was asked for (not measured live).
+- Read only the new part of the chat record, to keep checks quick.
+- Before using any blocking hook, test it on bare agents and give them a way through.
+
+---
+
+## The full record
 
 **What it was for:**
 The owner said these were the 2 hooks they wanted for the CLAUDE.md global file, and that it should keep drift from happening (number 3756; commit 4413ccd4).

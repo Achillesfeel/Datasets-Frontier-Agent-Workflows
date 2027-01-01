@@ -1,4 +1,83 @@
-# stop_check
+# `stop_check`
+
+**When Claude says it has finished, this runs the project's quick test and sends Claude back if it fails.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 29 Nov 2026 | not recorded | count not recorded | retired 8 Dec 2026; no replacement recorded |
+
+## How it works
+
+```text
+Claude says "finished"
+ │
+ ▼
+Switched off, remote, already sent back once,
+bad input or map, or project not listed? ─ yes ─► let it stop
+ │ no
+ ▼
+Run the command listed in quick-tests.json
+ ├─ passes ───────────────────► let it stop
+ ├─ fails ────────────────────► send back, show last 30 lines
+ └─ too slow (120 s default) ─► send back, "not verified"
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+**1. Three fixes, each with a new test case, 5 Dec 2026**
+- **Tested on:** a test that runs too long, folders written with forward slashes, and a note line in the test list
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** hook test cases (X45, X46, X47)
+- **Result:** a case was added with each fix; the whole hook suite went from 914 to 917 cases
+- **Falls short:** these are case counts, not results. They do not show the hook helps. The version labelled last holds only the first fix. CI never ran the hook suite. It ran only by hand on the PC. So the new cases and case counts were not checked automatically
+- **Verdict:** only shows that it runs
+- **Source:** commits 686df881, eba55d27, 211833ee
+
+**2. Retest with two sample inputs, date not recorded**
+- **Tested on:** files `p-run.json` and `p-active.json`
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** reported as passing
+- **Falls short:** does not show it catches real mistakes in real work
+- **Verdict:** only shows that it runs
+- **Source:** Lessons, "Bad JSON looked like a pass"
+
+**3. On/off switch cases, date not recorded**
+- **Tested on:** the shared switch reader; ten cases moved from this hook to another (session-start)
+- **Against:** four faults planted on purpose
+- **Run by:** not recorded
+- **Judged by:** whether a case turned red
+- **Result:** each of the four faults turned a case red
+- **Falls short:** tests the shared switch reader, not this hook's quick-test check
+- **Verdict:** can't tell, as to whether this hook helps
+- **Source:** LESSONS.md line 42
+
+## Where it broke
+
+- 2 Dec: some failed test output was read as a missing script, so Claude could stop. Fixed that day, but 4 Dec versions went back to the old method.
+- 5 Dec: a test stopped for taking too long passed unchecked. Fixed.
+- 5 Dec: folders written with forward slashes were not matched. Fixed in some versions.
+- 5 Dec: a note in the test list could be run as a command. Fixed in some versions.
+- Date not recorded: the test list held only a note, so nothing was checked. Fix not recorded.
+- Date not recorded: garbled input in testing looked like a pass. Fix not recorded.
+- After removal: setups that still list the hook keep running their installed copy. On 31 Dec, no hooks were running.
+
+## Worth keeping
+
+- Send Claude back only once, to avoid loops.
+- Treat "ran out of time" as not checked, never as passed.
+- If rebuilt, check it has a real test to run. The owner removed it as process bloat; how often it caught anything was not measured.
+
+---
+
+## The full record
+
 **What it was for:** Run a repo's quick test when Claude says it is finished, and send it back if the test fails (number 1607 header). No owner quote on its purpose.
 
 **Fires on:** Stop. No tool matcher is shown.

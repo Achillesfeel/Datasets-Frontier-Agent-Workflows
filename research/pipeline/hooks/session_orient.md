@@ -1,4 +1,52 @@
-# session_orient (session_orient.py VERSION 1.0.0)
+# `session_orient`
+
+**It shows a short, read-only "where things stand" note when a session starts.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-11-24 | 305 lines | 1 (1.0.0) | not recorded: not shown as installed, on or replaced |
+
+## How it works
+
+```text
+session starts (other events: prints nothing)
+  │
+  ▼
+ask git and gh (time limits: 5s each, 8s in total)
+  ├─ revision and branch
+  ├─ ahead / behind (local data, may be old)
+  ├─ changed files
+  └─ open pull requests (shows up to 5)
+  │
+  ▼
+add "start: read this page first" line
+  │
+  ▼
+one note to the agent ─ never asks or blocks
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+Nobody tested it, as far as the records show.
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+Nothing here is proven in use. These come from reading the code.
+Time limits and fallback lines: use when a start-up step must not hang.
+Weak spot: if the first git call fails, it may wrongly say "not a git repository".
+
+---
+
+## The full record
+
 **What it was for:** To print "a short read-only orientation block" at session start (number 1776). The owner's own words on its purpose are not quoted.
 
 **Fires on:** SessionStart; uses no tools. If input names another event, it prints nothing (number 1776).

@@ -1,4 +1,86 @@
-# repo_watch
+# `repo_watch`
+
+**After a shell command, it tells Claude if protected files changed without the owner being asked.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 4 Dec 2026 | 318 lines at first, 337 at most | 3 in the history (the version list names only 2) | Not shown as on. Adopting it was left to the owner |
+
+## How it works
+
+```text
+Shell command about to run
+ │
+ ▼
+Note path, size, time: guard files + repos the command uses
+ │
+ ▼
+Command runs
+ │
+ ▼
+Compare
+ ├─ no change, or a guard's yes covers it ─► quiet
+ └─ other change ─► tells Claude to stop and tell the owner
+At session stop: a sweep checks for changes (intended)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Writing commands, 75 in each figure (same set not recorded) | Existing guards let 50 pass unasked (2 Dec 2026) | repo_watch reported 71 (date not recorded) |
+| False alarms on 40 harmless commands | not recorded | 0 |
+| Start-up time, this PC under load (2 Dec 2026) | `pwsh` 1,420 ms | Python 100 ms. This compares languages, not the whole script |
+| Path cost in the script, `os.path.relpath` (code comment, number 1439) | not recorded | About 16 µs an entry, 1 s at the cap |
+
+## How it was tested
+
+**1. Writes and harmless commands, date not recorded**
+- **Tested on:** 75 writes and 40 harmless commands
+- **Against:** nothing stated for this run
+- **Run by:** not recorded
+- **Judged by:** writes reported, and false alarms
+- **Result:** 71 of 75 reported, 0 false alarms. PC load not recorded
+- **Falls short:** not shown in live use. It reports after the change and prevents nothing
+- **Verdict:** thin
+- **Source:** number 1439
+
+**2. The gap in the existing guards, 2 Dec 2026**
+- **Tested on:** 75 everyday writing commands, and 18 ways to write the switch file
+- **Against:** nothing; this tested the existing guards
+- **Run by:** an outside test for the 75; model not recorded
+- **Judged by:** what passed without asking
+- **Result:** 50 of 75 passed unasked. 7 of 18 passed both guards
+- **Falls short:** shows the need, not that repo_watch fills it. No repo_watch result for the 18
+- **Verdict:** can't tell (as to whether repo_watch helps)
+- **Source:** number 1439
+
+**3. Code tests and deliberate breaks, date not recorded**
+- **Tested on:** the script itself
+- **Against:** 8 deliberately broken copies or changes
+- **Run by:** not recorded
+- **Judged by:** whether the tests caught each break
+- **Result:** 19 tests at the end; all 8 breaks caught. The record also says "15 still pass after the 3 Dec fixes"; its meaning is not clear
+- **Falls short:** does not show it helps in real work
+- **Verdict:** only shows that it runs, and that the tests notice those breaks
+- **Source:** number 1439
+
+## Where it broke
+
+- 4 Dec 2026: an old state file that could not be removed left a call unwatched. Fixed (commit 19344ab6).
+- 4 Dec 2026: a yes to the git guard also approved a guard-file change. Fixed (commit 6bc120ca).
+- Date not recorded: 4 of 75 writes were not reported. A fix is not recorded.
+
+## Worth keeping
+
+- Judge what a command changed, not its wording. Use this where text-based guards miss writes.
+- Record which guard asked, so one yes cannot cover another change.
+- Know its blind spots: changes undone in the same command, skipped folders, staging only, very large repos. Also a repo the command does not name or run inside. That is not checked at that call; it is left to the sweep.
+
+---
+
+## The full record
+
 **What it was for:** to judge a shell command by what it did to protected repos, not by its text (number 1439). As quoted there, the owner's point was that guards should judge what a command does and where its path really points.
 
 **Fires on:** PreToolUse and PostToolUse for `Bash|PowerShell|.*start_process|.*interact_with_process`. It also has `--sweep baseline | check`, meant for SessionStart and Stop (number 1439). This is the intended registration; it was not installed live in the stretch the lesson covers.

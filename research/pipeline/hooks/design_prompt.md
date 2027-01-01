@@ -1,4 +1,86 @@
-# design_prompt
+# `design_prompt`
+
+**When a request looked like design work, it added a note telling the chat to read the studio's start-up file first.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-11-20 | 82 lines at first, 88 at most | 5 | Retired 2026-11-25 on the owner's word; no replacement on record |
+
+## How it works
+
+```text
+Your prompt
+    │
+    ▼
+Empty, opted out or system notice? ─ yes ► says nothing
+    │ no                          (notices: later versions)
+    ▼
+Matches a design phrase? ─────────── no ─► says nothing
+    │ yes
+    ▼
+Already sent this session? ─ no ─► full instructions
+    └ yes ───────────────────────► short reminder
+
+Any error ► says nothing. It never blocks.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Code tests passed, after system-notice fix | not recorded | 28 of 28 |
+| Note length, one two-turn example | not recorded | full 940 characters, reminder 200 |
+
+How often it got things wrong in real use was not measured.
+
+## How it was tested
+
+**1. Wrong and missed matches, date not recorded**
+- **Tested on:** a code request about a logo, a later real logo job, and two screen design requests
+- **Against:** what it should have done
+- **Run by:** not recorded
+- **Judged by:** whether the right note appeared
+- **Result:** the code request got the full note. The later logo job got only the reminder. "Make the checkout screen easier to read on a phone" and "Increase contrast between the totals and the background" got nothing.
+- **Falls short:** a few examples only, so no failure rate
+- **Verdict:** thin as a measure of how often; the examples show real weak spots
+- **Source:** packet, "Worth keeping"; no commit given
+
+**2. Code tests, 2026-11-20**
+- **Tested on:** sample prompts (24 at first build), including the system-notice fix
+- **Against:** expected behaviour
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 28 of 28 passed after the fix
+- **Falls short:** does not show it helped any design job
+- **Verdict:** only shows that it runs
+- **Source:** number 1931, commits 6db22dda and 3b0b135e
+
+**3. Note length, date not recorded**
+- **Tested on:** an isolated two-turn example
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** character count
+- **Result:** 940 characters first, then 200
+- **Falls short:** does not show the note was read or followed
+- **Verdict:** only shows that it runs
+- **Source:** packet, "What was measured"; no commit given
+
+## Where it broke
+
+- Date not recorded: a request to audit logo code was treated as design work. No fix on record.
+- Date not recorded: a real logo job got only the reminder, which said start-up was already done. No fix on record.
+- Date not recorded: two screen design requests got nothing. No fix on record.
+
+## Worth keeping
+
+- Match design phrases, not the word "design" alone, and skip system notices.
+- Send the full note once, then a short one, with a way to opt out.
+- If reused, fix this first: "note sent" does not mean "file read".
+
+---
+
+## The full record
+
 **What it was for:** pointing a chat at the design studio "when [the owner] asks for UI or design work" (docstring, number 1931).
 **Order warning:** version numbers appear to run backwards in time: 1931 is oldest and 1908 newest. This is inferred from the diffs matched to the commits (3b0b135e, 96cef751, 34c121a5, b7275850).
 

@@ -10,7 +10,7 @@ Gathered on 1 January 2027. Oldest first in each part. Every version of a script
 - **6 Dec** The Claude Boost logo task was retired.
 - **10 Dec** Claude Boost is listed as retired.
 - **Undated** `batch-reads` was set off everywhere except the Boost project.
-- **Undated** Claude Boost was retired with no replacement. 32 runs showed no speed-up, and after two rebuilds and 159 of 159 checks it still showed none and ran 0.63 s slower under load, so the owner wiped it.
+- **Undated** Claude Boost was retired with no replacement. 32 runs showed no speed-up, and after two rebuilds and 159 of 159 checks it still showed none and ran 0.63 s slower under load, so the owner wiped it. (can't tell: no record gives the task, the model or how busy the PC was in those 32 runs. On a full PC it took a fixed job from 2.39 s to 0.92 s, and on an idle one it changed nothing. See [its page](scripts/claude-boost.md))
 - **Undated** Its folders went to the Recycle Bin, the owner ran the GitHub delete, and only the logos were kept. Another line says the purge was still waiting.
 - **Undated** Standing: it should stay retired, and remaining mentions are leftovers to purge.
 

@@ -1,4 +1,130 @@
-# agents_cap (PreToolUse hook; installer `install_agents_cap.py`)
+# `agents_cap`
+
+**Asked the owner before bare agents launched with caps totalling over USD 5.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 247 lines at first, 324 at most | 8 | Retired 23 Dec 2026, no replacement named. The owner no longer wanted the budget ask, having used bare agents enough to just allow it |
+
+## How it works
+
+```text
+Bash or PowerShell command
+ │
+ ▼
+Names a launch script? ─ no ─► silent
+ │  (one-shot, tool worker, chain, workflow)
+ ▼
+Add up the money caps
+ │
+ ▼
+Over USD 5, or chain may pass its own cap? ─ no ─► silent
+ │
+ ▼
+Owner's last message asked for the run? ─ yes ─► silent
+ │
+ ▼
+Ask, showing the total (can be set to refuse)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Launch count test, 11 Dec | 10 of 19 | 19 of 19 |
+| Two commands on 2 lines, 11 Dec | 1 of 2 | 2 of 2 |
+| Path fix tests, 12 Dec | not recorded | 107 passed |
+| Checks before going live | not recorded | 73 passed |
+| Live USD 6 launch | after "hello": asked | after "run the chain": started unasked, as a go word |
+| Live USD 9.34 command | whole: waited 11:45 to 13:20, nothing ran | split into USD 4.95 and 4.75: both went through |
+
+The effect on spending was not measured.
+
+## How it was tested
+
+**1. Live go word check, date not recorded**
+- **Tested on:** a USD 6 launch with the live hook, cap USD 5
+- **Against:** the owner's message "run the chain" or "hello"
+- **Run by:** not recorded
+- **Judged by:** asked or not asked
+- **Result:** started unasked after "run the chain"; asked after "hello"
+- **Falls short:** only 2 messages; does not show money saved
+- **Verdict:** thin
+- **Source:** packet, "What was measured"
+
+**2. A real run held at the prompt, date not recorded**
+- **Tested on:** a USD 9.34 command
+- **Against:** the same work split into USD 4.95 and 4.75
+- **Run by:** not recorded
+- **Judged by:** whether it ran
+- **Result:** whole command waited from 11:45 to 13:20 and did not run; both parts went through
+- **Falls short:** shows the limit is per launch, so splitting gets under it
+- **Verdict:** thin
+- **Source:** packet, "What was measured"
+
+**3. Launch count test, 11 Dec 2026**
+- **Tested on:** 19 launch count cases
+- **Against:** the installed hook
+- **Run by:** not recorded
+- **Judged by:** cases passed
+- **Result:** installed hook 10 of 19, fix 19 of 19
+- **Falls short:** test cases only; does not show money saved
+- **Verdict:** thin
+- **Source:** commit 595e69f2
+
+**4. Two-lines test, 11 Dec 2026**
+- **Tested on:** 2 launches on 2 lines
+- **Against:** the hook before the fix
+- **Run by:** not recorded
+- **Judged by:** cases passed
+- **Result:** 1 of 2, then 2 of 2
+- **Falls short:** very small test
+- **Verdict:** thin
+- **Source:** commit 595e69f2
+
+**5. Path fix tests, 12 Dec 2026**
+- **Tested on:** the go word path fix
+- **Against:** nothing recorded
+- **Run by:** not recorded
+- **Judged by:** tests passed
+- **Result:** 107 passed
+- **Falls short:** does not show it helps in real use
+- **Verdict:** only shows that it runs
+- **Source:** PR 77
+
+**6. Checks before going live, date not recorded**
+- **Tested on:** the hook before it was live
+- **Against:** nothing
+- **Run by:** checks plus a checker; model not recorded
+- **Judged by:** checks passed
+- **Result:** 73 passed
+- **Falls short:** not tested live at that time
+- **Verdict:** only shows that it runs
+- **Source:** packet, "What was measured"
+
+## Where it broke
+
+- Date not recorded: "check the supply chain page" counted as a yes. From 20 Dec only a whole, direct launch request skips the prompt. Mentions and questions still prompt.
+- 11 Dec: 2 launches on 2 lines counted as one, so nothing was asked. Fixed.
+- 12 Dec: first path fix still let "look in chain/ folder" start a USD 6 run. Fixed.
+- 13 Dec: the installer wrote to the wrong user folder, so live setups did not change. Fixed.
+- Date not recorded: an ask stalled a run from 11:45 to 13:20. No fix recorded.
+- Date not recorded: a launch through a `.ps1` wrapper script is not seen. No fix recorded.
+- Date not recorded: the cap read 5 in the file and 50 in memory. No fix recorded.
+- Unresolved risk, evidence conflicts: in a headless run, nobody can answer an ask.
+  - A review raised it as a lead, not a run.
+  - A Lessons line says it stopped bare agents.
+  - A reply says nothing was refused, and no agent was launched after 18:14.
+
+## Worth keeping
+
+- Ask, don't refuse, and show the numbers; but an ask can stall an unattended chat.
+- Count only text the owner typed; split commands on new lines outside quotes.
+- Reach for it when a costly launch needs a yes first; version 4599 has all the fixes, with no measurement of its own.
+
+---
+
+## The full record
 
 **What it was for:**
 Ask the owner before a run of bare agents whose caps total more than USD 5. They picked the option of having a hook check the cap (number 4025).

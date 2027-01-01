@@ -1,4 +1,71 @@
-# plan_skills
+# `plan_skills`
+
+**It reminds the chat to write a step list and name a skill on the steps. It never blocks or asks.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 24 Dec 2026 | 218 lines at first, and at most | 1 (number 3583) | Not approved to switch on. Whether a copy ever ran is not confirmed |
+
+## How it works
+
+```text
+Step list, file edit, agent launch or Bare Agents command
+ │
+ ▼
+Person at the chat, and not an agent? ─ no ─► quiet
+ │ yes
+ ▼
+ ├─ 4+ steps, no skill named ─────────────► note
+ ├─ Skill named but not installed ────────► note
+ ├─ Step started or done, skill not loaded ► note
+ ├─ 5+ steps change things, no check ─────► note
+ └─ No list: 4th file or 2nd agent ───────► note
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Picking the right skills on 48 of the owner's real jobs (tests the picker, not this hook) | Word search: 32% | Opus: 87% |
+
+## How it was tested
+
+**The hook's own effect has not been measured.**
+
+**1. Who should pick the skill, date not recorded**
+- **Tested on:** 48 of the owner's real jobs
+- **Against:** word search, compared with Opus
+- **Run by:** Opus, and a word search
+- **Judged by:** picking the right skills
+- **Result:** word search 32%, Opus 87%. Other conditions not recorded
+- **Falls short:** does not show that the hook's note helps
+- **Verdict:** thin. It supports letting the chat choose, and says nothing on the hook itself
+- **Source:** number 3583
+
+**2. Telling agents apart from a person, 24 Dec 2026**
+- **Tested on:** Claude Code 2.1.357
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether agents carry the same start-up label as the desktop app
+- **Result:** agents did inherit it, so the hook uses other signs
+- **Falls short:** does not show that the hook works or helps
+- **Verdict:** thin. It is one observation behind a design choice
+- **Source:** number 3583
+
+## Where it broke
+
+- By 31 Dec 2026: the setup template carried it without approval to switch it on. Fix not recorded (HK14).
+
+## Worth keeping
+
+- A note only, so the chat picks the skills and work is never stopped.
+- Spot agents by whether the session is attended and by agent ID, not by the start-up label.
+- Before switching on, check overlap with other hooks (HK24) and that the skill log path still matches.
+
+---
+
+## The full record
+
 **What it was for:** On 24 Dec 2026 the owner asked for a plan always to be made for all working tasks that cannot be resolved quickly, for a certain expected tool call to invoke a plan with skills, and said this does not apply to Bare Agents (number 3583).
 **Fires on:** PostToolUse, on step-list calls (update_plan, TodoWrite, TaskCreate, TaskUpdate, ExitPlanMode), file edits, Agent/Workflow launches, and Bash/PowerShell commands naming a Bare Agents launcher (number 3583). **Does:** note only, never blocks or asks. Conditions:
 - A list of 4 or more steps names no skill (1 note a message).

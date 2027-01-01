@@ -1,4 +1,96 @@
-# session_start
+# `session_start`
+
+**Gives a new or compacted chat a few short facts so it knows where it is.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 14 Nov 2026 | First: not recorded. Most: not recorded | 28 listed (bash, then PowerShell) | Kept in PowerShell. On or off today: not recorded. No ruling on keeping or removing it |
+
+## How it works
+
+```text
+Chat starts, resumes, compacts, clears or forks
+        │
+        ▼
+Cloud session, or switched "off"? ──yes──► stays silent
+        │ no
+        ▼
+Read switches and repo state
+        │
+        ├─► hooks that are off (if any)
+        ├─► repo, branch, uncommitted file count
+        └─► after a compact: "carry on" note, same limits
+        ▼
+Note only. It never asks or blocks.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Switch tests, name-only pick-up note version (date and conditions not recorded) | Old version: 4 failures | 50 of 50 passed |
+| Repo-root fix (date and conditions not recorded) | Not recorded | Test X51 passed, 23 of 23 switch tests |
+| Switch-reader cases, with 4 faults planted on purpose in `guard-lib.ps1` | Not recorded | Each fault turned a case red |
+
+After one compaction, 5 of 31 opened files came back.
+This bears on the after-compact note. It was not a test of this hook.
+
+Effect on speed or tool calls saved: not measured.
+
+## How it was tested
+
+No test on record shows whether it helps. These check that the code and switches behave.
+
+**1. Planted faults, date not recorded**
+- **Tested on:** ten switch-reader cases, moved from the stop-check hook to this one
+- **Against:** four faults planted in `guard-lib.ps1`
+- **Run by:** not recorded
+- **Judged by:** whether a case turned red
+- **Result:** all four faults were caught
+- **Falls short:** shows the tests catch those faults, not that the note helps
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+**2. Switch tests, date not recorded**
+- **Tested on:** the version that only named the pick-up note
+- **Against:** the old version
+- **Run by:** not recorded
+- **Judged by:** passes and failures
+- **Result:** 50 of 50 passed; the old one had 4 failures
+- **Falls short:** does not show any help to the chat
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+**3. Repo-root fix, date not recorded**
+- **Tested on:** naming the repo correctly
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** test X51 and the switch tests
+- **Result:** X51 passed; 23 of 23 switch tests passed
+- **Falls short:** does not show any help to the chat
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+## Where it broke
+
+- Date not recorded: from a subfolder it said "Repo: hooks". Fixed; the fix was lost for a time, then restored 4 Dec.
+- Date not recorded: reprinting the pick-up note fed Claude its own wording back, and work drifted. The last version does not print it.
+- By 23 Dec: asking Claude to report hooks that were off made every new chat repeat it. Fixed 23 Dec (number 4633).
+- Date not recorded: the live copy had a compact block that git did not, so a reinstall would have wiped it. Fix not recorded.
+- Date not recorded: an integration plan says no installer registers it (HK11). Fix not recorded.
+- Undated: the owner said the information was rubbish and that too many summaries had not been read.
+- Undated: the owner said they felt the added hooks, in general, had caused a step backwards.
+
+## Worth keeping
+
+- Short facts only: repo, branch, change count, and which hooks are off (number 4529).
+- A switch that leaves the hook on if the switch file is missing or broken.
+- Name the repo from its root, and don't reprint old summaries.
+
+---
+
+## The full record
+
 **What it was for:** So a new session starts oriented and skips the first look-around tool calls (number 1606, number 4529). No quote from the owner states its purpose.
 **Fires on:** SessionStart: start, resume, compact, clear, fork. **Does:** note only; never asks or blocks. The PowerShell one is silent in cloud sessions or when switched off (number 4529).
 

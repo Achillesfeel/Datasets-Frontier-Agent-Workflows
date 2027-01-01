@@ -1,4 +1,92 @@
-# route
+# `route`
+
+**When your words match a skill, it suggests up to 2 of them. It never blocks.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 4 Dec 2026 | 79 lines at first (one version, maybe earlier, had 69); at most 208 | 12 | On, as far as the records show |
+
+## How it works
+
+```text
+your message
+ │
+ ▼
+switched off or typed / command? ─► stays silent
+ │
+ ▼
+remove pasted blocks and things you said to leave out
+ │
+ ▼
+too long? ─► stays silent
+ │
+ ▼
+match word list (routes.txt) + typo matcher (guess.py)
+ │
+ ▼
+swap folded skills, drop dead names, keep 2 at most
+ │
+ ▼
+short note: "A ready-made method may fit this message"
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Skills loaded without being asked, per 100 of the owner's messages | 9.3 (after unhooking, analysis of 7 Dec) | 16.2 (hook on, 4 to 5 Dec) |
+| Finished work, in lab runs (conditions not recorded) | Figure not recorded | No measurable gain found |
+| Skill load in a new chat, in tokens (word pieces). This measures the whole setup, not the hook alone | 18,900 | About 900 (16 skills listed, 74 typed-only and offered by this hook) |
+
+## How it was tested
+
+**1. Skills picked up, 4 to 7 Dec**
+- **Tested on:** the owner's messages
+- **Against:** the time after the hook was removed
+- **Run by:** not recorded
+- **Judged by:** skills loaded without being asked, per 100 messages
+- **Result:** 16.2 with the hook, 9.3 after unhooking
+- **Falls short:** different time periods. It does not show the work got better.
+- **Verdict:** thin
+- **Source:** commit e888f6d8
+
+**2. Lab runs on finished work, date not recorded**
+- **Tested on:** not recorded
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** quality of finished work; exact measure not recorded
+- **Result:** no measurable gain found
+- **Falls short:** the conditions are missing, so we can't say where this holds.
+- **Verdict:** can't tell
+- **Source:** not recorded
+
+**3. Wiring checks, 7 Dec**
+- **Tested on:** the hook's setup
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** fails if the hook is unhooked or a typed-only skill is offered
+- **Result:** pass or fail figures not recorded
+- **Falls short:** does not show that it helps.
+- **Verdict:** only shows that it runs
+- **Source:** commit e888f6d8
+
+## Where it broke
+
+- By 17 Dec: the typo word file still named a folded skill, so that suggestion was lost. Fixed (number 4348, commit ecfd54db).
+- 17 to 21 Dec: a guard for reading the folded-skill list (hidden file marker) was dropped. Restored (number 4377, number 4281).
+- Date not recorded: a merge left 2 `security-audit` lines in the word list. Fix not recorded.
+- Date not recorded: it only looks in the default settings folder, so it can miss per-login settings. No fix on record.
+
+## Worth keeping
+
+- A gentle note that never blocks. Use it when skills are not being picked up on their own.
+- It carries on if something goes wrong, and lets the model ignore a poor match.
+- Keep the checks for "still hooked" and "never offer typed-only skills".
+
+---
+
+## The full record
+
 **What it was for:** to start the right skill from the owner's words: "Descriptions did not start skills in the measured runs; the push hook did." That is the commit message, not the owner's quote (commit 8ebf49d4).
 
 **Fires on:** UserPromptSubmit, every message. No tools. **Does:** note only, never blocks. It names up to 2 skills when `routes.txt` patterns or the `guess.py` typo matcher fit (number 4469).

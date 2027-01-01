@@ -1,4 +1,122 @@
-# work_notes
+# `work_notes`
+
+**Four hooks that leave warning notes or save a chat copy. They never block.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 16 Dec 2026 | 422 lines first, 490 at most | 10 | On. The 28 Dec fix was installed on all 4 logins. Not recorded if the 1 Jan 2027 copies are installed |
+
+## How it works
+
+```text
+What the agent is doing
+ │
+ ├─ risky git or delete command ─► repo: is work at risk?
+ ├─ writing a file ─────────────► place: live or scratch?
+ ├─ chat starts or resumes ─────► parity: settings match?
+ └─ chat about to be squashed ──► backup: copy the chat
+                                   │
+                                   ▼
+                     A note, if needed. Never a block.
+                     If the hook fails, work carries on.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Tests, 28 Dec (settings list fix) | Old hook: 98 pass, 15 fail | 113 pass |
+| Template test, 17 Dec | 2 fail | Fixed; pass count not recorded |
+| Work-notes tests, 16 Dec | Not recorded | 69 of 69 pass |
+| Installer tests, 16 Dec | Not recorded | 30 of 30 pass |
+| Hook start time, the owner's PC, shared by several hooks | 44 ms through Git Bash | 23 ms direct |
+| Quiet run time, conditions not recorded | Not recorded | About 100 ms |
+| Repo part reading git, conditions not recorded | Not recorded | About 320 ms |
+
+## How it was tested
+
+No record shows whether the notes ever saved work. How often they fired was not measured.
+
+**1. Second reader review, 16 Dec**
+- **Tested on:** the new code
+- **Against:** nothing
+- **Run by:** a second reader; model not recorded
+- **Judged by:** real cases found
+- **Result:** 18 cases found, some for other parts
+- **Falls short:** does not show the notes help in daily work
+- **Verdict:** thin
+- **Source:** commit 7d07871b, number 3663
+
+**2. Settings list tests, 28 Dec**
+- **Tested on:** the parity part (do settings match?)
+- **Against:** the old hook
+- **Run by:** a script, no model
+- **Judged by:** tests passed and failed
+- **Result:** old 98 pass and 15 fail; with the fix 113 pass
+- **Falls short:** does not catch every login sharing the same wrong value
+- **Verdict:** proven for the tested cases only
+- **Source:** commit a55b1bdd, number 3590
+
+**3. Template matches installer, 17 Dec**
+- **Tested on:** the list of PowerShell command filters
+- **Against:** the installer's list
+- **Run by:** a script, no model
+- **Judged by:** pass or fail
+- **Result:** 2 tests failed before the fix
+- **Falls short:** does not show a note helps anyone
+- **Verdict:** proven for that mismatch only
+- **Source:** commit 92a800d5, number 3660
+
+**4. First tests, 16 Dec**
+- **Tested on:** work-notes and installer, before install
+- **Against:** nothing
+- **Run by:** a script, no model
+- **Judged by:** tests passed
+- **Result:** 69 of 69, and 30 of 30
+- **Falls short:** a second reader's cases show gaps remained around this time
+- **Verdict:** only shows that it runs as tested
+- **Source:** commit 7d07871b
+
+**5. Speed timing, date not recorded**
+- **Tested on:** hook start on the owner's PC, including other hooks
+- **Against:** starting through Git Bash
+- **Run by:** not recorded
+- **Judged by:** milliseconds
+- **Result:** 23 ms direct, 44 ms through Git Bash
+- **Falls short:** speed only, not help
+- **Verdict:** thin
+- **Source:** the packet's measurement notes; no commit given
+
+**6. Live check, 22 Dec**
+- **Tested on:** 3 logins
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether it was live
+- **Result:** live on all 3
+- **Later:** the 28 Dec fix was installed on all 4 logins
+- **Falls short:** says nothing about whether it helps
+- **Verdict:** only shows that it runs
+- **Source:** the packet's end state
+
+## Where it broke
+
+- 16 Dec: review found missed cases, such as `cd`, drive paths and lists. Fixed (7d07871b).
+- 17 Dec: 5 filters instead of 8, so `ri -Recurse` on a repo got no note. Fixed (92a800d5).
+- 22 Dec: trouble with wildcard deletes, slow or missing git and broken settings. Fixed (4498bb53).
+- 26 Dec: already merged work still drew notes. Fixed (9533d429).
+- 28 Dec: settings list was out of date, and `0` matched `false`. Fixed (a55b1bdd).
+- Date not recorded: app chats can be labelled as the wrong login. No fix shown.
+
+## Worth keeping
+
+- Reach for the repo note before a command that could lose local work.
+- Keep the tests that hold the template and settings lists equal to their sources.
+- Do not rely on it for a clean repo that holds the only copy: it stays quiet.
+
+---
+
+## The full record
+
 **What it was for:** 4 note-only hooks from card C10. The owner's instruction was to build them as note-only and switch them on (16 Dec 2026) (number 3663) (commit e0628183).
 Repo: guard local work. Place: keep work and test files out of live checkouts. Parity: keep logins alike. Backup: save the chat before compaction (number 4534).
 

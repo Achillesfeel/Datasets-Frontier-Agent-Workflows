@@ -1,4 +1,92 @@
-# advisory
+# `advisory`
+
+**It ran four reminder checks in one go before a tool was used, adding notes but never blocking.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 21 Dec 2026 | 78 lines (only size) | 1 | Retired. Removed 24 Dec 2026 (README table says 23 Dec). No hook replaced it |
+
+## How it works
+
+```text
+Tool about to run
+       │
+       ▼
+advisory (one process)
+       ├─► act_notes    ─┐
+       ├─► habit_notes   ├─ each gets its own copy of the input
+       ├─► house-lines   │  a crash is skipped silently
+       └─► line-notes   ─┘
+       │
+       ▼
+Keep notes only (any decision is thrown away)
+       │
+       ▼
+Join notes ─► shown to the chat
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Starts before tool use (4 successful reads, 2 paired trials) | 20 | 8 |
+| Notes that told a chat something it could not know (all 4 checks and the runner together) | not recorded | 1 in 1,290 outputs |
+
+## How it was tested
+
+**1. Were the notes useful? (hook audit, date not recorded)**
+- **Tested on:** 1,290 note outputs from `advisory` and its four checks
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether a note told a chat something it could not know
+- **Result:** 1 in 1,290, for the group as a whole
+- **Falls short:** no separate figure for `advisory`; the job mix and judging method are not recorded
+- **Verdict:** thin
+- **Source:** the packet's hook audit result; file or commit not recorded
+
+**2. Fewer starts (paired trials, date not recorded)**
+- **Tested on:** 4 successful reads in Claude Code
+- **Against:** the setup without the shared runner (20 starts)
+- **Run by:** Claude Code; model not recorded
+- **Judged by:** number of starts before tool use, and whether notice types remained
+- **Result:** 8 starts instead of 20; all expected notice types remained
+- **Falls short:** small sample, reads only; does not show the notes helped
+- **Verdict:** thin
+- **Source:** packet "What was measured"; file or commit not recorded
+
+**3. End-to-end speed (date not recorded)**
+- **Tested on:** not recorded
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** end-to-end speed
+- **Result:** a gain was not shown; conditions not recorded
+- **Falls short:** no timings on record
+- **Verdict:** can't tell
+- **Source:** packet "What was measured"; file or commit not recorded
+
+**4. Wiring check, 21 Dec 2026**
+- **Tested on:** hook wiring across profiles
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** whether the wiring was correct
+- **Result:** wiring verified
+- **Falls short:** does not show the notes helped
+- **Verdict:** only shows that it runs
+- **Source:** PR #144, commit 90803323
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+One shared process: starts fell from 20 to 8 in a small read-only trial.
+Reach for it when several note-only checks fire on the same tool.
+Notes cannot block. A hard rule needs exit 2, a permission rule or branch protection.
+
+---
+
+## The full record
 
 **What it was for:** One PreToolUse process for four independent, note-only reminder handlers (number 3627). No words from the owner are quoted.
 

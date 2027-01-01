@@ -1,4 +1,54 @@
-# bare_agents_note
+# `bare_agents_note.py`
+
+**Gives a chat a one-time, short reminder of how to use bare agents.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 December 2026 | 67 lines at first, 67 at most | 1 | Home today recorded as "nothing"; on or off not recorded |
+
+## How it works
+
+```text
+bare-agents skill loads  OR  launcher command is run
+                     │
+                     ▼
+          First time in this chat?
+           ├─ yes ► show one short note
+           └─ no  ► say nothing
+                     │
+                     ▼
+      Work carries on (the note never blocks)
+
+If the hook itself fails ► it stays silent
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+Nobody tested it, as far as the records show.
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+The one-time, non-blocking note: a reminder at the moment bare agents are about to be used. Whether it helps has not been measured.
+
+---
+
+## The full record
+
+### Every step
+
+| Date | Kind | Lines | What changed |
+|---|---|---:|---|
+| 2026-12-05 | born | 67 | Once per chat, non-blocking advice at bare-agents skill load or launcher command. |
+
+### The page the records made
 
 **What it was for:**
 The owner asked for a hook for bare-agents to be wired in before firing it, following the latest recommended approach, and for these bare agents to be used once there is a plan or one is being followed, since they work best with targeted briefs (number 4040).

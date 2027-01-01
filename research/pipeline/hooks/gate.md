@@ -1,4 +1,134 @@
-# gate
+# `gate`
+
+**It hands a chat only what is new on a shared notes file (the "bus"), with no model call in between.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 172 lines at first, 531 at most | 18 | On and kept. Which version runs is not recorded |
+
+## How it works
+
+```text
+Chat writes its own bus file with Write or Edit
+ │
+ ▼
+Gate arms ─► stamp check: wrong time is refused or reported
+ │
+ ├─► heartbeat: sends an idle chat back once to start a wait;
+ │   other side quiet 30 minutes ─► say so
+ ▼
+Other side writes something new
+ │
+ ▼
+Round ends, you type, or a wait is running
+ │
+ ├─► new text only (4,000 characters at a time)
+ └─► 4 hand-overs used ─► go to the owner
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Entry times ahead of the clock, 11 Dec | 20 of 89 handed over, up to 3 minutes ahead | Not measured |
+| PC clock against internet time | 1.4 seconds off | Not a before and after test |
+| Hook cost (what it was timed on is not recorded) | Not recorded | 240 ms |
+| Bash commands that start the gate, over 5 days | Not recorded | 7% of 10,703, with the filter |
+| Bus writes the old filter missed | 6, all a bare `cat` | Not recorded |
+| Sides named as quiet when they were not a worry | 24 files quiet for 37 minutes; 20 to 24 named at 10:08 pm, all ended on purpose | Not measured |
+| Installer tests | 27 failed | 76 passed |
+| Gate tests | Not recorded | 79 passed |
+| New stamp check tests | 9 failed | Built to pass them; pass count not recorded |
+| Heartbeat tests | Not recorded | 20 new, with 41 earlier ones passing |
+| Early gate checks | Not recorded | 32 passed; worked live in one set-up only |
+| Tokens or cached reads saved | Not measured | Not measured |
+
+## How it was tested
+
+**1. Live use, date not recorded**
+- **Tested on:** real jobs in three chats
+- **Against:** nothing
+- **Run by:** chats, model not recorded
+- **Judged by:** did entries arrive, and did the cap stop jobs
+- **Result:** entries were delivered. The cap stopped jobs and sent them to the owner
+- **Falls short:** does not show any saving in tokens or cached reads
+- **Verdict:** thin
+- **Source:** not recorded
+
+**2. Shell filter check, 13 Dec**
+- **Tested on:** 10,703 Bash commands over 5 days, and a live `echo >>`
+- **Against:** the old filter
+- **Run by:** not recorded
+- **Judged by:** how often the gate starts, and which bus writes it misses
+- **Result:** 7% start the gate. The `if` filter never started on the live `echo >>`
+- **Falls short:** does not show that the gate saves anything
+- **Verdict:** thin
+- **Source:** commits 13cd6b78, e854736f
+
+**3. Stamp check tests, 11 Dec**
+- **Tested on:** wrong entry times
+- **Against:** the code without the check
+- **Run by:** tests; who ran them is not recorded
+- **Judged by:** pass or fail
+- **Result:** 9 new tests failed before the change
+- **Falls short:** no count of wrong stamps after it went in
+- **Verdict:** only shows that it runs
+- **Source:** commit e885e4f0
+
+**4. Heartbeat tests, 12 Dec**
+- **Tested on:** the new heartbeat
+- **Against:** 41 earlier tests, to see they still pass
+- **Run by:** tests; who ran them is not recorded
+- **Judged by:** pass or fail
+- **Result:** 20 new tests, with the 41 earlier ones passing
+- **Falls short:** did not prevent false "quiet" notes in use
+- **Verdict:** only shows that it runs
+- **Source:** commit 363fe7f2
+
+**5. Gate and installer tests, 13 Dec**
+- **Tested on:** the gate and its installer
+- **Against:** the old installer
+- **Run by:** tests; who ran them is not recorded
+- **Judged by:** pass or fail
+- **Result:** installer: 27 failed on old, 76 passed after. Gate: 79 passed
+- **Falls short:** does not show it helps a job
+- **Verdict:** only shows that it runs
+- **Source:** commit e854736f
+
+**6. Early gate checks, date not recorded**
+- **Tested on:** an early version of the gate
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** pass or fail, and a live try
+- **Result:** 32 checks passed. It worked live in one set-up only
+- **Falls short:** not shown to work elsewhere
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+## Where it broke
+
+- 11 Dec: chats stamped entries ahead of the clock. Stamp check added.
+- By 12 Dec: the stamp check missed shell appends. Fixed 12 Dec.
+- 12 Dec: an old stamp could be used again. Stamps are now counted.
+- 13 Dec: the `if` filter missed `>>`. Filter removed, then narrowed again for speed; a live re-test is not recorded.
+- Date not recorded: heartbeat named sides that had stopped on purpose. Resting sides were later treated as not quiet; no after figure.
+- Date not recorded: two idle waiting chats woke each other every 31 minutes. No fix confirmed.
+- 14 Dec: a wait ended on a side that was closing. Fixed.
+- 15 Dec: the wait could time out and exit silently. Fixed: it has no time limit and says its faults.
+- 22 Dec: a file named after `cd` was not checked. Fixed.
+- Date not recorded: installed copies and source drifted, and a fresh install put back old hooks. A confirmed fix is not recorded.
+- Limit: a bus first written by shell does not arm the gate. No fix recorded.
+
+## Worth keeping
+
+- Hand over only new text: use it when chats share a file and should not re-read it all.
+- Check the file before and after, not the command text.
+- Keep the hand-over cap: it did stop jobs and send them to the owner.
+
+---
+
+## The full record
+
 **What it was for:** the owner said to keep bus-gate because it stops excessive cached reads. It hands a chat only what is new on a shared bus file, with no model call in between (number 4021).
 
 **Fires on:**

@@ -9,6 +9,8 @@ Everything found about Claude Boost, the shell and GitHub batchers, Prefetch, Ba
 3. [originals/2026-12-05-prefetch_nudge.py](originals/2026-12-05-prefetch_nudge.py), 102 lines: the hook before it grew.
 4. The page of any hook below that fired on the same event. [WHAT-HAPPENED.md](WHAT-HAPPENED.md) when you need what was built, dropped and brought back.
 
+**To see how it all fits together,** open [THE-MAP.md](THE-MAP.md): every script and hook on one drawing, a page for each stage, and for each script what it was tested on, against what, by which model, and where it broke.
+
 Search all of it: `python research/pipeline/find.py three files by hand`
 
 ## What is here
@@ -18,7 +20,10 @@ Search all of it: `python research/pipeline/find.py three files by hand`
 | Lines drawn from the records: rulings, asks, faults, lessons, measurements | 7,269 | `pipeline.db`, table `lines` |
 | Procedures, rules, numbers, branches and ideas from the old guides | 1,889 | table `guides` |
 | The scripts themselves, as they were | 11 | [originals/](originals) |
-| Hook pages | 58 | [hooks/](hooks), and below |
+| Hook pages, each with its card on top | 58 | [hooks/](hooks), and below |
+| Script pages: the card, every step, every version, and what the old guides said | 48 | [scripts/](scripts) |
+| Pages for the scripts in use today | 15 | [today/](today) |
+| Stage drawings | 8 | [stages/](stages) |
 | Versions of files, with where each can be read | 5,028 | table `versions` |
 | Steps in the life of 49 scripts | 231 | tables `scripts` and `family` |
 | Findings with their limits | 199 | table `numbers`, and [EVIDENCE.md](../EVIDENCE.md) |

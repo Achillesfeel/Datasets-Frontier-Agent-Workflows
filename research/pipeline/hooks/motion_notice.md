@@ -1,4 +1,64 @@
-# motion-notice
+# `motion-notice`
+
+**It told the owner that a motion design job was starting, by pop-up and phone-style push.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 116 lines at first and at most | 1 | Retired 8 Dec 2026. No replacement named |
+
+## How it works
+
+```text
+design-motion skill has just run
+ │
+ ▼
+Switched off, helper agent, or already told this chat? ─► stop
+ │ no
+ ▼
+Save "told" for this chat
+ ├─► start Windows pop-up (does not wait for it)
+ └─► note to the chat: "send the owner a push:
+     what you will make and how long it will take"
+ ▼
+Chat carries on. Any error or 1.5 s passed ─► quiet exit
+```
+
+The script does not send the push itself. It only asks the chat to.
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Code tests passed (date and conditions not recorded) | not recorded | 47 passed |
+
+Run time, pop-up arrival and push arrival were not measured.
+
+## How it was tested
+
+**1. Code tests, date not recorded**
+- **Tested on:** the motion-notice hook. The test cases are not recorded
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 47 passed
+- **Falls short:** does not show that the owner ever saw a pop-up or push, or that the notice helped
+- **Verdict:** only shows that it runs
+- **Source:** the hook's record, script number 4045
+
+## Where it broke
+
+- 8 Dec 2026: removing the source would not stop copies already installed (warned in PR 46). By 31 Dec no set-up was running any hook.
+
+## Worth keeping
+
+- The safe shape: once per chat, ignore helpers, save before speaking, never wait on the pop-up, stop at 1.5 s.
+- Reach for it when a notice must not hold up the work. Live use is unproven.
+- The owner removed it, so do not bring it back. To remove a hook, also remove its installed settings entry.
+
+---
+
+## The full record
+
 **What it was for:** The owner asked that item 4 come with a hook that sends them a notification that it is starting, saying what it is doing and the expected time it will take (number 4045).
 The owner's pick for how it reaches them: both a push and a pop-up (number 4045).
 

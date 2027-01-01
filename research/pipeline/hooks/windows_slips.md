@@ -1,4 +1,119 @@
-# windows_slips (a hook: `windows-slips.py` / `windows_slips.py`)
+# `windows-slips`
+
+**It catches common Windows command mistakes as an AI agent works.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 7 Dec 2026 | 97 lines at first, 241 at most | 10 | On. Not recorded whether the newest copy is the one installed |
+
+## How it works
+
+```text
+Agent is about to run a command
+ │
+ ├─► Python typed inside it, unquoted, with a \  ─► BLOCK
+ ├─► starts with / or !/, may be rewritten       ─► note
+ └─► one of 4 known slips                        ─► note
+ │
+ ▼
+Command runs
+ │
+ └─► python command changed only line endings    ─► note
+Hook itself errors, or nothing found             ─► silent
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Risky Python blocks (8 Dec, and one job) | Memory note loaded, yet the slip was still attempted | Hook stopped heredocs twice in one chat (8 Dec, note loaded) and 3 times in one job. No rate recorded |
+| False line-ending alarm after a background commit (30 trials) | 14 of 30 | 0 of 30 |
+| Checking the right settings files (test) | 5 of 7 passed | 7 of 7 passed |
+| Slash-path note (test) | 7 failed | 48 of 48 passed; 7 failed again when checked in reverse |
+| Same note given twice | Seen 2 of 2 times | Not recorded |
+| Extra starts from new triggers | Not started for these | 0.4% more Bash calls (61 more in 13,813 commands) |
+| Start time on the owner's PC | 44 ms through Git Bash | 23 ms direct |
+| One quiet run (nothing to report) | Not recorded | About 70 ms |
+
+## How it was tested
+
+**1. Stopping real slips, 8 Dec and later**
+- **Tested on:** live agent work
+- **Against:** a memory note telling the agent not to do it
+- **Run by:** agent, model not recorded
+- **Judged by:** whether the slip was stopped
+- **Result:** the note was loaded and the slip still happened. The hook stopped a slip the note had missed three times, within an hour
+- **Falls short:** small count. Not shown that each blocked command would have broken
+- **Verdict:** thin
+- **Source:** "What was measured" and "Worth keeping"; no commit recorded
+
+**2. False alarm fix, 14 Dec**
+- **Tested on:** commits running in the background
+- **Against:** the hook before the fix
+- **Run by:** not recorded
+- **Judged by:** false alarms per 30 trials
+- **Result:** 14 before, 0 after
+- **Falls short:** covers this one fault only. PC load not recorded
+- **Verdict:** proven, for these trials
+- **Source:** commit f44a9ed6
+
+**3. Right settings files, 11 Dec**
+- **Tested on:** finding the settings files for the current user
+- **Against:** the hook before the fix
+- **Run by:** not recorded
+- **Judged by:** tests passed
+- **Result:** 5 of 7 before, 7 of 7 after
+- **Falls short:** not a measure of slips prevented
+- **Verdict:** proven, for this fault
+- **Source:** commit 595e69f2
+
+**4. Cost of running it, dates partly recorded**
+- **Tested on:** start time on the owner's PC, and 13,813 commands
+- **Against:** starting through Git Bash, and the older triggers
+- **Run by:** not recorded
+- **Judged by:** milliseconds and extra starts
+- **Result:** as in the table above
+- **Falls short:** shows cost, not help. PC load not recorded
+- **Verdict:** thin
+- **Source:** commits af1ab6de and f44a9ed6; start times have no source recorded
+
+**5. Build tests, 7 Dec and later**
+- **Tested on:** the first build and the slash-path build
+- **Against:** broken copies, to see the tests fail
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 18 tests at first, with 3 checks seen failing on a broken copy. Seen working live on one login. Slash path: 48 of 48, and a check of 36 of 36
+- **Falls short:** does not show how often its notes are right in daily use
+- **Verdict:** only shows that it runs
+- **Source:** commit af1ab6de; slash-path counts have no commit recorded
+
+## Where it broke
+
+- 11 Dec: checked an old login's files, not the live ones. Fixed.
+- 13 Dec: installer wrote to the wrong place, so installs changed nothing. Fixed.
+- 14 Dec: a background commit set off a false line-ending alarm. Fixed.
+- 14 Dec: gave the same note twice. Fixed, but one later-numbered copy lacks the fix.
+- 20–22 Dec: one warning could drop the slash-path warning. Fixed by joining the notes.
+- Unsettled: are quoted heredocs (quoted text blocks inside a command) safe?
+  - Memory notes say Git Bash halves the backslashes in heredocs.
+  - The last version says quoting keeps them (private record 4592).
+  - 22 Dec: the refusal of quoted heredocs came back. No reason given (private record 3625).
+- Open risk: if the hook file goes missing, a bare `python <file>` entry blocks calls.
+  - 8 `windows-slips` entries had no check for this.
+- Open gaps, not covered by the last code:
+  - PowerShell `-F -` commits.
+  - Unquoted commit ids.
+  - UTF-8 versus cp1252 (two ways of storing text).
+
+## Worth keeping
+
+- A hook that acts at the moment of the command caught what a memory note did not.
+- Block only the risky case. When unsure, give a note that names the fix.
+- Start it only for matching commands, so it stays light and quiet.
+
+---
+
+## The full record
 
 **What it was for:** The owner said it helps prevent backslash slips and other odd Windows slips that happen often in programming.
 It catches Windows shell slips as they happen. The owner asked for the hook to be light (number 4003).

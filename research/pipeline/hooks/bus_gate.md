@@ -1,4 +1,125 @@
-# bus_gate
+# `bus_gate`
+
+**Hands a chat what is new on a shared bus file when its round ends, with no model call in between.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec (in the repository) | not recorded | not recorded | on |
+
+## How it works
+
+```text
+Chat writes to a bus file (a shared message file)
+ ├─ Shell ──────► save stamps ─► compare after ─► note bad one
+ └─ Write/Edit ─► stamp wrong? ─► blocked, right time given
+    ▼
+Gate is armed for that chat
+ ▼
+Round ends, or the owner sends a message
+ ▼
+Other side wrote something new?
+ ├─ yes ─► hand over the new text only (capped)
+ └─ no ──► quiet
+            └─ at round end: heartbeat, start a wait
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Handed-over entries stamped in the future, 11 Dec | 20 of 89, up to 3 min ahead | not measured |
+| Windows clock error against internet time (commit e885e4f0) | 1.4 s off | not measured |
+| Shell commands that start the gate (12,745 commands, 5 days, 3 accounts) | 13.1% with early filters; 100% with none | 18.5% with new filters |
+| Time cost when it starts on a shell command | about 240 ms with no filters | about 120 ms before and after each command, new filters |
+| Token or cached-read savings | not measured | not measured |
+
+## How it was tested
+
+**1. Wrong stamp refused, live (date not recorded)**
+- **Tested on:** a real bus entry stamped 23:05
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether it was refused
+- **Result:** refused at 23:00:03
+- **Falls short:** one case; does not show how often chats then get it right
+- **Verdict:** thin
+- **Source:** packet, "What was measured"
+
+**2. Bad stamp from a shell write, live (12 Dec)**
+- **Tested on:** a stale stamp written with `>>`
+- **Against:** nothing
+- **Run by:** a live chat, model not recorded
+- **Judged by:** whether it was reported
+- **Result:** reported, on one account
+- **Falls short:** one account, no count
+- **Verdict:** thin
+- **Source:** commit 7b0ef232
+
+**3. Handing over new text (date not recorded)**
+- **Tested on:** three chats working through the bus
+- **Against:** nothing
+- **Run by:** chats, model not recorded
+- **Judged by:** whether entries arrived
+- **Result:** entries were delivered
+- **Falls short:** does not show any saving in tokens or time
+- **Verdict:** thin
+- **Source:** packet, "Worth keeping"
+
+**4. How often it starts, and its cost (13 Dec)**
+- **Tested on:** 12,745 shell commands
+- **Against:** early filters, no filters and new filters
+- **Run by:** not recorded
+- **Judged by:** share of commands and time taken
+- **Result:** see the table above
+- **Falls short:** measures cost, not benefit
+- **Verdict:** thin
+- **Source:** packet, "What was measured"; pull request 82 narrowed the filters
+
+**5. Script checks (early build to 13 Dec)**
+- **Tested on:** the gate and its installer
+- **Against:** the old scripts, for some checks
+- **Run by:** test scripts; 1 Opus agent built the heartbeat ($1.71)
+- **Judged by:** checks passing or failing
+- **Result:** early 32 passed; filter removal had 27 installer checks fail on old, 76 pass on new, and 79 gate tests passed; 7 new heartbeat checks failed on the old gate
+- **Falls short:** does not show that it helps
+- **Verdict:** only shows that it runs
+- **Source:** commit e854736f (filter removal)
+
+**6. Review of the no-limit wait (item 104)**
+- **Tested on:** the change to `wait`
+- **Against:** not recorded
+- **Run by:** not recorded (about $5.60)
+- **Judged by:** checks passing
+- **Result:** 114 passes
+- **Falls short:** no check noticed the 3 s sleep being removed
+- **Verdict:** only shows that it runs
+- **Source:** item 104
+
+## Where it broke
+
+- 11 Dec: chats worked out stamps instead of reading the clock. Refusal added.
+- 12 Dec: shell writes were never checked. Check added.
+- 12 Dec: one unusual character could switch the check off. Fixed.
+- 13 Dec: filters missed `echo >> file`. Filters removed, then narrowed; some misses remain.
+- Still open: `cat FILE >> X-BUS.md`, and other spellings such as `Bus.md` in Bash, go unchecked.
+- 22 Dec: stamp check was blind after `cd`. Fixed in code; install not recorded.
+- Date not recorded: the round cap stopped long work. A `more` command gives extra rounds.
+- 13–14 Dec: false wakes over finished sides. Resting and closed states added.
+- Date not recorded: two idle waiting chats woke each other every 31 minutes. No fix recorded.
+- Date not recorded: a review found that switching off during a wait was not seen. Patch offered; not recorded as applied.
+- Date not recorded: a missing hook file can block calls. The bus gate's other 4 events had to be guarded.
+- Watch: chats already open keep old hooks after an install.
+- Possible, never seen in a run: two hooks could clash on the saved-stamp file.
+
+## Worth keeping
+
+Hand over only the new text, for chats sharing a bus file.
+Refuse a wrong stamp and give the right time.
+After a shell command, check the file itself rather than reading the command.
+
+---
+
+## The full record
 
 **What it was for:**
 - Handing a chat what is new on a shared bus file at the end of its round, with no model call in between (number 3578).

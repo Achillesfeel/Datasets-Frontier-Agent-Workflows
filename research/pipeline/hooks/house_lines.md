@@ -1,4 +1,90 @@
-# house_lines
+# `house_lines`
+
+**It reminded a chat of one of the owner's working rules just as that rule applied.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 230 lines at first, 236 at most | 2 | Retired 23 Dec, removed 24 Dec. No replacement named |
+
+## How it works
+
+```text
+Chat starts, a prompt is sent, or a tool is used
+        │
+        ▼
+Switch on? ── off ──► says nothing
+        │
+        ▼
+Does this step match a rule? ── no ──► says nothing
+        │
+        ▼
+Said already? (start-up rules repeat each start)
+        │
+        ▼
+Adds the rule as a note. Never blocks or changes anything
+  └─ if it fails, it stays silent
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Time per call, middle value (sample and PC load not recorded) | 107 ms, bare Python | 251 ms with this hook (slowest 508 ms) |
+| Told a chat something it could not know (five note hooks together) | not recorded | About 1 in 1,290 outputs. No figure for this hook alone |
+
+Whether it changed how a chat behaved was not measured.
+
+## How it was tested
+
+**1. Audit of five note-giving hooks, date not recorded**
+- **Tested on:** outputs from this hook and four others
+- **Against:** what a chat could already know
+- **Run by:** not recorded
+- **Judged by:** how often a note told a chat something it could not know
+- **Result:** about 1 time in 1,290 outputs, for the group
+- **Falls short:** no score for this hook alone. Does not show if reminders changed behaviour
+- **Verdict:** thin
+- **Source:** packet, "What was measured". Number not recorded
+
+**2. Speed check, date not recorded**
+- **Tested on:** calls to the hook. Job and sample not recorded
+- **Against:** bare Python
+- **Run by:** not recorded
+- **Judged by:** time per call
+- **Result:** middle value 251 ms, slowest 508 ms. Bare Python 107 ms. PC load not recorded
+- **Falls short:** shows cost only, not help
+- **Verdict:** thin
+- **Source:** packet, "What was measured". Number not recorded
+
+**3. Code tests, date not recorded**
+- **Tested on:** this hook and two other note hooks
+- **Against:** expected test results
+- **Run by:** not recorded
+- **Judged by:** tests passed
+- **Result:** 44/44, 80/80 and 75/75. Which count is this hook's is not recorded
+- **Falls short:** no live trial shown. Records disagree on whether it was independently reviewed
+- **Verdict:** only shows that it runs
+- **Source:** packet, "What was measured". Number not recorded
+
+## Where it broke
+
+- Date not recorded: slow for a hook that fired on many tools. No fix on record; later retired.
+- Date not recorded: the group audit found little new information. The hook was retired.
+- Date not recorded: tested but left uncommitted in unit copies, with no live trial. It was later added to the repo.
+- 22 Dec 2026: a weak spot, as the first version matched bare words, even quoted or withdrawn ones. Filtered in the last version; no live result.
+
+Whether it ever ran live is unclear. At removal it was not registered on any login.
+
+## Worth keeping
+
+- Notes only, silent if it fails, and one switch: use this for reminders that must never block work.
+- Say each rule once a chat, and reset after a clear or compaction. Effect not measured.
+- Keep the list of tools it fires on narrow, to limit the time cost.
+
+---
+
+## The full record
+
 **What it was for:** "says one of [the owner]'s working rules, in their words, at the moment the act it covers comes up." (the file's own description, not a quote from the owner) (number 3845)
 Rules were sorted from the owner's old memory to "hook" on 10 Dec 2026, each keeping its old-memory id (number 3845)
 

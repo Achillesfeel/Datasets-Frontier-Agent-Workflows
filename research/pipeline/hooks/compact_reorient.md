@@ -1,4 +1,80 @@
-# compact_reorient
+# `compact_reorient`
+
+**After a chat is shrunk (compacted), it reminded Claude of the count and the skill list.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 3 Dec 2026 | lines not recorded (its message was under 4,000 characters) | 2 shown (the second renames a skill) | Retired 8 Dec 2026, never installed. No replacement named |
+
+## How it works
+
+```text
+chat is compacted
+ │
+ ├► switched off, or remote session? ─► stop quietly
+ ▼
+count past compactions in the chat record, add 1
+ │
+ ├► count 20 or more? ─► also say: offer a handover
+ ▼
+add the skill list after it (only the list is cut if too long)
+ │
+ ▼
+note to Claude + count shown to the owner (never blocks)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Hook test cases passed (test setup) | not recorded | 23 of 23 |
+| Marker text found only on marker lines (one 115 MB chat record, 2 Dec 2026) | not recorded | 14 of 14 marker lines, nowhere else |
+| Marker written just after start-up hooks ran (same record) | not recorded | 14 of 14 compactions |
+
+Why it was built (the motive, not a test of the hook):
+- One chat compacted 13 times and held about 30 jobs.
+- After compaction, the assistant stopped loading skills that fit the task.
+- Source: retro of 2 Dec 2026, in number 4095.
+
+Whether it helped Claude load skills or offer handovers was not measured.
+
+## How it was tested
+
+**1. Marker check, 2 Dec 2026**
+- **Tested on:** one 115 MB chat record with 14 compactions
+- **Against:** all other text in that record
+- **Run by:** not recorded
+- **Judged by:** where the marker text showed up, and when it was written
+- **Result:** found only on the 14 marker lines; written after the hooks in 14 of 14
+- **Falls short:** one chat only; shows the counting idea holds, not that the hook helps
+- **Verdict:** thin
+- **Source:** number 4095
+
+**2. Hook test cases, date not recorded**
+- **Tested on:** 23 test cases for this hook
+- **Against:** expected behaviour of each case
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 23 of 23, inside a full hook run of 843 of 843
+- **Falls short:** no live firing was seen in the app
+- **Verdict:** only shows that it runs
+- **Source:** packet "What was measured"; built in commit 6f441e87, pull request #6
+
+## Where it broke
+
+- 8 Dec 2026: found never installed, so it was removed as a dead item (removal merged 11 Dec, pull request #48).
+- Date not recorded: some notes still call it built or "kept, not installed". Fix not recorded.
+- A lesson still says to use this retired hook instead of the dropped 100k cost-warning hook (ADR-0026).
+
+## Worth keeping
+
+Count compactions from the chat record: it survives restarts and needs no saved file (by design).
+Reach for it if long chats lose track of skills, but test it live first.
+Keep the size cap, the off switch and "if it fails, stay out of the way" (not proven live).
+
+---
+
+## The full record
 
 **What it was for:**
 After a compaction, it put back the compaction count and the skill map (number 4095).

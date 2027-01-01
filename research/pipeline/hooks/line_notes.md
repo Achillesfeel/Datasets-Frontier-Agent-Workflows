@@ -1,4 +1,104 @@
-# line_notes (hook: `line_notes.py`, installer `install_line_notes.py`)
+# `line_notes.py`
+
+**It showed the AI one of the owner's own rules just as it was about to do the thing that rule covers.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 258 lines at first and at most | 4 | Retired. Removed 24 Dec 2026. No replacement script recorded |
+
+## How it works
+
+```text
+AI uses a tool (command, write, edit, read, connector)
+or a shell command fails
+   │
+   ▼
+Switch off? ───────────► write to log, say nothing
+   │
+   ▼
+Does the act match a rule? ── no ──► say nothing
+   │ yes                    (an error also says nothing)
+   ▼
+Some broad rules: already said this chat? ── yes ──► skip
+   │
+   ▼
+Add the rule's line as a note. Never blocks, never asks.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Time taken, per matching call (builder's own figure) | not recorded | median 190 ms |
+| Planted faults caught (reviewer's last pass) | 82 passing tests had hidden 3 gaps | 24 of 27 caught |
+| Hook and installer tests (uncommitted build) | not recorded | 82 and 9 passed |
+| Hook tests (14 Dec) | not recorded | 80 passed, 0 failed |
+| Telling a chat something it could not know (five hooks counted together, not this one alone) | not recorded | 1 in 1,290 outputs |
+
+Whether the notes helped in live use was never measured.
+
+## How it was tested
+
+**1. Audit of five advice hooks, 23 Dec 2026**
+- **Tested on:** outputs from five hooks, this one among them
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** how often a chat was told something it could not know
+- **Result:** 1 in 1,290 outputs, for all five together
+- **Falls short:** no figure for this hook alone, and no measure of help
+- **Verdict:** can't tell
+- **Source:** 23 Dec hook audit
+
+**2. Planted faults, date not recorded**
+- **Tested on:** the hook's tests, with faults put in on purpose
+- **Against:** 82 tests that had all passed
+- **Run by:** a reviewer, model not recorded
+- **Judged by:** faults caught
+- **Result:** 24 of 27 caught on the last pass, and 3 test gaps found
+- **Falls short:** tests the tests, not whether the notes help. Records disagree on whether an independent review happened
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+**3. Code tests, first build and 14 Dec 2026**
+- **Tested on:** the hook and its installer
+- **Against:** nothing
+- **Run by:** model or agent not recorded
+- **Judged by:** pass or fail
+- **Result:** 82 hook and 9 installer tests passed on the uncommitted build. On 14 Dec, 80 passed and 0 failed
+- **Falls short:** no live run
+- **Verdict:** only shows that it runs
+- **Source:** commit e1958e2e (14 Dec). First build: not recorded
+
+**4. Speed, date not recorded**
+- **Tested on:** matching tool calls
+- **Against:** nothing
+- **Run by:** the builder, model not recorded
+- **Judged by:** median time
+- **Result:** 190 ms
+- **Falls short:** machine and how busy it was are not recorded
+- **Verdict:** thin
+- **Source:** not recorded
+
+## Where it broke
+
+- 14 Dec 2026: one note named the wrong check and another named a script only in an archived copy. Fixed: one corrected, one dropped.
+- Date not recorded: passing tests hid 3 test gaps. Fix not recorded.
+
+Known limits: it only read what a call said, so it could miss some browser clicks, what was inside script files, and errors hidden by a pipe. Some rules overlapped and fired together; one duplicate was dropped on 22 Dec.
+
+Some rules depend on repo folder names. These were never checked against the real report tool and library repos. So those rules are unproven to fire there.
+
+It was built with no recorded yes to install it. Whether it was ever installed is unclear.
+
+## Worth keeping
+
+- A short note at the moment of the act, with no blocking. Use it for a rule that is easy to forget. This is the design, not proven live.
+- Match a command only where it starts, so searching for "git push" does not count as pushing.
+- Plant faults to check the tests. Also check fixed wording often, because it goes stale.
+
+---
+
+## The full record
 
 **What it was for:**
 "says [the owner]'s own line at the moment the act it is about is called." (number 3848, the script's docstring; no direct quote from the owner on its purpose)

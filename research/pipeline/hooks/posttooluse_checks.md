@@ -1,4 +1,52 @@
-# posttooluse_checks
+# `posttooluse_checks`
+
+**A check made to run after the AI uses a tool: it reports changed originals and facts that no longer match, and fixes nothing.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-11-24 | 878 lines | 1 (1.0.0) | not recorded (saved, but no record it was switched on) |
+
+## How it works
+
+```text
+A tool has just been used ◄─ which tools set it off: not recorded
+        │
+        ▼
+Read the settings file (strict: wrong keys are errors)
+        │
+        ├─► Originals: compare with a list of fingerprints
+        │     └─ changed, missing or a shortcut? say STOP
+        │
+        └─► Drift: stated values, made documents, copy files
+              └─ mismatch or match? REPORT it
+        │
+        ▼
+Exit 0 = nothing to report
+Exit 2 = a finding, its own error, or out of time
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+Nobody tested it, as far as the records show.
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+Not proven by any run. These points are read from the code only.
+It only reads, and says not to repair a changed original: use when originals must stay untouched.
+The list of fingerprints can itself be locked with its own fingerprint (source: number 1768).
+
+---
+
+## The full record
+
 **What it was for:** "PostToolUse checks: drift check + original-file fingerprint check." (file header, number 1768). No words from the owner are quoted in the packet.
 
 **Fires on:** PostToolUse. The code lists read-only tools (Read, Grep, Glob, LS, NotebookRead, WebFetch, WebSearch, TodoWrite) and mutating tools (Bash, Edit, Write, MultiEdit, NotebookEdit). The code that uses these lists is cut off, as is the matcher (number 1768).

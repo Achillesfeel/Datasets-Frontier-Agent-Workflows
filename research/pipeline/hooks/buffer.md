@@ -1,4 +1,87 @@
-# buffer (compact buffer)
+# `buffer`
+
+**It told a chat, once, to save its work before a compact (when the chat gets squashed to free room).**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 86 lines at first, 105 at most | 2 on record (a later wording change has no number) | Retired. The milestone hook does the job. |
+
+## How it works
+
+```text
+tool used │ message sent │ chat about to stop
+        ▼
+switch off? ─► do nothing
+        ▼
+read chat size from the end of the transcript (no model)
+        ▼
+size at window minus buffer? ─ no ─► do nothing
+        ▼ yes, and not yet told this climb
+"save files, check outputs" note
+        ├ tool or message: note is added
+        └ stop: blocked once, chat sent back
+re-arms after size falls below 80% of the stop point
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Background: cost of long chats (why stop at 300,000) | one chat read 62 million cached tokens in 104 minutes, four fifths of them after passing 300,000 | not recorded |
+| Live firing (set to stop at 300,000) | not recorded | fired at 300,848 tokens |
+| Output check it asked for | not recorded | found 7 uncovered files and 15 other gaps, about 21 cents |
+| 2 tests for auto-compact turned off | fail on the old hook | pass (13 of 13 tests pass) |
+
+## How it was tested
+
+**1. Output check by small agents, date not recorded**
+- **Tested on:** the outputs of a chat
+- **Against:** nothing
+- **Run by:** bare agents (the note asks for one Haiku and one Sonnet)
+- **Judged by:** files and gaps missed, and cost
+- **Result:** 7 uncovered files and 15 other gaps, about 21 cents
+- **Falls short:** one result on record, with nothing to compare it to. The job and chat size for it are not recorded.
+- **Verdict:** thin
+- **Source:** number not recorded
+
+**2. Code tests, 6 Dec 2026**
+- **Tested on:** the hook's code, including auto-compact turned off
+- **Against:** the old hook
+- **Run by:** a script, no model
+- **Judged by:** pass or fail
+- **Result:** 13 pass, 3 of them new. The 2 "off" cases fail on the old hook.
+- **Falls short:** does not show that it helps a chat keep its work
+- **Verdict:** only shows that it runs
+- **Source:** commit d5c3009a
+
+**3. Live firing, date not recorded**
+- **Tested on:** a real chat
+- **Against:** nothing
+- **Run by:** model not recorded
+- **Judged by:** whether it fired, and at what size
+- **Result:** fired at 300,848 tokens
+- **Falls short:** does not show what was saved or lost
+- **Verdict:** only shows that it runs
+- **Source:** number not recorded
+
+## Where it broke
+
+- Date not recorded: "stop and wait" kept halting long runs. Wording changed to "keep working"; the result is not recorded.
+- Date not recorded: on Opus 5.5, a 1M window outranked the 350k setting, so the two compact points did not match. Fix not recorded.
+- When noted, auto-compact at 350,000 had not been seen to fire by itself. Both compacts until then were typed by the owner.
+- Date not recorded: at one point the hook was reported switched off in a chat (a private record, H0953).
+- Records clash: one says it was never installed, another says it was live on all four set-ups and fired.
+
+## Worth keeping
+
+- Read chat size straight from the transcript, with no model call.
+- Have bare agents check that every output made it into the job's files, before a compact.
+- Let the chat carry on working; do not make it stop and wait.
+
+---
+
+## The full record
+
 **What it was for:** the owner asked for a note in the autocompact buffer hook to make sure all outputs are collected (H0868).
 It told a chat, once, to stop new work and save its state before a compact (number 4031).
 

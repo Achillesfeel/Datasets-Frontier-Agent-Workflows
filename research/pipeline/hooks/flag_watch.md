@@ -1,4 +1,70 @@
-# flag_watch
+# `flag_watch`
+
+**Warns you when a hidden Claude Code setting that can change effort or model is switched on.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 11 Dec 2026 (first source on record) | 40 lines at first, at most 50 | 6 | Unclear if running. A note says no documented hook ran on 31 Dec |
+
+## How it works
+
+```text
+Chat starts, resumes or clears (compact is skipped)
+  │
+  ▼
+Switched off? ──► yes: stop
+  │ no
+  ▼
+Read this login's own saved settings
+  │
+  ▼
+Any of 5 watched flags on? ──► no: stay quiet
+  │ yes
+  ▼
+New or changed for this login? ──► no: stay quiet
+  │ yes
+  ▼
+Show a note (never blocks or changes anything)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Proof test, 11 Dec 2026: old code against the fix | 2 of 6 passed | 6 of 6 passed |
+
+## How it was tested
+
+**1. Proof test of the fix, 11 Dec 2026**
+- **Tested on:** reading each login's own flags (the 6 checks are not listed)
+- **Against:** the old code
+- **Run by:** not recorded
+- **Judged by:** checks passed out of 6
+- **Result:** old 2 of 6, fix 6 of 6. Test conditions not recorded
+- **Falls short:** does not show that a warning helps anyone
+- **Verdict:** only shows that the code runs and passes its checks
+- **Source:** commit 595e69f2 (number 3907)
+
+Nobody measured how often it warned, or whether a warning helped.
+
+## Where it broke
+
+- Until 11 Dec 2026: read one login's flags for every login. Fixed.
+- Until 11 Dec 2026: installed copy had no saved source, so a reinstall would lose it. Fixed.
+- 12 Dec 2026: message still said effort was locked when it no longer was. Fixed (adec3254).
+- Date not recorded: its login labels can't show which account an app chat bills. Fix not recorded.
+- Date not recorded: the automatic repo checks did not run its on/off switch tests. Fix not recorded.
+
+## Worth keeping
+
+Read only the running login's own settings, with no fallback to another's.
+Warn, never reset: the next sync overwrites a reset.
+Speak only on a new or changed flag, for less noise (effect not measured).
+
+---
+
+## The full record
+
 **What it was for:** warn when a cached Claude Code feature flag that touches effort or model is switched on (number 3907). No words from the owner on its purpose.
 **Fires on:** SessionStart: startup, resume, clear. It ignores compact from number 3633. **Does:** note only (systemMessage), never asks or blocks, exits 0 and stays silent on any error.
 Condition: any watched flag is on in this login's state file, `cachedGrowthBookFeatures` (number 3907).

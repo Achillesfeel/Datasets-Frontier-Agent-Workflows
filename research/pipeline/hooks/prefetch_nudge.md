@@ -1,4 +1,115 @@
-# prefetch_nudge
+# `prefetch_nudge.py`
+
+**A hook that suggests fetching files in one batch after a chat reads three by hand.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 102 lines at first, at most 377 | 9 | Batch-fetch note switched off 23 Dec 2026. The skill check half is now `skill_nudge.py`. |
+
+## How it works
+
+As it stood before the switch-off:
+
+```text
+ new message          file read, search or command
+      │                          │
+      ▼                          ▼
+ starts a new turn      skip instruction files, helpers
+                                 │
+                 ├─ 3rd working read or search
+                 │     └─► find Prefetch ─► suggest batch
+                 │
+                 └─ script from a skill not loaded
+                       └─► one short hint
+
+ It only adds notes. It never blocks. Writes stay quiet.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Prefetch note followed, in the owner's chats | not recorded | 0 times in 29 |
+| Time per call when the skill check was added (12 Dec; PC load not recorded) | 372 ms | 321 ms |
+| First skill check, replayed on 1,195 real commands from 12 Dec | not recorded | fired on 51, all skill scripts |
+
+No measurement of money or tokens saved is on record.
+
+## How it was tested
+
+**1. Was the note followed? Recorded by 23 Dec 2026**
+- **Tested on:** the owner's chats
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** how often the note was followed
+- **Result:** 0 times in 29
+- **Falls short:** dates, models, tasks and counting method are not recorded. It does not measure what following it would save.
+- **Verdict:** thin
+- **Source:** hooks README, line 39
+
+**2. Replay of real commands, 12 Dec 2026**
+- **Tested on:** 1,195 real commands, first version of the skill check
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** which commands set it off
+- **Result:** fired on 51, all of them skill scripts
+- **Falls short:** does not show missed cases, or that the hint helped
+- **Verdict:** thin
+- **Source:** pull request #64
+
+**3. Speed check, 12 Dec 2026**
+- **Tested on:** calls to the hook
+- **Against:** the old hook
+- **Run by:** not recorded
+- **Judged by:** time per call
+- **Result:** 372 ms before, 321 ms after, so no added cost was seen
+- **Falls short:** number of runs and PC load are not recorded
+- **Verdict:** thin
+- **Source:** pull request #64
+
+**4. Code tests, 11 to 12 Dec 2026**
+- **Tested on:** the hook's own test files
+- **Against:** the old hook, for new features
+- **Run by:** test scripts. A Sonnet review of the first skill check led to 9 of the tests.
+- **Judged by:** pass or fail
+- **Result:** 52 of 52, then 65 of 65 (9 new tests failed on the old hook). Later, skill check 26 of 26, nudge 67 of 67 and folder finding 7 of 7.
+- **Falls short:** does not show the notes save anything
+- **Verdict:** only shows that it runs
+- **Source:** pull requests #49, #53, #58 and #64
+
+## Where it broke
+
+- By 11 Dec 2026: a fixed folder path could go stale. Fixed that day by finding the installed folder.
+- The installer's default home pointed at the old login. It now uses `Path.home()`.
+- 11 Dec 2026: the test read the PC's real plugin list, and 3 of 51 checks failed. Fixed.
+- 12 Dec 2026: review of the first skill check led to 9 tests that failed. Fixed.
+- By 23 Dec 2026: the Prefetch note was followed 0 times in 29. It was switched off.
+- After switch-off: the hook still started on every read, search, command and message. A fix for this file is not recorded.
+
+## Worth keeping
+
+- The three-read trigger: one short note, no blocking. The owner called it "the single most cost saving tool I have made" (8 Dec 2026). That is an opinion, with no figure recorded.
+- The skill hint: use it when a skill's script runs without the skill loaded.
+- Before bringing back the batch note, measure whether chats follow it and what it saves.
+
+---
+
+## The full record
+
+### Every step
+
+| Date | Kind | Lines | What changed |
+|---|---|---:|---|
+| 2026-12-05 | born | 102 | One note per turn at third read, giving packet commands; skips helper agents. |
+| 2026-12-11 | better | 159 | Finds installed scripts folder, replacing a hardcoded path that could go stale. |
+| 2026-12-11 | bloat | 186 | Adds the script list reminder on new scripts, an unrelated job in the same hook. |
+| 2026-12-12 | bloat | 377 | Adds skill-load policing, command parsing, log reading and locks; longer the script list text. |
+| 2026-12-20 | better | 352 | Ignores onboarding files, drops turn-level skill nag, softens and narrows notes. |
+| 2026-12-21 | better | 351 | Shorter prefetch and the script list notes, so less context added. |
+| 2026-12-22 | better | 332 | Removes the script list reminder; skill check and its machinery remain. |
+| 2026-12-22 | same | 338 | Follows plugin rename; a broken registry no longer falls back to leftover cache. |
+
+### The page the records made
 
 > **Before you use this page.** Prefetch is retired, so the commands in the messages below do not run any more. Its work is done by `pack.py`, `batch.py` and `lane.py` in Frontier Loadout.
 >

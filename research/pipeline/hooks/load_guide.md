@@ -1,4 +1,51 @@
-# load_guide
+# `load_guide`
+
+**When a chat starts using a studio app, it hands the chat that app's guide.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-11-20 (first seen) | 113 lines | 1 | Removed from this repo on 2026-11-25. No replacement named |
+
+## How it works
+
+```text
+Chat is about to use a tool
+          │
+          ▼
+In one of 5 studio folders? ─ no ─► silent
+          │ yes
+          ▼
+Right app tool or script?   ─ no ─► silent
+          │ yes   (command is read, never run)
+          ▼
+Guide file found?           ─ no ─► silent
+          │ yes
+          ▼
+Add full guide text to the chat (never asks or blocks)
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+Nobody tested it, as far as the records show.
+
+## Where it broke
+
+No failure on record.
+
+## Worth keeping
+
+Give a guide only when both the folder and the tool match, so other work gets nothing.
+From reading the code only: it can repeat guides on every matching call, and a command it cannot read gets none.
+It has no off switch, and a moved studio folder gets nothing.
+
+---
+
+## The full record
+
 **What it was for:** No words from the owner in the packet. From the code: give the chat an app guide when it starts using that app in one of five studio folders (number 1930).
 
 **Fires on:** `PreToolUse` only, with a `cwd` at or under one of five folders in a parent folder dated 2026-11-19 (number 1930).

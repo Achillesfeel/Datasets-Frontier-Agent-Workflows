@@ -1,4 +1,53 @@
-# route_hooks
+# `route_hooks`
+
+**A lab test hook that walks one chat through its work stages, one skill at a time.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 7 December 2026 | 73 lines at first; most not recorded | at least 2 seen | lab hook; on or off not recorded |
+
+## How it works
+
+```text
+lane number (1, 2 or 3; 1 if not set)
+ │
+ ├─► start (you send a prompt)
+ │     └─ adds a note: lane name, stages, skills
+ │
+ └─► stop (the chat tries to finish)
+       ├─ stage skill not loaded ─► block, name the skill
+       │     └─ 2 blocks at most per stage, then give up
+       ├─ all done, another lane next ─► block once,
+       │     ask for a hand-off note (HANDOFF.md)
+       └─ error ─► log it and carry on
+
+lanes: design and build ► check ► ship
+```
+
+## The numbers
+
+No measurement on record.
+
+## How it was tested
+
+No test result for this hook is in the records seen.
+
+The notes list it as a "hook under test" and mention trial tables, but give no numbers for it.
+
+## Where it broke
+
+- 8 December 2026: the plugin's ID changed, so the skill names written into the hook had to be rewritten; fixed (commit d4d50e68).
+
+## Worth keeping
+
+- Each block names the next stage and the exact skill to load. Use it for work that runs in set steps (effect not measured).
+- A limit of 2 blocks per stage, with "gave up" logged, limits endless looping (effect not measured).
+- Errors are logged and swallowed, so the hook does not break the run it is watching (effect not measured).
+
+---
+
+## The full record
+
 **What it was for:** test hooks for the "lane-into-lane test": each lane is its own chat, run as a chain of stages with skills (number 1300). Lab hooks, not the real plugin's (commit 3636066d; README). No owner words quoted.
 
 **Fires on:** `UserPromptSubmit` (`start`) and `Stop` (`stop`); `LANE_LAB_TURN` picks lane 1–3, default 1 (number 1300).

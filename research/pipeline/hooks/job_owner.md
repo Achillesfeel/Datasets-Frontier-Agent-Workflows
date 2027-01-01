@@ -1,4 +1,90 @@
-# job_owner
+# `job_owner`
+
+**It told a chat when another chat held the job folder it was working in.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 5 Dec 2026 | 71 lines at first, 148 at most | 4 | Retired 8 Dec 2026. The owner judged it unnecessary with a proper setup. No replacement named |
+
+## How it works
+
+This is the short version, the one that ran. The longer one was never installed.
+
+The longer one could also block a chat from stopping (see "Worth keeping").
+
+```text
+Chat writes or edits a file
+  │
+  ▼
+Find the nearest folder above it with PICKUP.md
+  │
+  ▼
+Read the "Held by:" line near the top
+  │
+  ├─ no line, or it is this chat ──► say nothing
+  │
+  └─ someone else ──► note, once per chat and folder
+                      (never blocks)
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Job folders checked that had a holder line, so it could speak (date not recorded) | not recorded | 1 of 5. Silent in the other 4 |
+| Checks passed by the longer version (not tried live) | not recorded | 60 |
+
+Whether it cut down doubled or redone work was not measured.
+
+## How it was tested
+
+**1. Which job folders it could speak in, date not recorded**
+- **Tested on:** the owner's job folders
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** whether the folder had a "Held by" line
+- **Result:** one had the line. Four did not, so it said nothing there
+- **Falls short:** does not show if the note changed what any chat did
+- **Verdict:** thin
+- **Source:** packet, "What was measured" (no number given)
+
+**2. Live tries of the first design, date not recorded**
+- **Tested on:** live writes. The job is not recorded
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** when the note showed
+- **Result:** it showed on the first write only. No count given
+- **Falls short:** does not show it stopped any doubled work
+- **Verdict:** only shows that it runs
+- **Source:** packet, "What was measured" (no number given)
+
+**3. Checks on the longer version, date not recorded**
+- **Tested on:** not recorded
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** checks passed
+- **Result:** 60 checks passed
+- **Falls short:** never installed or tried live
+- **Verdict:** only shows that it runs
+- **Source:** number 3949
+
+## Where it broke
+
+- Date not recorded: silent in four job folders with no holder line. No fix on record.
+- Date not recorded: the one "Held by" line kept no history, and others only found out on writing. Fixed in the longer version, which never ran.
+- After removal on 8 Dec: deleting the source did not stop installed copies still switched on. By 31 Dec no account ran any hook.
+
+## Worth keeping
+
+- A one-off note that never blocks, based on a line in `PICKUP.md`.
+- For a holder history, try the add-only list that speaks on open and first read (not proven live).
+- Take care with the longer version's Stop block. It blocks once for each chat and folder if a job folder the chat wrote or edited in lacks `CANDIDATES.md` or `COMPLETED.md`, whether the folder is held or not.
+- Installing it before file placement was planned would send every chat in a job folder back once for missing files.
+- Decide how every job folder gets its holder line before using it again.
+
+---
+
+## The full record
 
 **What it was for:**
 - Telling a chat that another chat holds the job folder it is working in (number 4049).

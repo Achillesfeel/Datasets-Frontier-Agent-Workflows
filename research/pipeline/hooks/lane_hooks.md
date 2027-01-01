@@ -1,4 +1,96 @@
-# lane_hooks: lab prototype hooks (`lane_hooks.py`), not the shipped `lanes.py`
+# `lane_hooks.py`
+
+**A lab test script: it nudges the AI to load the right skill at the right moment.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 7 Dec 2026 | 324 lines at first; largest not recorded | not recorded | Lab copy kept as evidence. The shipped version, `lanes.py`, is off by the owner's ruling |
+
+## How it works
+
+```text
+an event: session start, prompt, tool use or stop
+  │
+  ▼
+first word given to the script picks the job
+  ├─► words, lane, handoff ──► a note naming skills or files
+  ├─► chainstart, stage ─────► runs a job one stage at a time
+  ├─► presence ──────────────► is the owner here or away?
+  ├─► gate push, edit, risk ─► block until a check is done
+  ├─► fail, corrections ─────► "stop, load this skill"
+  ├─► advise-edit ───────────► "check your rules-file change"
+  └─► track, probe ──────────► silent record only
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Skill got loaded (Sonnet trials; hook version and PC load not recorded) | 14 of 39 | 39 of 39 with a naming hook |
+| Cost of skill packs (conditions and hook version not recorded) | base cost | 45% more, no gain in finished work shown |
+| Skills started by descriptions, in 24 runs | not recorded | none |
+| Memory lines | 6 of 12 either way | 6 of 12 either way |
+
+## How it was tested
+
+**1. Does naming a skill get it loaded? Date not recorded**
+- **Tested on:** trials; the jobs are not recorded
+- **Against:** no naming hook
+- **Run by:** Sonnet
+- **Judged by:** whether the skill was loaded
+- **Result:** 39 of 39 with the hook, 14 of 39 without
+- **Falls short:** does not show the work got better. Not tied to a version of this script
+- **Verdict:** thin. A clear gain in loading only
+- **Source:** not recorded
+
+**2. Are skill packs worth the cost? Date not recorded**
+- **Tested on:** not recorded
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** cost and finished work
+- **Result:** 45% more cost. No gain in finished work was shown
+- **Falls short:** no conditions given. Not clearly tied to this script. "Not shown" is not proof of no gain
+- **Verdict:** can't tell
+- **Source:** not recorded
+
+**3. Lab trial, then live use, by 7 Dec 2026**
+- **Tested on:** the lab's own copy of the hooks, not the shipped file
+- **Against:** nothing recorded
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** passed 9 of 9 in the lab, then failed live
+- **Falls short:** a lab pass did not mean it worked live
+- **Verdict:** only shows that it ran in the lab
+- **Source:** not recorded
+
+**4. Do the shipped hooks run? Date not recorded**
+- **Tested on:** the shipped hooks, not this script
+- **Against:** lanes on and lanes off
+- **Run by:** not recorded
+- **Judged by:** tests passing and errors
+- **Result:** 272 tests reported passing. Run with the router on 8 real prompts, 0 errors
+- **Falls short:** does not test this script
+- **Verdict:** says nothing direct about this script
+- **Source:** a private record
+
+## Where it broke
+
+- 7 Dec 2026: passed 9 of 9 in the lab, then failed live. The proposed fix, running the shipped file, was not done.
+- Date not recorded: the word-matching risk block got it wrong both ways. Cut from the shipped set; this lab copy kept it.
+- Date not recorded: the failure check could miss "1 failed" in packed data. Fixed by reading the raw text (number 1299).
+- Date not recorded: a review of the shipped set said it "pushes unasked when on".
+
+## Worth keeping
+
+- Name the skill at the moment it applies: this is when to use a hook like this.
+- Test the file you ship, not a lab copy of it.
+- Do not expect the restored lab copy to wait before a push.
+- The push wait was in number 4511, where any reply released it, even "no".
+- It appears to have been undone (a private record, 25 Dec 2026).
+
+---
+
+## The full record
 
 **What it was for:**
 Testing skill-lane hooks in trials: "Evidence for the lane hooks: the results and the lab that produced them" (commit 3636066d, not the owner's words).

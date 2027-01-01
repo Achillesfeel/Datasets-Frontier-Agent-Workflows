@@ -1,4 +1,109 @@
-# clock (hook: `clock.py`)
+# `clock.py`
+
+**It gives the chat the PC's date and time, and notes wrong time stamps.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 107 lines at first, 161 at most | 5 | On, as far as the records show |
+
+## How it works
+
+```text
+You send a prompt                Claude writes or edits a file
+       │                                      │
+       ▼                                      ▼
+First prompt, or 15 min          New stamp, today or later?
+since the last line?                          │
+       │ yes                                  ▼
+       ▼                         Ahead of clock, or more than
+"PC clock: day date time"        10 min behind?
+                                              │ yes
+                                              ▼
+                                 A note with the right time
+Notes only. It never blocks. Any failure: stays silent.
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Prompt line, times per chat (audit, by 23 Dec) | about 41, when it spoke often | not measured after the 15 min rule |
+| Size of one line (12 Dec) | not recorded | about 20 tokens |
+
+No one has measured how many wrong stamps it catches in live use.
+
+## How it was tested
+
+None of these tests shows whether it helps.
+
+**1. Audit of how often it spoke, by 23 Dec**
+- **Tested on:** the prompt line in chats
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** how many times it spoke
+- **Result:** about 41 times a chat. The record also says "69 of them in the same minute as the line before".
+- **Falls short:** 69 cannot be part of 41, and its basis is not given. It does not measure any benefit.
+- **Verdict:** thin
+- **Source:** commit e0d92880
+
+**2. Review before merging, 13 Dec**
+- **Tested on:** the first build
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** the reviewer's findings
+- **Result:** "do not merge as it is". Deadlines, earlier events and UTC stamps were told to "fix the line". It was merged the same day.
+- **Falls short:** does not show whether it helps
+- **Verdict:** proven for the UTC fault, which was later fixed. It does not rate the benefit.
+- **Source:** number 3697, pull request 75
+
+**3. First build checks, 12 Dec**
+- **Tested on:** the hook's behaviour, 36 checks
+- **Against:** an empty hook, which failed them
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 36 passed
+- **Falls short:** not a test of real chats
+- **Verdict:** only shows that it runs
+- **Source:** commit 880fc7c4
+
+**4. Quiet time checks, 23 Dec**
+- **Tested on:** the change to speak less often, 20 new checks
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** pass or fail
+- **Result:** 7 failed first and the run stopped. The final result is not recorded.
+- **Falls short:** does not show it helps
+- **Verdict:** only shows that it runs
+- **Source:** commit e0d92880
+
+**5. Seen live after install, date not recorded**
+- **Tested on:** the installed hook
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** seen working
+- **Result:** installed 9:37 pm and seen live on all 3 logins
+- **Falls short:** no count of stamps caught
+- **Verdict:** only shows that it runs
+- **Source:** packet, "State at the end"
+
+## Where it broke
+
+- 8 Dec: an earlier clock hook was removed by the owner as bloat. This one was built new on 12 Dec.
+- 13 Dec: a typo or `--help` in the installer could install it everywhere, with no copy kept. Fixed.
+- 13 Dec: deadlines, later dates and earlier events today can get a note. Still open.
+- 13 Dec: UTC stamps were told to change. Fixed 22 Dec.
+- By 23 Dec: the prompt line came too often. Fixed with a 15 minute quiet time.
+- Limit: it does not check chat replies or files written by shell commands.
+
+## Worth keeping
+
+- A short note with the right time, not a block.
+- Only check newly added stamps, so old ones stay quiet.
+- Use it when a chat writes dates or times into files.
+
+---
+
+## The full record
 
 **What it was for:**
 A chat takes date and time from the PC's clock, not a guess (number 3697).

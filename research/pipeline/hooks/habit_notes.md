@@ -1,4 +1,100 @@
-# habit_notes (habit-notes, `habit_notes.py`)
+# `habit_notes.py`
+
+**It showed the AI one of the owner's working rules when it used a matching tool.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 12 Dec 2026 | 236 lines | 1 | Retired 23 Dec, removed 24 Dec 2026. No replacement hook named |
+
+## How it works
+
+```text
+AI is about to use a tool (command, read, edit, message)
+   │
+   ▼
+Is it switched off? ─── yes ──► nothing
+   │                  (Python still starts on each matching
+   │                   call; to stop that, remove the entry
+   │ no                from each settings.json)
+   ▼
+Does it match a rule? ── no ──► nothing
+   │                  (an unreadable command gets no command
+   │                   note, but a PowerShell call with an
+   │                   unclosed quote can still get the
+   │ yes               PowerShell note)
+   │              (some general notes: once a chat only)
+   ▼
+Short note arrives with the tool's result
+   ├─ so it cannot stop that call (timing not verified)
+   └─ never blocks, asks or changes anything
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Start-up time (conditions not recorded) | 107 ms, plain Python alone | 218 ms, with this script |
+| Told a chat something it could not know (all five note hooks together) | not recorded | 1 in 1,290 outputs |
+
+Whether the notes changed what the AI did: not measured.
+
+## How it was tested
+
+**1. Audit of the five note hooks, date not recorded**
+- **Tested on:** outputs from five note hooks, this one included
+- **Against:** nothing
+- **Run by:** not recorded
+- **Judged by:** how often a chat was told something it could not know
+- **Result:** 1 time in 1,290 outputs, for all five together
+- **Falls short:** no figure for this script alone. Does not show if notes helped
+- **Verdict:** can't tell
+- **Source:** hook audit; line or commit not recorded
+
+**2. Speed check, date not recorded**
+- **Tested on:** the script's run time
+- **Against:** plain Python doing nothing
+- **Run by:** not recorded
+- **Judged by:** milliseconds
+- **Result:** 218 ms against 107 ms. Machine and load not recorded
+- **Falls short:** shows the cost, not the benefit
+- **Verdict:** thin
+- **Source:** not recorded
+
+**3. Code tests, date not recorded**
+- **Tested on:** three note scripts, this one included
+- **Against:** expected answers
+- **Run by:** not recorded
+- **Judged by:** tests passed
+- **Result:** 44/44, 80/80 and 75/75. Which score is this script's is not clear
+- **Falls short:** does not show the notes helped
+- **Verdict:** only shows that it runs
+- **Source:** not recorded
+
+**4. Install check, 13 Dec 2026**
+- **Tested on:** 20 installed hook files and 3 logins
+- **Against:** the source files
+- **Run by:** not recorded
+- **Judged by:** files matching, and hooks being registered
+- **Result:** all matched; this one was marked "Live (12 Dec 2026)". Other lessons (undated) say it was never installed
+- **Falls short:** records disagree, and it does not show the notes helped
+- **Verdict:** can't tell
+- **Source:** README; line not recorded
+
+## Where it broke
+
+- Date not recorded: its line-ending check read whole old files, even ones it should never open. Not fixed in its only version; script since removed.
+- Date not recorded: it was slow across a wide set of tools. Fix not recorded; script since removed.
+- Date not recorded: its pattern triggers missed paths built from variables, and kills inside Python. Fix not recorded; script since removed.
+
+## Worth keeping
+
+- A short rule shown at the matching moment, with nothing blocked. Its effect was not measured.
+- For a real ban, use an ask or deny rule (the owner's call). A note cannot enforce it.
+- If rebuilding, measure speed first and watch only the tools you need.
+
+---
+
+## The full record
 
 **What it was for:**
 It said "one of [the owner]'s working rules at the tool call it is about", taken "from his old memory" (number 3843, docstring).

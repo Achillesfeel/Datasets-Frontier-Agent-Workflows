@@ -1,4 +1,87 @@
-# lanes
+# `lanes`
+
+**It names the right skill at the moment it is needed.**
+
+| Born | Size | Versions | Now |
+|---|---|---|---|
+| 2026-12-07 | 507 lines at first, 595 at most | 7 | Off by default. No replacement on record |
+
+## How it works
+
+```text
+chat start │ your message │ skill load │ stop │ shell command
+                           ▼
+             switch on? ─ no ─► exit, does nothing
+                           ▼ yes
+     ├─ folder or pick-up note ─► names the skills
+     ├─ start words ────────────► starts a chain of stages
+     ├─ hold, go, push, stop ───► steers the chain
+     ├─ correction words ───────► says re-read the request
+     ├─ failed test ────────────► names the debugging skill
+     └─ "Stage done" ───────────► moves to the next stage
+                           ▼
+        before "send", owner present ─► asks "push it?"
+```
+
+## The numbers
+
+| What | Before or without | After or with |
+|---|---|---|
+| Lane lab trial (a copy of the logic) | not recorded | 9 of 9 passed, then it failed live |
+| Tests at first release | not recorded | 277 tests; what they covered is not broken down |
+
+Whether it makes real chats use skills more has not been measured.
+
+## How it was tested
+
+**1. Lane lab trial, failed live on 7 December**
+- **Tested on:** a lab copy of the logic; the job is not recorded
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** passes out of 9, then live use
+- **Result:** 9 of 9 in the lab; the live hook failed
+- **Falls short:** the lab did not run the shipped script
+- **Verdict:** can't tell
+- **Source:** the packet's lesson record; no number or commit given
+
+**2. Words fitted to real messages, 2026-12-07**
+- **Tested on:** 1,566 real typed messages from the owner
+- **Against:** not recorded
+- **Run by:** not recorded
+- **Judged by:** not recorded
+- **Result:** the trigger words were fitted to these messages
+- **Falls short:** no hit or miss rate, and no check on fresh messages is recorded
+- **Verdict:** thin
+- **Source:** commit 9b0a79ff
+
+**3. First release tests, 2026-12-07**
+- **Tested on:** the code; details not recorded
+- **Against:** nothing recorded
+- **Run by:** not recorded
+- **Judged by:** not recorded
+- **Result:** 277 tests; the pass count is not recorded
+- **Falls short:** does not show that it helps
+- **Verdict:** only shows that it runs
+- **Source:** commit 9b0a79ff
+
+## Where it broke
+
+- 7 December: passed in the lab, failed live. A fix (test the shipped script) was proposed, not done, in that record.
+- 2026-12-23: a blind review led to fixes in state handling and input reading (commit e9b1a2ef).
+- 2026-12-24: a "send" marker could skip the wait for the owner's yes. Fixed (commit e73bb33e).
+- 2026-12-24 to 25: looser pauses needed limits put back, including push wording when away. Fixed in commits a024ee1c and 779fa10b; whether this reached main is not shown.
+- 2026-12-25: the `ship` limit was removed again (number 4513). Only a `send` stage waits for the owner's yes, not a `ship` stage.
+
+## Worth keeping
+
+- The push gate: use it where a chain must not send without a yes. It does not hold a `ship` stage.
+- Silent exit on its own faults, and locked state for each chat: use these in any hook.
+- Always test the shipped `lanes.py`, not a copy.
+
+---
+
+## The full record
+
 **What it was for:** "Names the right skill at the moment it applies" (commit 9b0a79ff). No words of the owner's about this hook are quoted in the packet.
 
 **Fires on:**
