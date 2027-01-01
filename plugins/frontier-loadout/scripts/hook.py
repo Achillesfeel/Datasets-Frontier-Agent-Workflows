@@ -2,13 +2,15 @@
 """The two hooks that fetch. They never ask, block or remind. When one is slow or fails, the message goes through without it.
 
   hook.py opened      a chat opens in a project: hold it in memory, and say where things stand
-  hook.py message     a message about that project: add the places in the code it is about, if some fit well
+  hook.py message     a message about that project: add the places in the code it is about, if some fit well.
+                      After a quiet spell it brings the project back first, and waits 3 seconds at most
   hook.py off         switch them off on this computer, and the one after a push (pushed.py). hook.py on switches them back
 """
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import lane
@@ -23,12 +25,16 @@ def top(cwd):
     return None if found == Path.home() else found
 
 
+def hold(root):
+    how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    subprocess.Popen([sys.executable, "-B", lane.__file__, "open", str(root), "--wait", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=Path.home(), **how)
+
+
 def opened(ask):
     root = top(ask.get("cwd"))
     if not root:
         return ""
-    how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    subprocess.Popen([sys.executable, "-B", lane.__file__, "open", str(root), "--wait", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=Path.home(), **how)
+    hold(root)
 
     def git(*x):
         try:
@@ -44,7 +50,12 @@ def message(ask):
     said, root = (ask.get("prompt") or "").strip(), top(ask.get("cwd"))
     if not root or len(said) < 12 or said[0] in "/!<":
         return ""
-    found, out = lane.post(root, timeout=1.5, near=said[:3000]), ""
+    began, out, found = time.time(), "", lane.post(root, timeout=1.5, near=said[:3000])
+    if found is None:                       # let go after a quiet spell. It comes back from its saved copy, mostly in time for this message
+        hold(root)
+        while not isinstance(found, list) and time.time() - began < 3:
+            time.sleep(0.1)
+            found = lane.post(root, timeout=1, near=said[:3000])
     for path, first, text in found if isinstance(found, list) else []:
         piece = f"== {path}:{first}\n" + "\n".join(f"{first + i}  {t[:200]}" for i, t in enumerate(text.split("\n"))) + "\n"
         if len(out) + len(piece) <= MOST:

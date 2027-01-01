@@ -61,15 +61,19 @@ class Model:
         else:                                   # tokenizers 1.0
             self.tok.padding = None
             self.tok = self.tok.compile()
-        file, best = next(folder.rglob("model.onnx")), None
-        have = ort.get_available_providers()
+        self.ort, self.file = ort, str(next(folder.rglob("model.onnx")))
+        self.pick()
+
+    def pick(self):
+        ort, file, best, have = self.ort, self.file, None, self.ort.get_available_providers()
         tries = [("cpu", ["CPUExecutionProvider"])] + ([("cuda", ["CUDAExecutionProvider", "CPUExecutionProvider"])] if "CUDAExecutionProvider" in have else [])
         tries += [(f"dml:{i}", [("DmlExecutionProvider", {"device_id": i}), "CPUExecutionProvider"]) for i in range(2) if "DmlExecutionProvider" in have]
-        if busy():
+        self.passed = time.time() if len(tries) > 1 and busy() else 0          # the card was at work on something else, so it was left alone
+        if self.passed:
             tries = tries[:1]
         for device, providers in tries:
             try:
-                self.run = ort.InferenceSession(str(file), providers=providers)
+                self.run = ort.InferenceSession(file, providers=providers)
                 if device != "cpu" and self.run.get_providers()[0] == "CPUExecutionProvider":
                     continue
                 self.embed(["warm up " * 60] * 16)
@@ -80,7 +84,14 @@ class Model:
             except Exception:
                 continue
         _, self.device, self.run = best
-        self.open, self.used = lambda: ort.InferenceSession(str(file), providers=dict(tries)[self.device]), time.time()
+        self.open, self.used = lambda: ort.InferenceSession(file, providers=dict(tries)[self.device]), time.time()
+
+    def again(self):
+        """One busy moment does not leave a whole project to the processor: a minute on, the card is looked at again."""
+        if self.passed and time.time() - self.passed > 60:
+            self.passed = time.time()
+            if not busy():
+                self.pick()
 
     def rest(self):
         """Give the graphics card, or the memory, back. The next question loads it again."""
@@ -110,26 +121,32 @@ class Held:
     def __init__(self, root, model, step=lambda x: None, ready=lambda x: None):
         import sqlite3
         self.step, self.ready, self.vecs, self.busy, self.late = step, ready, [], True, False
-        step("getting the search model ready")
+        step("reading the files")
         self.root, self.dir, self.models, self.why = Path(root).resolve(), home(root), [], "words only"
         self.dir.mkdir(parents=True, exist_ok=True)
-        places = [Path(model)] if model else [p for p in sorted((Path.home() / ".cache" / "prefetch").glob("*")) if (p / "tokenizer.json").is_file() and any(p.rglob("model.onnx"))]
-        for folder in places[:2]:               # two models find more than either alone
-            try:
-                self.models.append(Model(folder))
-            except Exception as e:
-                self.why = f"words only ({type(e).__name__}: {e})"[:150]
-        if self.models:
-            self.why = "words and meaning, " + " and ".join(m.name for m in self.models) + f" on {self.models[0].device}"
         self.disk, self.db = sqlite3.connect(self.dir / "lane.db", check_same_thread=False), sqlite3.connect(":memory:", check_same_thread=False)
         self.disk.backup(self.db)               # off the drive once, then every question is answered from RAM
         self.db.executescript("create table if not exists files(path text primary key, stamp text);"
                               "create table if not exists chunks(id integer primary key, path text, first int, text text, same text);"
                               "create table if not exists vecs(same text, model text, vec blob, primary key(same, model)) without rowid;"
                               "create index if not exists by_path on chunks(path); create virtual table if not exists words using fts5(text, tokenize='porter unicode61');")
-        self.checked = 0
+        self.checked, self.model = 0, model
         self.refresh()
         self.busy = False
+
+    def load(self, model):
+        self.step("getting the search model ready")
+        places = [Path(model)] if model else [p for p in sorted((Path.home() / ".cache" / "prefetch").glob("*")) if (p / "tokenizer.json").is_file() and any(p.rglob("model.onnx"))]
+        for folder in places[:2]:               # two models find more than either alone
+            try:
+                self.models.append(Model(folder))
+            except Exception as e:
+                self.why = f"words only ({type(e).__name__}: {e})"[:150]
+        self.named()
+
+    def named(self):
+        if self.models:
+            self.why = "words and meaning, " + " and ".join(m.name for m in self.models) + f" on {self.models[0].device}"
 
     def refresh(self):
         from concurrent.futures import ThreadPoolExecutor
@@ -158,24 +175,26 @@ class Held:
         with ThreadPoolExecutor(16) as pool:            # a solid-state drive is quickest with many readers at once
             for n, data in zip(new, pool.map(load, new)):
                 self.add(n, data, now[n])
-        self.step(f"{len(now)} files in memory, working out their meaning")
         self.db.commit()
         self.oversized = oversized
         self.files, self.count, self.ram = len(now), self.db.execute("select count(*) from chunks").fetchone()[0], 0
         if self.busy:
             self.db.backup(self.disk)
-            self.ready(self)                            # it answers by words from here, while the meaning is worked out behind it
+            self.ready(self)                            # it answers by words from here, while the model is loaded and the meaning worked out behind it
+            self.load(self.model)
         saved, wrote = time.time(), False
         for m in self.models:                           # a text is worked out once, wherever it stands and however often it moves
             todo = self.db.execute("select same, min(path), text from chunks where same not in (select same from vecs where model=?) group by same", (m.name,)).fetchall()
             for s in range(0, len(todo), 512):
                 part, wrote = todo[s:s + 512], True
+                m.again()
                 self.step(f"{len(now)} files in memory, meaning {s:,} of {len(todo):,} pieces")
                 self.db.executemany("insert or replace into vecs values(?,?,?)", [(r[0], m.name, v.tobytes()) for r, v in zip(part, m.embed([f"{p}\n{t}" for _, p, t in part]))])
                 self.db.commit()
                 if time.time() - saved > 30:            # stopped half way, it goes on from here next time
                     self.db.backup(self.disk)
                     saved = time.time()
+        self.named()
         if wrote or now != old and not self.busy:       # the first load was saved above. Saving it twice kept the first questions waiting
             self.db.backup(self.disk)
         if self.models and (wrote or now != old or not self.vecs):
@@ -327,7 +346,7 @@ def hold(a):
             else:
                 out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.near(b["near"]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else h.coverage(b["coverage"]) if "coverage" in b else dict(
                     root=str(h.root), files=h.files, chunks=h.count, skipped_large=len(h.oversized), ram_mb=round(h.ram, 1),
-                    search=f"words now. {said[0]}" if h.busy and h.models else h.why, up=round(time.time() - began))
+                    search=f"words now. {said[0]}" if h.busy and said[0] else h.why, up=round(time.time() - began))
             data = json.dumps(out).encode()
             self.send_response(200)
             self.end_headers()

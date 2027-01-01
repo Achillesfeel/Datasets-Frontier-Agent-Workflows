@@ -1,5 +1,11 @@
 # Changes
 
+## Frontier Loadout 1.7.0, 1 January 2027
+
+- **Word search no longer waits for the search model.** The files are read first, and the model loads behind them. On a Windows PC the model had held up a project of 403 files for 13 seconds, where its words alone take 0.4.
+- **A message brings the project back after a quiet spell.** It used to say nothing once the project had been let go. On 5,940 files it was back in 1.3 seconds, in time for that same message. It waits 3 seconds at most.
+- **A busy graphics card is looked at again.** One busy moment at the start used to leave the whole project to the processor. Now it is looked at a minute on, while there is still text to work out.
+
 ## Frontier Loadout 1.6.1, 1 January 2027
 
 The hook after a push missed a push in a command that began with `cd "FOLDER"` and had quotes further on, such as a commit message. Seen in the first real chat on Windows, where the next three were told of the failure. A push inside `bash -c '...'` is still not seen.
