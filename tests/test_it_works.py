@@ -307,6 +307,13 @@ def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatc
     assert looks == [1] and not held.late                           # a small one is looked over first, as before
 
 
+def test_a_tool_call_comes_home_before_the_chat_walks_off():
+    """Claude Code puts a call in the background at 120 seconds, and some chats end a tool call at 60 unless the plugin says otherwise."""
+    at = ROOT / "plugins/frontier-loadout"
+    wait = int((at / "scripts/serve.py").read_text(encoding="utf-8").split("\nWAIT = ")[1].split()[0])
+    assert wait < 120 and json.loads((at / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["mcpServers"]["loadout"]["timeout"] > 1000 * wait
+
+
 def test_batch_in_waves(shop):
     out = shop("batch", "sleep 1; echo built > made.txt", "echo beside", "--then", "cat made.txt", "--then", "echo last")
     assert out.index("beside") < out.index("built\n\n==") < out.index("4/4 ok") and "4 passed" in out
