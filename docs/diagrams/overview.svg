@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="928" viewBox="0 0 1600 928" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1190" viewBox="0 0 1600 1190" role="img" aria-labelledby="title desc">
   <title id="title">Start with what you need | Frontier Loadout</title>
-  <desc id="desc">Choose Claude Code plugin tools and hooks, a Codex project skill or explicit CLI. The eight independent routes are Run for local commands and GitHub data, Hold for search and named lines, Pack for context, Send for workers, Check for observed evidence, Build for staged files, Track for receipts, and Remind or fetch for event or on-demand context.</desc>
+  <desc id="desc">Choose Claude Code plugin tools and hooks, a Codex project skill or explicit CLI. The eight independent routes are Run for local commands and GitHub data, Hold for search and named lines, Pack for context, Send for workers, Check for observed evidence, Build for staged files, Track for receipts, and Remind or fetch for event or on-demand context. One optional handoff goes from search in Hold to a named range, then Pack, Send and Check. If you already know the file and lines, start at Pack.</desc>
   <style>text { font-family: "Segoe UI", Arial, sans-serif; }
 .eyebrow { font-size: 22px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
 .title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
@@ -9,7 +9,7 @@
 .label { font-size: 29px; font-weight: 700; fill: #f1f5fd; }
 .body { font-size: 24px; fill: #c1d0dc; }
 .foot { font-size: 25px; fill: #cbd8e4; }</style>
-  <rect width="1600" height="928" fill="#10182a"/>
+  <rect width="1600" height="1190" fill="#10182a"/>
   <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
   <text x="64" y="129" class="title">Start with what you need</text>
   <text x="64" y="175" class="sub">Each stage returns something useful. Hand the result forward when the next task needs it.</text>
@@ -58,4 +58,20 @@
   <path d="M817 807v58" fill="none" stroke="#bdea93" stroke-width="3"/>
   <text x="838" y="826" class="label">Remind or fetch</text>
   <text x="838" y="859" class="body">Claude event context or on-demand lookup</text>
+  <path d="M64 916h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="964" class="head">ONE OPTIONAL HANDOFF FROM SEARCH TO A CHECKED RETURN</text>
+  <rect x="64" y="986" width="272" height="62" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text id="handoff-search" x="86" y="1027" class="label">Search in Hold</text>
+  <rect x="364" y="986" width="272" height="62" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text id="handoff-range" x="386" y="1027" class="label">Named range</text>
+  <rect x="664" y="986" width="272" height="62" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text id="handoff-pack" x="686" y="1027" class="label">Pack</text>
+  <rect x="964" y="986" width="272" height="62" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text id="handoff-send" x="986" y="1027" class="label">Send</text>
+  <rect x="1264" y="986" width="272" height="62" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <text id="handoff-check" x="1286" y="1027" class="label">Check the return</text>
+  <path d="M342 1017h16m-6-6 6 6-6 6 M642 1017h16m-6-6 6 6-6 6 M942 1017h16m-6-6 6 6-6 6 M1242 1017h16m-6-6 6 6-6 6" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="1086" width="448" height="62" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text id="handoff-known" x="86" y="1127" class="body">Already know the file and lines?</text>
+  <path d="M520 1117h280v-61m-7 7 7-7 7 7" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

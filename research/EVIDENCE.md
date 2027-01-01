@@ -97,6 +97,8 @@ When two exact requests start on the same line, either input order keeps the lon
 
 The original undo command overwrote a file edited after the run, recreated a later-deleted file and removed an edited run-created file in a disposable fixture. The guarded command left all three in place or absent as found, reported their paths and returned 1. Untouched output still reverted. The new regression and the existing apply and undo checks passed.
 
+A later independent review reproduced two more cases. After a partial Apply, the old Undo could remove a same-byte file it had never written. Apply could also recreate a deliberately removed baseline file. The current command records completed writes by destination and verifies the applied bytes before reverting. The disposable tests passed for partial apply, normal restore, replay, destination isolation and legacy runs without a completed-write record.
+
 ## Does it get more right?
 
 - **A precisely worded request gets far more repairs right than a vague request, on every model tested.** Before: 312 of 720 vague (43%); Haiku 19%, Sonnet 44%, Opus 58%. After: 595 of 720 precise (83%); Haiku 75%, Sonnet 86%, Opus 92%. *Strong. 12 repair jobs, 1,440 tries, hidden tests; Haiku 5.5, Sonnet 5.5, Opus 5.6 one-shots. Small set of chosen jobs; precise won on 11 of 12, and the exception fell from 17 of 60 to 6 of 60.*

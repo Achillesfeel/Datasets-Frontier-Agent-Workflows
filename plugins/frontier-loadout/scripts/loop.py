@@ -5,7 +5,7 @@
   loop.py "what you want" --root PROJECT --check "COMMAND"    files, made in a copy where COMMAND has to pass
   loop.py "what you want" --root PROJECT --read "*.md"        read every line of these first, in big packets
   loop.py "what you want"                                     something new, from nothing
-  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo reverts files that still match that result
+  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo reverts recorded writes that still match
   loop.py --again FOLDER "what is still not right"            another go at a finished run
 
 One round:
@@ -31,8 +31,11 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import sys
+import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
 
 from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember
@@ -400,6 +403,100 @@ class Loop:
         return code if self.best or code != 1 else 4
 
 
+def replace_with_copy(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
+        staged = Path(scratch) / destination.name
+        shutil.copy2(source, staged)
+        digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+        staged.replace(destination)
+    return digest
+
+
+def apply_files(run, target, undo):
+    outputs = run / "files"
+    files = sorted(path for path in outputs.rglob("*") if path.is_file())
+    if not files:
+        return 0
+
+    target = target.resolve()
+    project = os.path.normcase(str(target))
+    ledger_path = run / "applied.sqlite"
+    if undo and not ledger_path.is_file():
+        for source in files:
+            print(f"LEFT     {target / source.relative_to(outputs)} has no recorded application")
+        return 1
+
+    baseline = run / "was.json"
+    was = json.loads(baseline.read_text(encoding="utf-8")) if not undo and baseline.is_file() else {}
+    backups = run / "applied-before"
+    left = 0
+    with closing(sqlite3.connect(ledger_path)) as ledger:
+        ledger.execute("""
+            CREATE TABLE IF NOT EXISTS applied (
+                project TEXT, destination TEXT, digest TEXT, backup TEXT,
+                PRIMARY KEY (project, destination)
+            )
+        """)
+        for source in files:
+            relative = source.relative_to(outputs)
+            destination = (target / relative).resolve()
+            key = (project, os.path.normcase(str(destination)))
+            with ledger:
+                ledger.execute("BEGIN IMMEDIATE")
+                record = ledger.execute(
+                    "SELECT digest, backup FROM applied WHERE project = ? AND destination = ?", key
+                ).fetchone()
+                current = hashlib.sha256(destination.read_bytes()).hexdigest() if destination.is_file() else None
+                if undo:
+                    if record is None:
+                        reason = "has no recorded application"
+                    elif current != record[0]:
+                        reason = "differs from the applied file or is missing"
+                    else:
+                        backup = backups / record[1] if record[1] is not None else None
+                        if backup is None:
+                            destination.unlink()
+                            print(f"taken out {destination}")
+                        elif backup.is_file():
+                            replace_with_copy(backup, destination)
+                            print(f"put back {destination}")
+                        else:
+                            print(f"LEFT     {destination} has no saved original")
+                            left = 1
+                            continue
+                        ledger.execute("DELETE FROM applied WHERE project = ? AND destination = ?", key)
+                        continue
+                    print(f"LEFT     {destination} {reason}")
+                    left = 1
+                    continue
+
+                if current is None:
+                    existing = next(parent for parent in (destination, *destination.parents) if parent.exists())
+                    if existing == destination or not existing.is_dir():
+                        print(f"LEFT     {destination} conflicts with {existing}")
+                        left = 1
+                        continue
+                proposed = hashlib.sha256(source.read_bytes()).hexdigest()
+                if current == proposed:
+                    print(f"unchanged {destination}")
+                    continue
+                if record is not None or current != was.get(relative.as_posix()):
+                    print(f"LEFT     {destination} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
+                    left = 1
+                    continue
+                backup_name = None
+                if current is not None:
+                    backups.mkdir(exist_ok=True)
+                    original = Path(tempfile.mkdtemp(dir=backups)) / relative.name
+                    shutil.copy2(destination, original)
+                    backup_name = original.relative_to(backups).as_posix()
+                digest = replace_with_copy(source, destination)
+                ledger.execute("INSERT INTO applied VALUES (?, ?, ?, ?)", (*key, digest, backup_name))
+                print(f"{'changed' if backup_name is not None else 'new':<9}{destination}")
+    return left
+
+
 def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
@@ -425,29 +522,7 @@ def main():
     a = ap.parse_args()
     if a.apply:
         run, to = Path(a.apply), Path(a.root or json.loads((Path(a.apply) / "run.json").read_text(encoding="utf-8"))["root"] or ".")
-        was, left = json.loads((run / "was.json").read_text(encoding="utf-8")) if (run / "was.json").is_file() else {}, 0
-        for f in sorted(p for p in (run / "files").rglob("*") if p.is_file()):
-            at = to / f.relative_to(run / "files")
-            old = run / "before" / f.relative_to(run / "files")
-            if a.undo:
-                if not at.is_file() or at.read_bytes() != f.read_bytes():
-                    print(f"LEFT     {at} differs from the applied file or is missing")
-                    left = 1
-                    continue
-                print("put back " + str(at) if old.is_file() else "taken out " + str(at))
-                shutil.copy2(old, at) if old.is_file() else at.unlink(missing_ok=True)
-                continue
-            if at.is_file() and at.read_bytes() != f.read_bytes() and hashlib.sha256(at.read_bytes()).hexdigest() != was.get(f.relative_to(run / "files").as_posix()):
-                print(f"LEFT     {at} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
-                left = 1
-                continue
-            print(("changed  " if at.is_file() else "new      ") + str(at))
-            if at.is_file() and not old.is_file():
-                old.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(at, old)
-            at.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, at)
-        return left
+        return apply_files(run, to, a.undo)
     if not a.ask:
         ap.error("say what you want")
     a.work, a.notes = "", ""
