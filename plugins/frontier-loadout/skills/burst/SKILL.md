@@ -1,13 +1,17 @@
 ---
 name: burst
-description: "Load this as soon as a request needs two or more commands, reads, searches or GitHub look-ups, before you run the first one: check the status and the log and run the tests, build then lint then test, find out why a test is flaky, what is open across these repositories. You could run them one at a time, but each call makes the person wait and reads this whole conversation again. Eight commands took 14 seconds one by one and half a second in one call. It runs them side by side, in steps that stop at a failure and carry on from there, or in waves. It is free."
+description: "Run a batch of known commands, file reads or GitHub lookups and get the results together. Fits 'run these checks together', 'status and last commits' or 'show the open PRs'. Use steps when one result determines the next command."
 ---
 
 # Burst
 
-**If this chat has the loadout's `burst` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+## In Codex
 
-List every command you already know the job needs, and send them in one go.
+Run independent local reads and checks together using the available Codex tools. From the Loadout checkout, `python -B plugins/frontier-loadout/scripts/batch.py "git status -sb" "git log -5 --oneline" --cwd PROJECT` gives a single combined return. A step that needs a previous result waits for that result. Use the available GitHub connector or `gh.py` for a batch of GitHub reads.
+
+In Claude Code, the Loadout's `burst` tool can run a batch directly. The script has options for waiting, output files and sequential steps.
+
+Group the commands and reads you already know belong together. If the next step depends on a result, leave it until that result is in.
 
 | You have | Run |
 |---|---|
@@ -21,8 +25,9 @@ List every command you already know the job needs, and send them in one go.
 
 Use `python3` where there is no `python`.
 
-- **Do not look around first.** If you know the commands, run them. If you do not know them, look once: every read and search in the same message.
-- **Wait only for what you have to judge.** A step that depends on reading a result comes after you have read it.
+- **Known commands can go straight in.** A short lookup can settle which commands or files are relevant.
+- **Read the result that affects the next step.** Independent work can run together.
+- **Keep each result visible.** Use the output and exit code for each command to distinguish passed, failed and unrun work.
 - **Hard to undo goes alone,** so you read the result before the next thing depends on it. `batch.py` refuses deletes, pushes, merges and publishing. Run those by themselves.
 - **On Windows, forward slashes.** Git Bash eats half of every backslash. Put a command that needs one in a file: `--file commands.txt`.
-- **Any agent you brief gets this rule in its prompt.** It took a haiku reader from 9 round trips to 2.
+- Suggest batching to a worker when it already knows several independent reads it needs.

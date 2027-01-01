@@ -24,12 +24,21 @@ lock, spent, going = threading.Lock(), [0.0], {}
 
 
 def shell():
-    """The shell a chat expects: bash. On Windows that is the one that comes with Git, never the one of WSL."""
+    """Prefer a working Git Bash on Windows. Otherwise use the batcher's default shell."""
     if os.name != "nt":
         return None
     git = shutil.which("git")
     near = [Path(os.environ.get("CLAUDE_CODE_GIT_BASH_PATH") or "none"), *([p / "bin/bash.exe" for p in Path(git).resolve().parents[:3]] if git else [])]
-    return next((str(p) for p in near if p.is_file()), None)
+    for path in dict.fromkeys(near):
+        if path.is_file():
+            try:
+                probe = subprocess.run([str(path), "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL, timeout=2, creationflags=subprocess.CREATE_NO_WINDOW)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if probe.returncode == 0:
+                return str(path)
+    return None
 
 
 SHELL = shell()
@@ -37,23 +46,20 @@ KIND = "bash" if os.name != "nt" or SHELL else "PowerShell"
 some = lambda what: {"type": "array", "items": {"type": "string"}, "description": what}  # noqa: E731
 PROJECT = {"type": "string", "description": "The project's folder. Leave it out for the one this chat is in"}
 TOOLS = {
-    "burst": (f"Run several shell commands and read several files in one call, side by side, and get every result back together. Use it in place of Bash and Read whenever you already know "
-              f"two or more commands or files: git status, the log, tests, lint, searches. Free. Commands run in {KIND}. Anything that deletes, pushes, merges or publishes is refused: run that by itself in Bash.",
+    "burst": (f"Run a batch of known commands or file reads and get their results together. Use steps for commands that depend on the previous result. "
+              f"Commands run in {KIND}. Anything that deletes, pushes, merges or publishes is refused: run that by itself in Bash.",
               {"commands": some("Shell commands"), "read": some("Files to show with line numbers"), "steps": {"type": "boolean", "description": "One after another, stopping at the first failure"},
                "seconds": {"type": "number", "description": "Time for the whole list (default 110)"}, "project": PROJECT}, []),
-    "find": ("Find code by what it does, or everything about a place, before you use Grep or open files. Gives the whole function, what it relies on, who uses it, its tests, docs and last changes, "
-             "from a copy of the project held in memory. Free.",
+    "find": ("Find relevant code by what it does, by a named place, or by exact text. Returns matches from the project index or a packet with available callers, dependencies and tests. "
+             "For a known file or missing index coverage, an exact source read can be enough.",
              {"about": some("What it does in plain words, or names and places such as late_fee or src/billing.py:120"), "exact": some("Exact text: every line it stands on"), "wide": {"type": "boolean", "description": "Up to 25,000 characters, not 12,000"}, "project": PROJECT}, []),
-    "ask": ("Send a cheap agent after each question about the code, all at once, and get short answers with line numbers that were checked to exist. Use it for two or more questions, or one about a big project: "
-            "who uses this, is it still needed, where is it set, what breaks if it changes. Under a cent each, and none of the reading stays in this chat. "
-            "With files it reads every line of those files for the questions, which finds every fact in a pile of notes, logs or reports.",
-            {"questions": some("The questions. Ask everything you want to know in one go"), "files": some('Read every line of the files that match, such as "notes/*.md"'),
+    "ask": ("Trace questions about code with workers that return short answers and source references. Use it when following callers or checking separate questions would help. "
+            "Supply file globs for a reading job over those files. Check what was covered before relying on the result.",
+            {"questions": some("Questions the job needs answered"), "files": some('Read matching files, such as "notes/*.md"'),
              "sure": {"type": "boolean", "description": "Two look and a better one settles it, for when a wrong answer would cost a lot"}, "project": PROJECT}, ["questions"]),
-    "write": ("Have a fresh agent write something that stands by itself: missing tests, a doc page, docstrings, a changelog entry, a second opinion on a function. It gets the whole packet about each place, so you "
-              "need not open them first. A few cents and some seconds each, side by side. It has not run anything: put it in and run it.",
+    "write": ("Ask a fresh worker for a self-contained draft, such as a missing test, doc page or second opinion. It receives a packet about each named place and returns draft text for review and verification.",
               {"what": {"type": "string", "description": "Exactly what to bring back, in what style, and nothing else"}, "places": some("Functions, classes or path:line. Each gets its own agent"), "project": PROJECT}, ["what", "places"]),
-    "fix": ("Fix something a command can prove: a failing test, a broken build, a reported bug. The cheapest model tries first and better ones only if the command still fails, in a copy, so the project is not touched. "
-            "It prints the line that puts the fix in. Start one for each fault, together. Use it before you edit the code yourself, unless the fix is one line you can already see.",
+    "fix": ("Try a repair against a command that reproduces the failure. The model ladder works in a copy and returns a candidate, check result and apply command for review.",
             {"what": {"type": "string", "description": "What is wrong, what done looks like and what to leave alone, in the person's own words"}, "check": {"type": "string", "description": "The command that fails now and passes when it is fixed"},
              "project": PROJECT}, ["what", "check"]),
 }
@@ -146,7 +152,7 @@ def work(call, name, a):
     if name == "ask":
         q = [x.lstrip("- ") for x in a["questions"] if x.strip()]
         if a.get("files"):
-            return short(paid(call, 2, "send", "Answer from these files only, naming the file and line for each fact. Miss none. Say nothing where a file holds nothing on it.\n" + "\n".join(q), "--model", "sonnet", "--read", held(a), *a["files"]))
+            return short(paid(call, 2, "send", "Answer from the supplied files. Give the file and line for relevant facts, and say if a question needs context these files do not provide.\n" + "\n".join(q), "--model", "sonnet", "--read", held(a), *a["files"]))
         return short(paid(call, 0.5, "trace", held(a), *q, *(["--sure"] if a.get("sure") else [])))
     if name == "write":
         return short(paid(call, 1, "send", a["what"].lstrip("- "), "--model", "sonnet", "--about", held(a), *a["places"]))
@@ -183,7 +189,7 @@ def main():
         i, what, given = m.get("id"), m.get("method"), m.get("params") or {}
         if what == "initialize":
             tell(i, result={"protocolVersion": given.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "loadout", "version": "1"},
-                            "instructions": "Reach for these before Bash, Read and Grep. burst: two or more commands or files. find: code by what it does. ask: questions about the code. write: a piece that stands by itself. fix: a fault a command can prove."})
+                            "instructions": "Choose the tool for the result you need. burst: batch known commands or reads. find: locate source. ask: trace questions. write: get a draft from a packet. fix: try a repair against a check."})
         elif what == "tools/list":
             tell(i, result={"tools": [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}, "annotations": {"readOnlyHint": n in ("find", "ask")}} for n, (d, p, r) in TOOLS.items()]})
         elif what == "tools/call":

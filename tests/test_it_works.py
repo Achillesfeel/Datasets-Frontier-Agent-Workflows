@@ -92,6 +92,9 @@ def test_batch(shop):
 def test_one_command_turns_it_all_on(shop):
     out = shop("prefetch", shop.root, "how the tax is worked out", "--run", "echo mine", "--run", "echo two", "--read", "shop.py")
     assert "3 files held" in out and "GPU    " in out and "mine" in out and "\ntwo" in out and "first" in out and "# The code" in out and "return x // 10" in out
+    assert "Search uses the files included in the index." in out
+    assert "bare-worker-ask" in out and "bare-worker-fix" in out
+    assert "Do not read around" not in out and "One to three questions" not in out
     shop("lane", "close", shop.root)
 
 
@@ -111,6 +114,37 @@ def test_lane_and_pack(shop):
     assert "## shop.py:3-4" in (shop.tmp / "e.md").read_text()
     assert "4 files in 1 packets" in shop("pack", shop.root, "*.py", "--fill", "9000", "--out", shop.tmp / "big")
     shop("lane", "close", shop.root)
+
+
+def test_named_coverage_and_large_file_handoff(shop):
+    marker = b"required_large_file_marker\n"
+    large = shop.root / "large.txt"
+    limit = 1_000_000
+    large.write_bytes(marker + b"a" * (limit - len(marker)) + b"\n")
+    (shop.root / "binary.bin").write_bytes(b"\0data")
+
+    assert "Files above the size limit: 1." in shop("prefetch", shop.root)
+    assert json.loads(shop("lane", "coverage", shop.root, "tax.py", "large.txt", "binary.bin", "missing.txt")) == [
+        {"path": "tax.py", "state": "indexed"},
+        {"path": "large.txt", "state": "excluded-by-size", "bytes": limit + 1, "limit_bytes": limit},
+        {"path": "binary.bin", "state": "no-searchable-text"},
+        {"path": "missing.txt", "state": "not-listed"},
+    ]
+    assert json.loads(shop("lane", "coverage", shop.root, "./tax.py")) == [
+        {"path": "./tax.py", "state": "indexed"},
+    ]
+    assert "nowhere" in shop("lane", "find", shop.root, "required_large_file_marker")
+    assert marker.decode().strip() in shop("lane", "read", shop.root, "large.txt:1-1")
+    packet = shop.tmp / "large-packet.md"
+    shop("pack", shop.root, "large.txt:1-1", "--out", packet)
+    assert "## large.txt:1-1\n1  required_large_file_marker" in packet.read_text(encoding="utf-8")
+
+    large.write_bytes(marker)
+    assert json.loads(shop("lane", "coverage", shop.root, "large.txt")) == [
+        {"path": "large.txt", "state": "indexed"},
+    ]
+    assert json.loads(shop("lane", "status", shop.root))["skipped_large"] == 0
+    assert "large.txt:1" in shop("lane", "find", shop.root, "required_large_file_marker")
 
 
 def test_the_loop_goes_round_until_it_is_right(shop):
@@ -272,4 +306,5 @@ def test_files_and_db(shop):
     (shop.root / "twin.py").write_bytes((shop.root / "tax.py").read_bytes())
     assert "tax.py  =  twin.py" in shop("files", shop.root) or "twin.py  =  tax.py" in shop("files", shop.root)
     assert "warm" in shop("db", "warm lane")
-    assert "1158" in shop("db", "--sql", "select count(*) from results")
+    assert shop("db", "--sql", "select count(*) from results where study <> 'front-door-local'").splitlines()[-1] == "1158"
+    assert shop("db", "--sql", "select count(*) from results where study = 'front-door-local'").splitlines()[-1] == "3"

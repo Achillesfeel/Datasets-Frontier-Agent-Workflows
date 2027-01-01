@@ -269,7 +269,7 @@ class Loop:
         packs = self.lane.packets(a.read, a.at_once) if a.read and n == 1 else []
         self.say(f"round {n}: {len(threads)} scouts go out" + (f", and a sonnet reads each of {len(packs)} packets" if packs else ""))
         reads = [self.ask("sonnet", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs]
-        warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
+        warm = [self.crew.track(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
 
         async def scout(t):
             near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(self.lane.LOOK, t) if self.lane else ""
@@ -392,7 +392,8 @@ class Loop:
         finally:
             for t in warm:
                 t.cancel()
-            self.crew.close()
+            await asyncio.gather(*warm, return_exceptions=True)
+            await self.crew.close()
             for d in (self.crew.empty, *self.out.glob("round*")):      # each version was a copy of the project. files/ has what was kept
                 shutil.rmtree(d, ignore_errors=True)
         return code if self.best or code != 1 else 4

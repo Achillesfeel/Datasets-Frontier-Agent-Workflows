@@ -3,9 +3,9 @@
 Today's choices, why, and what would change them. The numbers are in [the evidence](../research/EVIDENCE.md).
 
 ## Who does the work?
-**Today:** a bare agent with no tools, given a full packet.
-**Why:** it starts at about 650 tokens, against about 43,000 for a subagent, and did at least as well as one that searches for itself, for less.
-**Beat it with:** the same jobs done as well by something that starts lighter or needs no packet.
+**Today** Give a bare worker a packet when the material can travel with a self-contained task. Use a direct read for a known source and a skilled worker when the task needs tools in a folder.
+
+**Why** The bare worker started at about 650 tokens in the recorded comparison against about 43,000 for an ordinary subagent. The answer still depends on what was in the packet. [Evidence](../research/EVIDENCE.md)
 
 ## Which model first?
 **Today:** Haiku, then Sonnet, then Opus, against a command that proves the fix. Fable judges.
@@ -13,9 +13,9 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 **Beat it with:** a route with as few wrong answers for less money.
 
 ## Who reads a big pile?
-**Today:** one Sonnet for each 60,000 characters, once.
-**Why:** it found all 34 of 34 facts. Haiku found 26 to 33, at any size of packet.
-**Beat it with:** a cheaper reader that misses nothing on the same pile.
+**Today** The 60,000-character Sonnet packets are a starting point for a similar reading job. Check the files the result covers and follow up if the needed material was split or omitted.
+
+**Why** That route found 34 of 34 planted facts in the recorded set of 366 reports. Haiku found 26 to 33 in that comparison. [Evidence](../research/EVIDENCE.md)
 
 ## Does a bare agent get a skill?
 **Today:** not unless you name one with `doers.py --skill`.
@@ -27,11 +27,13 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 **Why:** putting the code first took word search from 37 to 48 of 54. A small meaning model added one more.
 **Beat it with:** a search that finds more of the 54 in as little time.
 
+A known path can go straight to a read or packet. Check named index coverage when the answer depends on a missing file. The local fixture showed when the warm search was useful and how the excluded larger file reached the packet. [Local comparisons](../research/EVIDENCE.md#local-script-and-handoff-checks)
+
 ## How does a chat come to use it?
 
 **Today** (1 Jan 2027): a helper with five tools that starts with the chat, and two hooks that fetch.
 **Why:** a hook that only reminded was followed 0 times in 29. With better descriptions, 21 of 27 made-up requests loaded a skill. A tool sits beside Bash, so there is nothing to remember, and a hook that brings the code needs no answer.
-**Beat it with:** a higher share of real project jobs using it, counted from the chat records.
+**What would change it** Compare real jobs on whether the needed result came back and whether the route added delay or extra work. A direct read can be the better outcome for a known file.
 
 ## Why one plugin and not two?
 **Today:** Frontier Loadout holds what were Prefetch and Bare Agents.

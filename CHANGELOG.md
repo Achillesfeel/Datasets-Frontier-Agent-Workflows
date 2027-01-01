@@ -1,5 +1,12 @@
 # Changes
 
+## In development
+
+- Codex project skills and Claude skill guidance use short requests and standalone script results to choose the next step.
+- `lane.py coverage PROJECT PATH ...` reports named index coverage. Prefetch reports the number of files excluded by size.
+- `db.py --script NAME` looks up the live script, current or earlier skill names, a command and linked evidence.
+- Windows worker shutdown waits for subprocess cleanup. The helper checks that auto-detected Git Bash can start before picking it.
+
 ## Frontier Loadout 1.2.1, 1 January 2027
 
 Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.

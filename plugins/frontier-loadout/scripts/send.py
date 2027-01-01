@@ -13,6 +13,7 @@ NAME.task beside NAME.md is that file's own question, with a bare agent to itsel
 import argparse
 import asyncio
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -81,17 +82,21 @@ async def run(a):
         if left and not any(isinstance(g, Stop) for g in got):                 # one more go for what did not come back
             got = await asyncio.gather(*map(one, left), return_exceptions=True)
     finally:
-        crew.close()
+        await crew.close()
         crew.empty.rmdir()
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
     for f in out.glob("*.unread.txt") if n == len(todo) else []:          # the second go brought them all
         f.unlink()
     why = why or (next((f"{type(g).__name__}: {g}" for g in got if isinstance(g, Exception)), "the rest gave no answer that could be matched to a file. See *.unread.txt") if n < len(todo) else "")
-    remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
     if a.about or a.read:
         print("\n" + "\n\n".join(f"## {p.stem}\n{(out / p.name).read_text(encoding='utf-8').strip()}" for p in todo if (out / p.name).is_file()))
+    try:
+        remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
+    except (OSError, ValueError, sqlite3.Error) as e:
+        print(f"send: receipt failed: {e}. Results folder: {out.resolve()}", file=sys.stderr)
+        return 1
     return 0 if n == len(todo) else 11 if crew.limit else 1
 
 

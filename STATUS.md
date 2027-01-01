@@ -2,7 +2,15 @@
 
 Read back on 1 January 2027. Change a line when the thing changes.
 
-## Works
+## Working checkout
+
+- **Windows test suite passes.** On Python 3.12.10, all 38 tests passed, including the four prior subprocess and helper failures. The suite uses a model stand-in.
+- **Script and evidence lookup works locally.** The shipped catalogue lists 15 scripts and resolves current and earlier worker names. It includes the three checked route comparisons. [Evidence](research/EVIDENCE.md#local-script-and-handoff-checks)
+- **Named index coverage works locally.** Prefetch showed one file above the size limit. The indexed search missed it, and both the exact line read and packet returned the required marker.
+- **Real Loadout worker handoff works from this Codex checkout.** The local status and exact payload agreed on the revision. Three bare workers using Loadout's Claude transport returned the checked answers, and `db.py` read back the completed run from an isolated local receipt database.
+- **Skills discovered in a fresh Codex prompt preview.** `codex debug prompt-input` listed all four project skills. The nine Claude plugin skills passed metadata and local path checks. [Handover](docs/plan/2027-01-01-front-door-and-evidence.md)
+
+## Earlier release evidence
 
 - **All fifteen scripts** pass their tests on Linux and Windows, with Python 3.10 and 3.13. The tests use a stand-in for the models.
 - **Installed from this repository** on four Windows logins, with all eight skills listed in a new chat.
@@ -12,10 +20,8 @@ Read back on 1 January 2027. Change a line when the thing changes.
 
 ## Half done
 
-- **escalate, pipeline and builder** have not run with real models on Windows.
+- **The full repair ladder, swarm loop and builder** lack fresh live-model proof on this Windows checkout. The stand-in tests exercise these routes.
 - **The builder** has done one real job.
-- **The eight skill pages** are due a rewrite. The scripts under them work.
-
 - **A chat reaching for it by itself** depends on the job and the words in `CLAUDE.md`. On 1 January 2027, four new chats with the same four questions about this small repository all got them right. One used tracers, 38 s, and three looked for themselves, 14 to 17 s.
 
 ## Not started

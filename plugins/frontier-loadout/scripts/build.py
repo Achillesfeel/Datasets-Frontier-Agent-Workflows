@@ -218,7 +218,7 @@ class Build:
             if "verified" not in s:
                 await self.attack_all(crew, lane, bad, 7, "verify")
         finally:
-            crew.close()
+            await crew.close()
             self.pay(f"attackers {os.getpid()}", crew.spent)
             shutil.rmtree(room, ignore_errors=True)
         still = {k: v for k, v in s["attacks"].items() if v}

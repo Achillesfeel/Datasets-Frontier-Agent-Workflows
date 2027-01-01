@@ -2,7 +2,7 @@
 
 **Cheap models get real work right when the ask is exact and something checks the answer. Frontier Loadout does the rest: it packs what they need, sends them out, and brings one finished thing back to your chat.**
 
-It is one plugin for Claude Code. It starts with every chat and puts five tools beside Bash, with eight skills behind them for the bigger jobs. The work goes to **bare agents**. Each is a fresh model run that gets one job and one file with everything the job needs, and then it is gone. Only the answer comes back to your chat.
+It is one plugin for Claude Code. It starts with every chat and puts five tools beside Bash, with nine skills behind them for the bigger jobs. A **bare worker** is a fresh model run that gets one job and one file with everything the job needs, and then it is gone. Only the answer comes back to your chat. A **skilled worker** gets tools in an assigned work folder, with a skill supplied when the job needs one.
 
 ## What the evidence says
 
@@ -25,19 +25,19 @@ And what did not help: giving Haiku a skill for plain repairs, telling a reviewe
 | Hundreds of files to read | all 34 hidden facts in 366 reports, 17 s, US$1.20 |
 | A fix, with a command that proves it | 39 to 75 s, against 86 to 121 s for a chat, for about the same money |
 
-**When not to.** One to three quick questions in a small project: plain Claude is quicker. And more agents do not make up for a vague ask.
+For a quick answer with the relevant file already in view, a direct read can be quicker. Search helps when the location is unclear. A worker is useful when it can finish a piece from a packet or take on an independent line of enquiry.
 
 Most of these are one or two runs. The [evidence](research/EVIDENCE.md) says which.
 
-## It is always on
+## Claude Code helper and hooks
 
-Open a project and it is held in memory. Send a message, and the code it is about is already there. Then the chat has these beside Bash:
+The session hook starts warming the project. The message hook can add nearby code when it finds a match. The helper adds these tools beside Bash:
 
 | Tool | What it does | Cost |
 |---|---|---|
 | `burst` | Many commands and files in one call | free |
 | `find` | Code by what it does, with its callers, tests and docs | free |
-| `ask` | A cheap agent on each question, or on every line of a pile of files | under a cent a question |
+| `ask` | Workers trace questions in the project or read a set of matching files | under a cent a trace question in the recorded trials |
 | `write` | Tests, a page or a note, from a full packet | a few cents |
 | `fix` | A fix that a command can prove, from the cheapest model up | 20 to 45 cents |
 
@@ -45,22 +45,26 @@ The paid ones stop at US$2 for each chat, or at `FRONTIER_CAP_USD`. The project 
 
 To switch the two hooks off, run `scripts/hook.py off`. To switch off the tools as well, turn the plugin off.
 
-## The eight skills
+## Pick the next step
 
-You do not have to call them. Each says when to load it, and Claude can load it by itself.
+Use the words that describe what you want back. These are examples for the chat to understand. The direct script is also available when you already know which part you need.
 
-| The moment | Skill | What happens | Cost |
-|---|---|---|---|
-| Two or more things to run or read | **burst** | They go together, in one call | free |
-| A job starts in a project | **preload** | The project is held in memory and searched, on your graphics card once that is set up | free |
-| Someone else has to do it or see it | **payload** | One file with everything in it | free |
-| A small thing to write | **one-shot** | One bare agent writes it from a full packet | a few cents |
-| How does this hang together? | **tracers** | A cheap Haiku for each question brings back the lines | under a cent each |
-| A fix, and a command that proves it | **escalate** | Haiku tries, then Sonnet, then Opus | 20 to 45 cents. Up to US$5 when none of them passes |
-| Too big for one chat | **pipeline** | Haiku, Sonnet, Opus and Fable go round until a judge passes it or the cap is reached | dollars |
-| A whole thing, made and tested | **builder** | Planned, built, attacked and joined in ten steps. It stops before the merge | dollars |
+| Say it like this | Skill or direct script | What comes back |
+|---|---|---|
+| **“Run those checks together.”** | `burst` · `batch.py` | Command results and named file reads, together. Use `gh.py` for a batch of GitHub lookups. |
+| **“Get across this checkout.”** | `preload` · `prefetch.py` | Project status, index progress and optional searches, reads or commands. |
+| **“Where is the fee set?”** | `lane.py` · `find` tool | Matching paths and lines. A known path and range can go straight to an exact read. |
+| **“Did the index see this file?”** | `lane.py coverage` | The named file's search coverage. Read an excluded file by path when the job needs its contents. |
+| **“Pack this for the next chat.”** | `payload` · `pack.py` | An exact selection or a packet with related code, callers and tests. |
+| **“Who calls it, and what breaks if it changes?”** | `bare-worker-ask` · `trace.py` | Short answers with source lines for separate questions that need tracing. |
+| **“Draft a test for this function.”** | `bare-worker` · `send.py` | A draft from the supplied packet, ready for review and a run. |
+| **“Make this failing check pass.”** | `bare-worker-fix` · `loop.py` | A candidate patch checked in a copy, with the result to review. |
+| **“Read this pile and pull the findings together.”** | `bare-worker-swarm` · `loop.py` | A combined answer when separate reads need synthesis. `send.py --read` can return the readings by file. |
+| **“Build and check these pieces as one thing.”** | `bare-worker-build` · `build.py` | A plan, staged files, checks and a combined result for review. |
+| **“Try these alternatives in separate folders.”** | `skilled-worker` · `doers.py` | Changes and a return from each assigned folder, with a skill if the job needs one. |
+| **“What handles this, and what showed a gain?”** | `db.py --script NAME` | The current route, a working example and linked evidence. A previous skill name can find its current route. |
 
-The first three run no Claude model of their own.
+Choose the next part from the result and what is still missing. A quick read can finish a job. A large job can start with a small check that proves the connection before more work fans out. If a search misses an input the job needs, read it directly or record the gap. [How the scripts take inputs and hand back results](docs/ARCHITECTURE.md) · [Codex routes](docs/codex-entry-points.md) · [Three local comparisons](research/EVIDENCE.md#local-script-and-handoff-checks)
 
 ## Install
 
@@ -77,14 +81,13 @@ To search by meaning as well as by words, clone the repository and run this in i
 python plugins/frontier-loadout/scripts/lane.py setup .
 ```
 
-## Make every chat reach for the skills too
+## Add the shortcuts to a project
 
-The tools and hooks need nothing from you. For the skills, put this in your `CLAUDE.md`:
+For projects that use the Loadout, this gives a chat the names to reach for:
 
 ```md
-Reach for the Frontier Loadout first. For many jobs it is cheaper and faster than a chat doing the same work itself. Each skill says when to load it, so go by its own description.
-The skills: `frontier-loadout:burst`, `frontier-loadout:preload`, `frontier-loadout:payload`, `frontier-loadout:one-shot`, `frontier-loadout:tracers`, `frontier-loadout:escalate`, `frontier-loadout:pipeline`, `frontier-loadout:builder`.
-If the loadout is not installed, say so.
+Use Frontier Loadout when a batch, project search, handoff packet or worker would help finish the job. For a known file or one simple question, a direct read may be enough.
+The skills: `frontier-loadout:burst`, `frontier-loadout:preload`, `frontier-loadout:payload`, `frontier-loadout:bare-worker`, `frontier-loadout:bare-worker-ask`, `frontier-loadout:bare-worker-fix`, `frontier-loadout:bare-worker-swarm`, `frontier-loadout:bare-worker-build`, `frontier-loadout:skilled-worker`.
 ```
 
 ## Where to go

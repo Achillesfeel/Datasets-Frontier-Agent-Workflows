@@ -23,13 +23,6 @@ import lane
 HERE = Path(__file__).resolve().parent
 
 
-def size(at):
-    """What to send, by how much there is to read. 295 files and 17,747 were measured (research/EVIDENCE.md). 1,000 is a line drawn between them."""
-    if at.get("loading") or at.get("files", 0) > 1000 or at.get("chunks", 0) > 3000:
-        return "BIG. Do not read around in it yourself. Any question: tracers. A fix with a check: escalate. Read it all: pipeline. Several pieces: builder"
-    return "small. One to three questions: look yourself, all in one call. More: tracers. Something small to write: one-shot. A fix with a check: escalate. Several pieces: builder"
-
-
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -65,8 +58,20 @@ def main():
         cards = cards.result()
     on, slow = str(at.get("search", "")), at.get("loading")
     gpu = on.rpartition(" on ")[2] if "dml" in on or "cuda" in on else "loading the search now. It says which card when it is done" if slow or on.startswith("words now") else f"NOT IN USE, there is one here ({cards[0]}). Run: python {HERE / 'lane.py'} setup ." if cards else "none on this computer"
-    head = "\n".join(["# Preload", f"RAM    still loading: {slow}. Go on, it finishes by itself. lane.py status PROJECT says how far it is" if slow else f"RAM    {at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB, ready for you and every bare agent" if at else "RAM    NOT HELD: " + opened.result().stdout.strip()[-200:],
-                      f"GPU    {gpu}", f"search {on or 'none'}", *([f"next   {size(at)}"] if at else []), f"ready in {time.time() - t0:.1f} s"])
+    ram = "NOT HELD: " + str(at.get("broken") or opened.result().stdout.strip()[-200:])
+    if slow:
+        ram = f"still loading: {slow}. lane.py status PROJECT shows progress"
+    elif "files" in at:
+        ram = f"{at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB"
+    coverage = "coverage   Search uses the files included in the index."
+    if "skipped_large" in at:
+        coverage += f" Files above the size limit: {at['skipped_large']}."
+    head = "\n".join([
+        "# Preload", f"RAM    {ram}", f"GPU    {gpu}", f"search {on or 'none'}",
+        coverage + " Check a named file with lane.py coverage PROJECT PATH.",
+        "next   Trace questions: bare-worker-ask. Handoff: payload. Checked repair: bare-worker-fix.",
+        f"returned in {time.time() - t0:.1f} s",
+    ])
     ran = (done.stdout.strip() or done.stderr.strip()) if done else ""
     whole = "\n\n".join(x for x in (head, ran, near) if x)
     if not a.out:                   # one tool call shows about 30,000 characters, so it has to fit
@@ -79,7 +84,7 @@ def main():
         print(head + f"\n{a.out}: {len(text):,} characters")
     else:
         print(text)
-    return 0 if at else 1
+    return 0 if slow or "files" in at else 1
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ def opened(ask):
     git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=4,
                           **({"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {})).stdout.strip()  # noqa: E731
     now = git("status", "-sb").split("\n")
-    return "\n".join([f"Frontier Loadout holds {root} in memory. Where it stands:", *now[:15], *([f"... {len(now) - 15} more"] if len(now) > 15 else []), "", git("log", "-5", "--date=short", "--format=%h %ad %s")])
+    return "\n".join([f"Frontier Loadout requested a warm index for {root}. Checkout status:", *now[:15], *([f"... {len(now) - 15} more"] if len(now) > 15 else []), "", git("log", "-5", "--date=short", "--format=%h %ad %s")])
 
 
 def message(ask):
@@ -44,7 +44,7 @@ def message(ask):
         piece = f"== {path}:{first}\n" + "\n".join(f"{first + i}  {t[:200]}" for i, t in enumerate(text.split("\n"))) + "\n"
         if len(out) + len(piece) <= MOST:
             out += piece
-    return "The places in this project nearest to that message, looked up before you start. They may not be what is meant:\n" + out if out else ""
+    return "Possible source matches for this message. Check their relevance to the request:\n" + out if out else ""
 
 
 def main():

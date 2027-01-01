@@ -12,7 +12,10 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
+
+from db import runs_db_path
 
 TIERS = ("haiku", "sonnet", "opus", "fable")
 PACKET = 60_000                   # characters each reader gets with --read. More when that keeps it to one wave
@@ -70,6 +73,12 @@ class Crew:
         for _ in range(n):
             self.idle[tier].append(await self.start(tier))
 
+    def track(self, work):
+        task = asyncio.create_task(work)
+        self.jobs.add(task)
+        task.add_done_callback(self.jobs.discard)
+        return task
+
     @staticmethod
     async def turn(p, text):
         p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
@@ -82,9 +91,7 @@ class Crew:
     async def ask(self, tier, text, look=None):
         """The answer goes on at once. The bare agent is wiped behind it."""
         got = asyncio.get_running_loop().create_future()
-        t = asyncio.ensure_future(self.work(tier, text, look, got))
-        self.jobs.add(t)
-        t.add_done_callback(self.jobs.discard)
+        t = self.track(self.work(tier, text, look, got))
         try:
             await asyncio.wait({t, got}, return_when=asyncio.FIRST_COMPLETED)
         except asyncio.CancelledError:
@@ -129,22 +136,44 @@ class Crew:
                     raise OSError("not wiped")
                 self.idle[kind].append(p)
             except (OSError, ValueError, asyncio.TimeoutError):
-                p.kill()                              # it still holds that job, so it goes
+                await self.stop(p)                     # it still holds that job, so it goes
             except asyncio.CancelledError:
-                p.kill()
+                await self.stop(p)
                 raise
             return said
 
-    def close(self):
-        for p in self.all:
+    async def stop(self, p):
+        """Close stdin and reap the worker and its pipes before removing its working folder."""
+        try:
+            await asyncio.wait_for(p.communicate(), 2)
+        except asyncio.TimeoutError:
+            if os.name == "nt" and p.returncode is None:
+                try:
+                    await asyncio.to_thread(subprocess.run, ["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                                            capture_output=True, timeout=2, **quiet())
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
             if p.returncode is None:
-                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, **quiet()) if os.name == "nt" else p.kill()
+                try:
+                    p.kill()
+                except ProcessLookupError:
+                    pass
+            await asyncio.wait_for(p.communicate(), 2)
+        self.all.remove(p)
+
+    async def close(self):
+        jobs = tuple(self.jobs)
+        for task in jobs:
+            task.cancel()
+        await asyncio.gather(*jobs, return_exceptions=True)
+        await asyncio.gather(*(self.stop(p) for p in tuple(self.all)))
 
 
 def remember(ask, script, seconds, usd, ended, stats):
-    """One row for the run and one for each kind of bare agent, in ~/.frontier/runs.db."""
-    (Path.home() / ".frontier").mkdir(exist_ok=True)
-    with sqlite3.connect(Path.home() / ".frontier" / "runs.db", timeout=30) as db:
+    """One row for the run and one for each kind of bare agent in the local runs database."""
+    path = runs_db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=30)) as db, db:
         db.execute("create table if not exists runs(id integer primary key, at text, script text, ask text, seconds real, usd real, ended text)")
         db.execute("create table if not exists workers(run int, model text, workers int, turns int, usd real, tokens_in int, tokens_out int)")
         run = db.execute("insert into runs(at, script, ask, seconds, usd, ended) values(datetime('now'),?,?,?,?,?)", (script, ask[:500], round(seconds, 1), round(usd, 4), ended)).lastrowid
