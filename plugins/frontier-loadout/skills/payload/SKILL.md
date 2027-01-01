@@ -20,4 +20,4 @@ Use `python3` where there is no `python`.
 2. **Write the top yourself,** in a few lines: what the job is, what done looks like, what to leave alone. The packet has the code. Only you know the aim.
 3. **Hand it over as it is.** Whoever gets it starts work and does not go looking.
 
-**Next:** something written from it, **one-shot**. One question to many packets, **pipeline**.
+**Next:** something written from it, **bare-worker**. One question to many packets, **bare-worker-swarm**.

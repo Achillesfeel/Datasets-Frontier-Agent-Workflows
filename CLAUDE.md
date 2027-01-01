@@ -1,6 +1,6 @@
 # Claude Code · Frontier Loadout
 
-One ask in, one finished thing out. A Claude Code plugin: a helper with five tools, two hooks and eight skills, on fifteen scripts.
+One ask in, one finished thing out. A Claude Code plugin: a helper with five tools, two hooks and nine skills, on fifteen scripts.
 
 ## Go here
 
@@ -13,6 +13,6 @@ One ask in, one finished thing out. A Claude Code plugin: a helper with five too
 
 - Judge a change by one thing: more checked, useful results for each hour and each dollar.
 - Guard what could lose work, money or a secret. Other guards wait until the real job breaks, because 45 scripts of them once buried the parts that were fast.
-- Say **bare agent** for what the loadout sends, and **subagent** for an ordinary chat with its tools, skills and memory.
+- Say **bare worker** for one that gets a packet and gives an answer, **skilled worker** for one with tools in its own folder, and **subagent** for an ordinary chat with its tools, skills and memory.
 - `python -m pytest -q tests` runs the real scripts in seconds, with a stand-in for the models.
 - The repository is public: no client, no private repository, no personal path.

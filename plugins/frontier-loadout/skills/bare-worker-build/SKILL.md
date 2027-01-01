@@ -1,9 +1,9 @@
 ---
-name: builder
-description: "Load this when someone wants a whole thing made: an app, a tool, a site, a big feature, a rebuild, or anything they ask you to do properly, end to end, or with the full process. Load it before you write the first file. You could build it here piece by piece, but this plans it, has the plan attacked, builds every piece at the same time, sends someone new to break each one, repairs what broke and joins it all, while this chat stays free. It can be stopped and carried on. One paragraph became a working phone app in ten and a half minutes for US$5. It ends with tested files and leaves the merge to the person."
+name: bare-worker-build
+description: "Load this when someone wants a whole thing made: an app, a tool, a site, a big feature, a rebuild, or anything they ask you to do properly, end to end, or with the full process. Load it before you write the first file. You could build it here piece by piece, but this plans it, has the plan attacked, builds every piece at the same time, sends someone new to break each one, repairs what broke and joins it all, while this chat stays free. It can be stopped and carried on. One paragraph became a working phone app in ten and a half minutes for US$5. It ends with tested files and leaves the merge to the person. Also when someone says build me one."
 ---
 
-# Builder
+# Bare worker: build
 
 ```sh
 python "${CLAUDE_SKILL_DIR}/../../scripts/build.py" "WHAT THEY WANT, AND WHAT A GOOD ONE HAS" --root PROJECT --check "COMMAND" --cap-usd 25

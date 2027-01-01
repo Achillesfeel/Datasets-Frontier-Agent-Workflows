@@ -7,7 +7,7 @@ The parts, what each owns, and how they join.
                  │ loads a skill
    ┌─────────────┼──────────────────────────────┐
    │ free        │                              │ paid, with a cap
- burst        preload ── payload        one-shot · tracers · escalate · pipeline · builder
+ burst        preload ── payload        bare-worker · -ask · -fix · -swarm · -build        skilled-worker
  batch, gh    lane        pack            send      trace      loop       loop       build
                  │          │               └─────────┴──── crew ─┴──────────┘
                  └── the project, held warm in memory. Everyone asks the same copy
@@ -24,13 +24,13 @@ The helper and the hooks sit in front of all this. They start with the chat and 
 | `prefetch.py` | The first call on a job: warm the project, run the first commands, find the nearest code, say its size | preload |
 | `lane.py` | The project held in memory: words, meaning and exact lines. One holder for everyone | preload, and every script that looks at a project |
 | `files.py` | What fills a folder, what is there twice | preload |
-| `pack.py` | One file with everything a job needs | payload, one-shot, pipeline |
-| `send.py` | One question to many packets, one bare agent for each | one-shot, pipeline |
-| `trace.py` | A standing crew of Haikus for questions | tracers |
-| `loop.py` | The climb from Haiku to Opus, and the full round with a judge | escalate, pipeline |
-| `build.py` | A whole job in ten steps, one `loop.py` for each piece | builder |
-| `doers.py` | Bare agents with tools, each in its own copy, with a skill if you give one | pipeline |
-| `crew.py` | Loaded bare agents that answer, are wiped and take the next job. The project a bare agent may look at | trace, loop, send, doers, build |
+| `pack.py` | One file with everything a job needs | payload, bare-worker, bare-worker-swarm |
+| `send.py` | One question to many packets, one bare worker for each | bare-worker, bare-worker-swarm |
+| `trace.py` | A standing crew of Haikus for questions | bare-worker-ask |
+| `loop.py` | The climb from Haiku to Opus, and the full round with a judge | bare-worker-fix, bare-worker-swarm |
+| `build.py` | A whole job in ten steps, one `loop.py` for each piece | bare-worker-build |
+| `doers.py` | Skilled workers: tools, a copy each, and a skill if you give one | skilled-worker |
+| `crew.py` | Loaded bare workers that answer, are wiped and take the next job. The project a bare worker may look at | trace, loop, send, doers, build |
 | `db.py` | Searching `frontier.db` and your own runs | anyone with a question about a number |
 
 - **Skills** hold the moment and the commands. **Scripts** hold the work. Each script explains itself with `--help`.

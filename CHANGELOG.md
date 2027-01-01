@@ -1,5 +1,18 @@
 # Changes
 
+## Not released yet: the workers have names that say what they do
+
+| Was | Now |
+|---|---|
+| `one-shot` | `bare-worker` |
+| `tracers` | `bare-worker-ask` |
+| `escalate` | `bare-worker-fix` |
+| `pipeline` | `bare-worker-swarm` |
+| `builder` | `bare-worker-build` |
+| a row inside `pipeline` | `skilled-worker`, with a page of its own |
+
+`preload`, `payload` and `burst` keep their names. A `CLAUDE.md` or a skill that names the old ones has to change with it.
+
 ## Frontier Loadout 1.2.1, 1 January 2027
 
 Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.

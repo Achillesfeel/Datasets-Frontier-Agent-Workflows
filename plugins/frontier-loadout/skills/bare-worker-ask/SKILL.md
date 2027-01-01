@@ -1,10 +1,10 @@
 ---
-name: tracers
-description: "Load this the moment a request holds two or more questions about code, or one about a big project, before you grep or open a file: who calls this, is it still used, where is it worked out, where is the default set, what breaks if I change it, find every place that does this. You could look yourself, but everything you open stays in this chat and is paid for again on every turn. This sends a cheap agent after each question, all at once, and brings back short answers with line numbers that were checked to exist, for under a cent each. Ten questions about a 17,000-file project came back in 13 seconds."
+name: bare-worker-ask
+description: "Load this the moment a request holds two or more questions about code, or one about a big project, before you grep or open a file: who calls this, is it still used, where is it worked out, where is the default set, what breaks if I change it, find every place that does this. You could look yourself, but everything you open stays in this chat and is paid for again on every turn. This sends a cheap agent after each question, all at once, and brings back short answers with line numbers that were checked to exist, for under a cent each. Ten questions about a 17,000-file project came back in 13 seconds. Also when someone says send workers to find out."
 allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 ---
 
-# Tracers
+# Bare worker: ask
 
 **If this chat has the loadout's `ask` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
 
@@ -24,4 +24,4 @@ A long job? Run it with no question first. A crew stands by for 15 minutes, and 
 
 It sends parts of the project to the models. Once the person is fine with agents, do not ask again in the same job.
 
-**Next:** found what to fix, **escalate**. All of it has to be read, **pipeline**.
+**Next:** found what to fix, **bare-worker-fix**. All of it has to be read, **bare-worker-swarm**.
