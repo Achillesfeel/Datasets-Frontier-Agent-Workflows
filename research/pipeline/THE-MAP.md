@@ -178,6 +178,10 @@ It is the best result on the page, out of 126 pages.
 
 "Proven" belongs to the test named on the page, not to every use of the script.
 
+## What changed, measured
+
+[Before and after, with every number](WHAT-CHANGED.md), for the fixes of 1 January 2027.
+
 ## Good ideas one setting spoiled
 
 [The ones found so far](TIGHT-SETTINGS.md), what the setting did, and the small change that gives each a fair go.
