@@ -1,6 +1,6 @@
 # Frontier Loadout
 
-Frontier Loadout provides a Claude Code plugin and project skills for Codex. Its scripts read checkouts, build handoff packets and run workers.
+This is the public source for the Frontier Loadout plugin for Claude Code and its project skills for Codex. Its scripts read checkouts, build handoff packets and run workers.
 
 - The task map connects common requests to the available scripts and shows what each one returns. [Task and script map](README.md#pick-the-next-step)
 - In a Codex checkout, `python -B tools/codex_local.py status .` returns the revision and whether the working tree is clean. [Codex entry points](docs/codex-entry-points.md)
