@@ -11,6 +11,8 @@ Everything found about Claude Boost, the shell and GitHub batchers, Prefetch, Ba
 
 **To see how it all fits together,** open [THE-MAP.md](THE-MAP.md): every script and hook on one drawing, a page for each stage, and for each script what it was tested on, against what, by which model, and where it broke.
 
+**Good ideas that one tight setting spoiled:** [TIGHT-SETTINGS.md](TIGHT-SETTINGS.md).
+
 Search all of it: `python research/pipeline/find.py three files by hand`
 
 ## What is here

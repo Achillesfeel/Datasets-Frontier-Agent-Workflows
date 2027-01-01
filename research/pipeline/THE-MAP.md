@@ -178,6 +178,10 @@ It is the best result on the page, out of 126 pages.
 
 "Proven" belongs to the test named on the page, not to every use of the script.
 
+## Good ideas one setting spoiled
+
+[The ones found so far](TIGHT-SETTINGS.md), what the setting did, and the small change that gives each a fair go.
+
 ## What is still to be written up
 
 - **Stage 1, Run, has its whole story:** how it evolved, each choice and why, and every stat. Stages 2 to 8 have the drawing and the cards, and get the same when each is looked at.
