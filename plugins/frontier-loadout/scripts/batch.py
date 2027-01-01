@@ -151,7 +151,7 @@ def main():
         print("batch: not in a batch, run it by itself: " + " | ".join(bad), file=sys.stderr)
         return 2
     sh = a.shell or next((s for s in (("pwsh", "powershell") if os.name == "nt" else ("bash", "sh")) if shutil.which(s)), "sh")
-    how = {"cmd": ["cmd", "/d", "/c"], "pwsh": ["pwsh", "-NoProfile", "-Command"], "powershell": ["powershell", "-NoProfile", "-Command"]}.get(sh, [sh, "-c"])
+    how = {"cmd": ["cmd", "/d", "/s", "/c"], "pwsh": ["pwsh", "-NoProfile", "-Command"], "powershell": ["powershell", "-NoProfile", "-Command"]}.get(sh, [sh, "-c"])
 
     if not at:
         at = tempfile.mkdtemp(prefix="batch-")
@@ -187,7 +187,9 @@ def main():
         c, t = c[want.end():] if want else c, time.time()
         with open(f"{at}/{i}.log", "w+b") as told:       # a file, not a pipe: what a command leaves running cannot hold the batch up
             with lock:
-                p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **HIDE)
+                # cmd strips the outer quotes with /s; preserve the command's own quoting.
+                command = f'{subprocess.list2cmdline(how)} "{c}"' if os.name == "nt" and sh == "cmd" else [*how, c]
+                p = subprocess.Popen(command, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **HIDE)
                 going[i] = c, t, p
                 tell()
             try:

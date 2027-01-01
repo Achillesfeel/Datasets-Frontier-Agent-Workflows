@@ -33,6 +33,8 @@ On Windows, at `52b2c6c`, each command ran six times on the same one-file Git fi
 
 This fixture covers known source and checkout status. It uses no warm index, models or GitHub requests, and it measures no search quality.
 
+A separate Windows fixture at `ee3d483` used 8,000 nested untracked files. With one warm-up and 15 alternating pairs, letting Git group untracked files for the status summary moved its median from 158.4 to 133.0 ms. Exact payload retained its per-path check and had a median of 242.8 ms in both versions. All 60 measured outputs matched byte for byte.
+
 ### Bounded lane startup
 
 A controlled holder that published after 0.50 seconds made `lane.py open --wait 0.10` return after 0.55 seconds on the baseline. A shared deadline now returns at 0.10 seconds in the same fixture. Exit 3 reports that startup is still going. A real local holder started with `--wait 0`, then loaded all three fixture files, found the requested line and closed. A separate localhost test covered a delayed reply. These checks apply to `lane.py open`. Prefetch also performs its own checkout, packet and card work.
@@ -40,6 +42,8 @@ A controlled holder that published after 0.50 seconds made `lane.py open --wait 
 A Windows Prefetch fixture delayed holder publication by seven seconds. `prefetch --here` previously returned `NOT HELD` with exit 1 after 5.235 seconds. It now returns `still loading: starting` with exit 0 after 5.219 seconds. Once the holder was ready, the requested line returned through the normal route. Separate controls preserve packet output and requested batch exit codes.
 
 A second Windows fixture started with a stale holder record. The zero-wait hook route returned for the background check, replaced the stale registration and later found the expected source line. Another zero-wait call kept the live holder's PID, port and key.
+
+On the ready path, Prefetch now uses the state from `lane.py open`. The CLI fixture made one status call where it previously made two and still returned the exact packet and numbered read. The local holder deliberately delayed the redundant call by 2.0 s. Across three alternating Windows runs per version, median elapsed time went from 2.374 to 1.024 s. Outputs matched apart from the elapsed-time line.
 
 ### Packing without repeated reads
 
@@ -55,17 +59,29 @@ These results cover the named-file and split cases on that fixture. They do not 
 
 ### Quick batch runner shutdown
 
-The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. A controlled handoff also finished while the watcher was asking for a continuation. The older watcher waited five seconds and returned exit 3. It now collects the completed output and returns its exit code. These Windows results are separate from the earlier Linux trial in PR #15.
+The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. A controlled handoff also finished while the watcher was asking for a continuation. The older watcher waited five seconds and returned exit 3. It now collects the completed output and returns its exit code. The same path handles a zero-work acknowledgement that arrives before the final output flushes. A job held open by the fixture leaves a slot free for later jobs. That check runs a quoted command through the Windows cmd route and verifies completion and collection before releasing the held job. These Windows results are separate from the earlier Linux trial in PR #15.
 
 The paired two-read case used the same Windows arrangement. It went from 1,200.9 ms to 168.3 ms, with both numbered lines checked on every run.
 
 ### Staged checkout and transfer timing
 
-Wave 1 reports that the small files are usable after Git checks them out. Wave 2 reports the big files, and the final count describes the checkout. In a local Git and HTTP fixture, the 307,200-byte file stalled after 5,000 bytes, resumed at byte 5,000 and matched the original bytes. When the fixture listed a small file Git could not check out, Wave formerly reported 5 of 5 and exited 0. It now reports the Wave 1 failure and exits 1.
+Wave 1 reports that the small files are usable after Git checks them out. Wave 2 reports the big files, and the final count describes the checkout. In a local Git and HTTP fixture, the 307,200-byte file stalled after 5,000 bytes with one transfer slot. The 102,400-byte file used the slot next, and the first file resumed at byte 5,000 while its original connection was still stalled. Both files matched the original bytes. When the fixture listed a small file Git could not check out, Wave formerly reported 5 of 5 and exited 0. It now reports the Wave 1 failure and exits 1.
 
 Wave 2 uses a per-file time estimate from the same or neighbouring binary size bands. With at least four applicable samples it uses the slower end of recent first-attempt results, preferring this run's samples over saved ones. Otherwise it estimates from the partial clone's elapsed time and total small-file KiB. The default adds 15% to the estimate, with a one-second minimum. Each retry multiplies the allowance by another 1.10. The allowance sets the socket timeout and is checked between chunks. With a controlled 128 KiB input the clock gave 2.00 s from the fallback, then 4.00 s from supplied samples on the current and next run. The sampled estimate gives 4.60 s with the default buffer and 5.06 s on the first retry.
 
 The earlier [Linux stand-in in PR #15](https://github.com/Achillesfeel/Frontier-Loadout/pull/15) reported 10,000 small files ready at 3.2 s and all 10,500 ready at 23.7 s. A plain clone made files available at 24.4 s on that fixture. The current local fixture checks progress, resume and checkout accuracy. It provides no live GitHub speed comparison.
+
+### Folder inventory and comparisons
+
+The inventory now computes each category once per file. Across seven alternating Windows CLI runs per version after a warm-up, the median went from 0.283 to 0.166 s on 3,600 nested files. Ranges were 0.264–0.308 s and 0.159–0.178 s. Every inventory report matched byte for byte. A separate comparison checks renamed empty files, same-size files with different contents and a missing comparison folder.
+
+### Independent GitHub owner lookups
+
+Three independent owner lookups now use the existing batch pool. Five paired runs after a warm-up on a Windows stand-in used a fixed 120 ms delay per owner. Median time went from 363.0 to 123.1 ms, with identical result rows and ranges of 362.6–363.4 ms and 122.9–123.2 ms. Separate fixtures cover partial lookup failures and paginated results. The times are from the stand-in.
+
+### Worker readiness and completion
+
+A local Trace fixture replaced a stale registration while a request was waiting, then answered a repeat through the warm holder. A separate no-listener fixture returned a startup failure. Doers fixtures preserved the final report and usage when a launcher lingered and confirmed the process was reaped. A missing assignment folder left an independent worker's result available. These checks use model stand-ins.
 
 ### Earlier route comparisons
 

@@ -41,12 +41,12 @@ CATALOGUE = {
     "files.py": (
         "List file sizes or compare two folder inventories, including copies.",
         "FOLDER --against OTHER",
-        ("preload",), (), (),
+        ("preload",), (), ("Folder inventory computes each category once per file",),
     ),
     "gh.py": (
         "Batch GitHub reads or return an open pull-request table using the configured gh login.",
         "--prs OWNER/REPO",
-        ("burst",), (), (),
+        ("burst",), (), ("Independent GitHub owner lookups run together",),
     ),
     "hook.py": (
         "Handle a Claude Code session-open or message event and return optional project status or source context. "
@@ -115,6 +115,28 @@ CATALOGUE = {
 }
 
 LOCAL_FINDINGS = (
+    (
+        "Can folder inventory avoid repeating the same path categorisation?",
+        "Folder inventory computes each category once per file",
+        "Median 0.283 s; category keys were computed twice.",
+        "Median 0.166 s. Every output matched byte for byte.",
+        "3,600 nested files; seven alternating Windows CLI runs per version after warm-up.",
+        "2 January 2027",
+        "Fixture-specific command times including startup; file contents varied in length.",
+        "thin",
+        "research/EVIDENCE.md#folder-inventory-and-comparisons",
+    ),
+    (
+        "Can independent GitHub owners be looked up together?",
+        "Independent GitHub owner lookups run together",
+        "Median 363.0 ms with serial owner lookups.",
+        "Median 123.1 ms with the existing pool, preserving all three output rows.",
+        "Windows stand-in, three owners with a fixed 120 ms request delay, five paired runs after warm-up.",
+        "2 January 2027",
+        "Controlled lookup delay; live GitHub latency was outside the fixture.",
+        "thin",
+        "research/EVIDENCE.md#independent-github-owner-lookups",
+    ),
     (
         "Can a staged checkout announce that the files are usable before Git has checked them out?",
         "Wave reports actual small-file checkout before declaring readiness",

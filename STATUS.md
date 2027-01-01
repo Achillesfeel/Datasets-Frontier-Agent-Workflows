@@ -1,31 +1,25 @@
 # Status
 
-Read back on 1 January 2027. Change a line when the thing changes.
-
 ## Working checkout
 
-- **Joined with 1.4.0.** 61 tests pass on Linux and on GitHub's Windows runs, with a stand-in for the models. Each part was also run by itself on both versions, some with real workers. [What came across, and the proof](docs/plan/2027-01-01-codex-into-claude.md)
-- **The Codex handover by itself,** at `2269355`, passed on Windows. It ran all 53 tests. The suite uses a model stand-in and covers packet integrity, receipts, pipe cleanup, index freshness and long MCP reply recovery.
-- **Script and evidence lookup works locally.** The shipped catalogue lists 17 scripts and resolves current and earlier worker names. It includes the three checked route comparisons. [Evidence](research/EVIDENCE.md#local-script-and-handoff-checks)
-- **Named index coverage works locally.** Prefetch showed one file above the size limit. The indexed search missed it, and both the exact line read and packet returned the required marker.
-- **Requested Prefetch results stay visible.** Concurrent requests kept their own packets. A failed requested step appeared in the summary with saved output. Exact-range fixtures kept fitting wide lines and exposed budget limits. [Local proof](research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request)
-- **Earlier real Loadout worker handoff.** The initial draft proof recorded at `8ae172d` used the local status and exact payload commands. Three bare workers using Loadout's Claude transport returned the checked answers, and `db.py` read back the completed run from an isolated local receipt database.
-- **Skills discovered in a fresh Codex prompt preview.** `codex debug prompt-input` listed all four project skills. The nine Claude plugin skills passed metadata and local path checks. [Handover](docs/plan/2027-01-01-front-door-and-evidence.md)
+- **Search coverage and exact reads.** A local Prefetch fixture reported one file over the limit on the first completed scan. An exact read and packet carried its marker. The second completed scan reported zero after the file shrank, and search found the marker. [Coverage proof](research/EVIDENCE.md#checking-a-large-file)
+- **Packets and partial results.** Concurrent Prefetch requests kept their own packets. A failed requested step stayed visible alongside saved output. Named ranges kept wide lines that fit the packet budget. [Prefetch and exact-range proof](research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request)
+- **Timing through the normal commands.** Local checks cover startup and follow-up for Lane, command completion and continuation for Batch, and small-file readiness and later download completion for Wave. Each timing record gives the fixture and what the clock covered. [Local measurements](research/EVIDENCE.md#local-script-and-handoff-checks)
+- **Apply and undo.** Local repair and resumed-build fixtures preserved edits saved after work began. Undo kept files that were changed or had no recorded application. [Apply and undo proof](research/EVIDENCE.md#undo-preserves-later-work)
+- **Script and skill discovery.** The local catalogue lists 17 scripts and resolves current and earlier worker names. A fresh Codex prompt preview listed the four project skills. The nine Claude plugin skills passed metadata and local path checks. [Catalogue](research/EVIDENCE.md#look-up-the-evidence-for-a-part) · [Handover](docs/plan/2027-01-01-front-door-and-evidence.md)
+
+The automated suite uses a stand-in for the models. [Draft checks by revision](https://github.com/Achillesfeel/Frontier-Loadout/pull/21/checks)
 
 ## Earlier release evidence
 
-- **All seventeen scripts** pass their tests on Linux and Windows, with Python 3.10 and 3.13. The tests use a stand-in for the models.
-- **Installed from this repository** on four Windows logins, with all eight skills listed in a new chat.
-- **With real models, on Linux:** every script. **On a Windows laptop with an NVIDIA card:** preload, burst, payload, tracers and one-shot.
-- **The graphics card** indexed 1,500 pieces of code in 3.8 s on that laptop.
-- **A bare worker can be given a skill:** `doers.py --skill FOLDER`. One real fix, start to finish.
+- **Codex handover and the 1.4.0 integration.** The Linux comparison recorded 53 tests passed on the handover at `2269355` and 61 on the joined revision at `bf69c1d`. The joined revision also ran in GitHub's Windows checks with a model stand-in. [Revision comparison](docs/plan/2027-01-01-codex-into-claude.md)
+- **Live worker handoff.** At `8ae172d`, three bare workers using Loadout's Claude transport returned the checked answers. The isolated local database recorded three returns. [Handover proof](docs/plan/2027-01-01-front-door-and-evidence.md)
+- **Earlier host checks.** Four Windows logins listed the eight skills from the release tested then. Linux release checks included real model runs. Earlier live Windows checks exercised preload, burst, payload, tracers and one-shot. One NVIDIA laptop indexed 1,500 pieces of code in 3.8 s.
+- **Live build and skilled worker.** One builder job produced a phone app, and one skilled worker used a supplied skill to complete a fix. [Builder result](research/EVIDENCE.md#how-big-can-it-go)
 
-## Half done
+## Open verification
 
-- **The full repair ladder, swarm loop and builder** lack fresh live-model proof on this Windows checkout. The stand-in tests exercise these routes.
-- **The builder** has done one real job.
-- **A chat reaching for it by itself** depends on the job and the words in `CLAUDE.md`. On 1 January 2027, four new chats with the same four questions about this small repository all got them right. One used tracers, 38 s, and three looked for themselves, 14 to 17 s.
-
-## Not started
-
-- A comparison of the builder with one chat given the same ask.
+- Fresh Windows proof with real models for the full repair ladder, swarm loop and builder. The automated suite covers these routes with stand-ins.
+- A matched comparison of the builder with one chat given the same request.
+- A fresh live GitHub transfer comparison for Wave. The current download fixture uses local Git and HTTP. [Transfer proof](research/EVIDENCE.md#staged-checkout-and-transfer-timing)
+- A broader check of when chats choose a Loadout route by themselves. In the 1 January 2027 trial, four chats correctly answered the same four questions about this small repository. The chat using tracers took 38 s. The three chats that read directly took 14 to 17 s.

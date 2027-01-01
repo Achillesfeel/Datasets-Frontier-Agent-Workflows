@@ -4,14 +4,15 @@ The [wiring drawings](WIRING.md) show where a request enters, what each stage ha
 
 ```text
 Your request → useful next result
-  Commands or GitHub data → batch / gh
-  Checkout and source     → prefetch / lane / files
-  A handoff packet        → pack
-  An answer or draft      → trace / send → crew
-  Work in a folder        → doers
-  A checked repair        → loop → crew
-  A joined build          → build → loop
-  A previous result       → db
+  Commands or GitHub data  → batch / gh
+  Staged GitHub checkout   → wave
+  Checkout and source      → prefetch / lane / files
+  A handoff packet         → pack
+  An answer or draft       → trace / send → crew
+  Work in a folder         → doers
+  A checked repair         → loop → crew
+  A joined build           → build → loop
+  Examples or receipts     → db
 ```
 
 ## Host entry points
@@ -27,23 +28,23 @@ Your request → useful next result
 
 | Script | Takes | Returns or changes | Current connection |
 |---|---|---|---|
-| [`serve.py`](../plugins/frontier-loadout/scripts/serve.py) | An MCP request with tool arguments | A tool result under the chat's paid-tool allowance | Claude Code plugin helper |
+| [`serve.py`](../plugins/frontier-loadout/scripts/serve.py) | An MCP request with tool arguments | A tool result or error. Worker calls use the chat's allowance | Claude Code MCP server for `burst`, `find`, `ask`, `write` and `fix` |
 | [`hook.py`](../plugins/frontier-loadout/scripts/hook.py) | A Claude Code session-open or message event | A request to start indexing, checkout status or nearby source snippets | Claude plugin registration in `hooks/hooks.json`, with `lane.py` for the index |
-| [`pushed.py`](../plugins/frontier-loadout/scripts/pushed.py) | A Claude Code event after a `git push`, or a project folder | Nothing when the tests pass. What failed, to the chat, when they do not | Claude plugin registration in `hooks/hooks.json` |
-| [`batch.py`](../plugins/frontier-loadout/scripts/batch.py) | Commands, file reads and any step or wave order | Output from the batch and what failed or did not run | `burst`, `prefetch.py` |
+| [`pushed.py`](../plugins/frontier-loadout/scripts/pushed.py) | A Claude Code event after a `git push`, or a project folder | Failed checks to the chat after a push. With a folder, reports what it would run | Claude plugin registration in `hooks/hooks.json` and direct CLI |
+| [`batch.py`](../plugins/frontier-loadout/scripts/batch.py) | Commands, file reads and any step or wave order | Batch output, failures and skipped work. If work continues, a `--more` command | `burst` skill and MCP tool, and `prefetch.py` |
 | [`gh.py`](../plugins/frontier-loadout/scripts/gh.py) | GitHub endpoints or a repository pull-request query | The requested GitHub data or a PR table | `burst` |
-| [`wave.py`](../plugins/frontier-loadout/scripts/wave.py) | `OWNER/REPO@BRANCH` and a folder | An ordinary git copy, with each big file checked against GitHub's fingerprint | `burst` |
-| [`prefetch.py`](../plugins/frontier-loadout/scripts/prefetch.py) | A project and optional question, reads or commands | Checkout status, index progress, requested results and visible failures, with a packet scoped to this call | `preload`, `lane.py`, `batch.py`, `pack.py` |
-| [`lane.py`](../plugins/frontier-loadout/scripts/lane.py) | A named project and a search, exact path, coverage check or lifecycle command | Index status, matching snippets, named source lines or the search coverage of named files | Search and context for `prefetch.py`, `hook.py`, `pack.py` and workers |
+| [`wave.py`](../plugins/frontier-loadout/scripts/wave.py) | `OWNER/REPO@BRANCH` and a folder | Stage progress and an ordinary Git copy, with each large file checked against GitHub's fingerprint | `burst` skill and direct CLI |
+| [`prefetch.py`](../plugins/frontier-loadout/scripts/prefetch.py) | A project with optional queries, reads and commands | Checkout status, index progress, requested results and visible failures, with a packet scoped to this call | `preload` calls it. It opens `lane.py` and uses `batch.py` and `pack.py` as requested |
+| [`lane.py`](../plugins/frontier-loadout/scripts/lane.py) | A named project and a search, exact path, coverage check or lifecycle command | Index status, matching snippets, named source lines or the search coverage of named files | MCP `find`, `prefetch.py`, `hook.py`, `pack.py` and the workers' project lookups |
 | [`files.py`](../plugins/frontier-loadout/scripts/files.py) | A folder and optionally a second folder | Sizes and duplicate or comparison information | A folder inventory from `preload` |
-| [`pack.py`](../plugins/frontier-loadout/scripts/pack.py) | A project with named places, text globs or a question | One or more packets. A question by meaning needs an open lane | `payload`, `prefetch.py`, `send.py`, `loop.py` |
+| [`pack.py`](../plugins/frontier-loadout/scripts/pack.py) | A project with named places, text globs or a question | One or more packets. A question by meaning needs an open lane | `payload`, MCP `find`, `prefetch.py` and `send.py` |
 | [`send.py`](../plugins/frontier-loadout/scripts/send.py) | A request and packets, or a project and files to pack | Worker answers, partial returns and run accounting | `bare-worker`, file-by-file `bare-worker-swarm`, the helper's `write` and file-based `ask` |
 | [`trace.py`](../plugins/frontier-loadout/scripts/trace.py) | A project and questions to trace | Short answers with source references and a run result | `bare-worker-ask`, the helper's project `ask` |
-| [`loop.py`](../plugins/frontier-loadout/scripts/loop.py) | A brief, optional project context and a check for a checked fix | Candidate output, findings or files and recorded checks | `bare-worker-fix`, `bare-worker-swarm`, `build.py` |
+| [`loop.py`](../plugins/frontier-loadout/scripts/loop.py) | A brief, optional project context and a check for a checked fix | Candidate output, findings or files and recorded checks | `bare-worker-fix`, `bare-worker-swarm`, MCP `fix` and `build.py` |
 | [`build.py`](../plugins/frontier-loadout/scripts/build.py) | A brief for a multi-piece job and an optional check | A staged build, its files, review and progress records | `bare-worker-build`, with `loop.py` for checked rounds |
-| [`doers.py`](../plugins/frontier-loadout/scripts/doers.py) | A task, assigned folders or project copies and an optional skill | Tool-enabled worker returns and any edits in their assigned folders | `skilled-worker` |
-| [`crew.py`](../plugins/frontier-loadout/scripts/crew.py) | A model, brief and optional project lookups from its caller | The worker answer, usage and any reported limits | Worker launcher and shared code for `trace.py`, `loop.py`, `send.py`, `doers.py` and `build.py` |
-| [`db.py`](../plugins/frontier-loadout/scripts/db.py) | A current script name, a current or earlier skill name, search terms, SQL or a request for recent runs | Live script details with evidence, research rows or local receipts when available | Reads shipped `frontier.db` and optionally the local runs database |
+| [`doers.py`](../plugins/frontier-loadout/scripts/doers.py) | A task, assigned folders or project copies, with an optional packet or skill | Tool-enabled worker returns and any edits in their assigned folders | `skilled-worker` |
+| [`crew.py`](../plugins/frontier-loadout/scripts/crew.py) | Model and brief, with project context when supplied | Worker answers, usage and limits. Also provides project lookups and receipt writing | Shared code for `trace.py`, `loop.py`, `send.py`, `doers.py` and `build.py` |
+| [`db.py`](../plugins/frontier-loadout/scripts/db.py) | A current script name, a current or earlier skill name, search terms, SQL or a request for recent runs | Script details with evidence, research rows or local receipts | Reads shipped `frontier.db` or the local runs database. Its receipt path helper is shared with `crew.py` and `trace.py` |
 
 ## Repository tools
 

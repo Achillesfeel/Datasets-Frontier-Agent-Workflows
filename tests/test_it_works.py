@@ -407,10 +407,24 @@ def test_send_and_doers(shop):
 
 
 def test_a_job_ends_when_it_ends_and_never_by_the_clock(shop):
-    out = shop("batch", "echo quick", "echo begun; sleep 4; echo suite passed", "3: exit 3", "echo after", "--at-once", "2", "--deadline", "2", code=3)
-    assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out                       # a place is free as soon as its job ends
-    assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
-    at = out.split('--more "')[1].split('"')[0]
+    release = shop.root / "release"
+    (shop.root / "slow.py").write_text(
+        "import time\nfrom pathlib import Path\nprint('begun', flush=True)\n"
+        "while not Path('release').exists(): time.sleep(0.02)\nprint('suite passed')\n",
+        encoding="utf-8",
+    )
+    shell = "cmd" if os.name == "nt" else "sh"
+    try:
+        out = shop("batch", "echo quick", f'"{sys.executable}" slow.py', "3: exit 3", "echo after",
+                   "--shell", shell, "--at-once", "2", "--deadline", "0.25", code=3)
+        at = out.split('--more "')[1].split('"')[0]
+        until = time.monotonic() + 10
+        while ("4/4 ok" not in out or "begun" not in out) and time.monotonic() < until:
+            out += shop("batch", "--more", at, "--deadline", "0.25", code=3)
+        assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out
+        assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
+    finally:
+        release.touch()
     rest = shop("batch", "--more", at)
     assert "2/4 ok" in rest and "suite passed" in rest and "4 passed" in rest and "quick" not in rest and not Path(at).exists()
     assert "1/1 FAILED, exit 124" in shop("batch", "sleep 30", "--timeout", "1", code=1)      # only when it was asked for
