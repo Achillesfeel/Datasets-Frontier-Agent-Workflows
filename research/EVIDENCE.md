@@ -35,6 +35,24 @@ The known file read returned `return days * 2` at `fees.py:2` in 0.001 s. For th
 
 `files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. Prefetch also reported one file above the size limit in the independent CLI test. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
 
+### Keeping each Prefetch packet with its request
+
+At `ca9d4cf` two requests for the same checkout shared an intermediate file. In a controlled interleaving both replies carried the second request's marker. A later request could also replace the complete packet named by a shortened reply. With separate intermediate paths, the same interleaving returned each request's own marker and left the first complete packet readable after the next request. The fixture controls the order of the writes and reads. It makes no claim about how often the race occurs.
+
+A separate `pack.py --each` run requested two files whose names shared a long prefix. It originally wrote one output and lost the first marker. Collision tests now preserve both packets, even when one original name already looks like a generated suffix.
+
+### Prefetch reports partial outcomes
+
+At `ca9d4cf` an explicitly requested failing command, missing file read or out-of-range packet could return success through Prefetch while its lane was held. With `--out`, the displayed summary could omit the failure. In the same synthetic Windows cases the summary now names the failed part, keeps available output, and returns a nonzero result. The batch refusal and continuation statuses remain visible. An ordinary search miss reports `NO MATCH` and otherwise successful work can still pass. Standalone batch reads keep their previous default unless `--require-reads` is used.
+
+The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior.
+
+### Exact ranges with wide lines
+
+At `ca9d4cf` an exact range could lose the end of one long line despite fitting the overall reply budget. A Windows fixture above the index size limit returned its complete 3,600-plus-character UTF-8 line through `lane read` after this change. Named packet ranges also retain fitting content. Reads or packets that reach their overall budget show the limit and the route to a smaller range or a larger packet. Search previews retain their previous column limits. These are local synthetic fixtures.
+
+When two exact requests start on the same line, either input order keeps the longer requested range.
+
 ## Does it get more right?
 
 - **A precisely worded request gets far more repairs right than a vague request, on every model tested.** Before: 312 of 720 vague (43%); Haiku 19%, Sonnet 44%, Opus 58%. After: 595 of 720 precise (83%); Haiku 75%, Sonnet 86%, Opus 92%. *Strong. 12 repair jobs, 1,440 tries, hidden tests; Haiku 5.5, Sonnet 5.5, Opus 5.6 one-shots. Small set of chosen jobs; precise won on 11 of 12, and the exception fell from 17 of 60 to 6 of 60.*

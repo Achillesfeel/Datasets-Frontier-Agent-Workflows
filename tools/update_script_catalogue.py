@@ -9,10 +9,11 @@ PLUGIN = Path(__file__).resolve().parents[1] / "plugins" / "frontier-loadout"
 SCRIPT_PATH = "plugins/frontier-loadout/scripts/"
 CATALOGUE = {
     "batch.py": (
-        "Run known commands or read files together. Use steps or waves for work that depends on earlier results.",
+        "Run known commands or read files together. Use steps or waves for work that depends on earlier results. "
+        "Use --require-reads when a requested file needs to be read for the call to pass.",
         '"git status --short" "git log -3 --oneline" --read README.md',
         ("burst",), (),
-        ("Sending dependent commands together in a single call",),
+        ("Sending dependent commands together in a single call", "Prefetch reports failed requested work"),
     ),
     "build.py": (
         "Plan, build, check and review a whole job with parts that need to work together.",
@@ -55,7 +56,8 @@ CATALOGUE = {
         "Use a warm project index for search, named line reads and file coverage. Open the named lane first.",
         "coverage PROJECT src/fees.py",
         ("preload",), (),
-        ("Holding the index in memory beats reloading it", "A big project can be questioned while it is still loading"),
+        ("Holding the index in memory beats reloading it", "A big project can be questioned while it is still loading",
+         "Exact ranges keep wide lines"),
     ),
     "loop.py": (
         "Try candidates against a reproduced failure, or run a larger round that reads, checks and builds.",
@@ -64,16 +66,20 @@ CATALOGUE = {
         ("On requests that are already precise, a check and ladder",),
     ),
     "pack.py": (
-        "Make a handoff packet from named source, exact lines, or related code. Use an open lane to discover by meaning.",
+        "Make a handoff packet from named source, exact lines, or related code. Exact lines use the overall packet limit. "
+        "Use an open lane to discover by meaning.",
         "PROJECT src/fees.py:12-24 --out packet.md",
         ("payload",), (),
-        ("Giving a model the code in a prepared packet", "A job packet holds more of the files"),
+        ("Giving a model the code in a prepared packet", "A job packet holds more of the files",
+         "Exact ranges keep wide lines", "Each Prefetch request carries its own packet"),
     ),
     "prefetch.py": (
-        "Return project status and index progress with optional searches, file reads and command output.",
+        "Return project status, index progress and an isolated packet. Report failed requested work in the summary, "
+        "including with --out.",
         'PROJECT "where the fee is set"',
         ("preload",), (),
-        ("A big project can be questioned while it is still loading",),
+        ("A big project can be questioned while it is still loading", "Each Prefetch request carries its own packet",
+         "Prefetch reports failed requested work"),
     ),
     "pushed.py": (
         "After a push, run the project's tests behind the chat, or watch GitHub's checks, and wake the chat only if they fail. "
@@ -105,6 +111,42 @@ CATALOGUE = {
     ),
 }
 
+PREFETCH_FINDINGS = (
+    (
+        "Can two Prefetch requests use one checkout without mixing packets?",
+        "Each Prefetch request carries its own packet",
+        "A second request could replace the first request's intermediate file and the full packet named in a short reply.",
+        "Both requests kept their own markers, and the first full packet was still readable after the next request.",
+        "Controlled write and read interleaving on synthetic local Windows fixtures, before at ca9d4cf.",
+        "1 January 2027",
+        "Controlled ordering, with no estimate of how often the collision occurs.",
+        "thin",
+        "research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request",
+    ),
+    (
+        "Does Prefetch show when explicitly requested work failed?",
+        "Prefetch reports failed requested work in the saved-output summary",
+        "A failed command, missing read or out-of-range packet could return success, and --out could hide the failure.",
+        "The displayed summary names failed requested work, preserves the available output and returns a nonzero status.",
+        "Synthetic Windows failures and normal-result controls, before at ca9d4cf.",
+        "1 January 2027",
+        "Checks CLI behavior on local fixtures. An ordinary indexed miss remains a valid result.",
+        "thin",
+        "research/EVIDENCE.md#prefetch-reports-partial-outcomes",
+    ),
+    (
+        "Can I retrieve a fitting wide line by exact range?",
+        "Exact ranges keep wide lines within the overall reply or packet budget",
+        "A per-line clip could omit the tail of a named line that fit the overall budget.",
+        "A named read returned the complete UTF-8 line from an excluded file, and packet tests kept fitting text.",
+        "A synthetic file above the index size limit, a real local Windows holder, and budget fixtures. Before at ca9d4cf.",
+        "1 January 2027",
+        "Local fixtures. An over-budget range reports the limit. Search preview limits are separate.",
+        "thin",
+        "research/EVIDENCE.md#exact-ranges-with-wide-lines",
+    ),
+)
+
 
 def finding_title(db, prefix):
     rows = db.execute(
@@ -117,6 +159,20 @@ def finding_title(db, prefix):
 
 
 def refresh(db):
+    for entry in PREFETCH_FINDINGS:
+        title = entry[1]
+        db.execute(
+            """insert into findings(question, finding, before, after, how, measured, limits, strength, seen_in)
+               select ?, ?, ?, ?, ?, ?, ?, ?, ?
+               where not exists (select 1 from findings where finding = ?)""",
+            (*entry, title),
+        )
+        db.execute(
+            """insert into everything(kind, title, text)
+               select 'finding', ?, ?
+               where not exists (select 1 from everything where kind = 'finding' and title = ?)""",
+            (title, "\n".join(entry[2:]), title),
+        )
     db.execute("""create table if not exists script_links(
         script text not null references scripts(name),
         kind text not null check(kind in ('skill', 'earlier skill', 'finding')),

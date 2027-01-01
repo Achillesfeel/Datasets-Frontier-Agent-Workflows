@@ -105,6 +105,119 @@ def test_one_command_turns_it_all_on(shop):
     shop("lane", "close", shop.root)
 
 
+@pytest.mark.parametrize("requested, step, detail", [
+    (("--run", "exit 7"), "batch", "FAILED, exit 7"),
+    (("--read", "gone.py"), "batch", "NOT READ"),
+    (("tax.py:999-999",), "packet", "so there is no 999"),
+    (("missing.py:1-2",), "packet", "no project file named missing.py"),
+])
+def test_prefetch_saves_context_and_reports_requested_failures(shop, requested, step, detail):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, *requested, "--read", "tax.py", "--out", saved, code=1)
+    assert f"{step}  FAILED" in out and str(saved) in out
+    packet = saved.read_text(encoding="utf-8")
+    assert "3 files held" in packet and "return x // 10" in packet and detail in packet
+
+
+@pytest.mark.parametrize("query", ["axqwzfneverinthisproject", "axqwzfneverinthisproject localhost:8080"])
+def test_prefetch_keeps_an_indexed_miss_and_an_exact_read_distinct(shop, query):
+    out = shop("prefetch", shop.root, query, "--read", "tax.py")
+    assert "packet  NO MATCH" in out and "return x // 10" in out
+
+
+def test_prefetch_reports_a_refused_batch_with_a_saved_packet(shop):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, "tax.py:1-2", "--run", "git push origin main",
+               "--out", saved, code=2)
+    assert "batch  REFUSED (exit 2)." in out
+    packet = saved.read_text(encoding="utf-8")
+    assert "not in a batch" in packet and "return x // 10" in packet
+
+
+def test_prefetch_reports_where_to_resume_a_saved_batch(shop):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, "--run", "sleep 4; echo finished",
+               "--deadline", "1", "--out", saved, code=3)
+    resume = out.split("batch  STILL GOING (exit 3).\n", 1)[1].splitlines()[0]
+    folder = resume.split('--more "')[1].split('"')[0]
+    assert resume in saved.read_text(encoding="utf-8") and Path(folder).is_dir()
+    assert "finished" in shop("batch", "--more", folder)
+
+
+def prefetch_with_stubbed_pack(monkeypatch, tmp_path, write):
+    import argparse
+    import threading
+
+    monkeypatch.syspath_prepend(str(SCRIPTS["prefetch"].parent))
+    import prefetch
+
+    args = threading.local()
+    parse = argparse.ArgumentParser.parse_intermixed_args
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_intermixed_args",
+                        lambda parser: parse(parser, args.value))
+    monkeypatch.setattr(prefetch.lane, "home", lambda root: tmp_path)
+    monkeypatch.setattr(prefetch.lane, "post", lambda root: {"files": 2})
+    monkeypatch.setattr(prefetch.lane, "card", lambda: [])
+
+    def run(command, **_):
+        if Path(command[2]).stem == "pack":
+            spot = Path(command[command.index("--out") + 1])
+            write(command[4], spot)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(prefetch.subprocess, "run", run)
+
+    def prefetch_call(*values):
+        args.value = [str(tmp_path), *map(str, values)]
+        return prefetch.main()
+
+    return prefetch_call
+
+
+def test_prefetch_keeps_its_packet_when_another_request_writes(monkeypatch, tmp_path):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    first_written, second_written = threading.Event(), threading.Event()
+
+    def write(place, spot):
+        if place == "first.py:1-1":
+            spot.write_text("FIRST_MARKER\n", encoding="utf-8")
+            first_written.set()
+            assert second_written.wait(5)
+        else:
+            assert first_written.wait(5)
+            spot.write_text("SECOND_MARKER\n", encoding="utf-8")
+            second_written.set()
+
+    run = prefetch_with_stubbed_pack(monkeypatch, tmp_path, write)
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+    with ThreadPoolExecutor(2) as pool:
+        one = pool.submit(run, "first.py:1-1", "--out", first)
+        two = pool.submit(run, "second.py:1-1", "--out", second)
+        assert one.result() == two.result() == 0
+    assert "FIRST_MARKER" in first.read_text(encoding="utf-8")
+    assert "SECOND_MARKER" in second.read_text(encoding="utf-8")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["first.md", "second.md"]
+
+
+def test_prefetch_keeps_a_returned_packet_path_after_a_later_request(monkeypatch, tmp_path, capsys):
+    long_packet = "FIRST_MARKER\n" * 3000
+
+    def write(place, spot):
+        spot.write_text(long_packet if place == "first.py:1-1" else "SECOND_MARKER\n",
+                        encoding="utf-8")
+
+    run = prefetch_with_stubbed_pack(monkeypatch, tmp_path, write)
+    assert run("first.py:1-1") == 0
+    marker = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("(there is more: "))
+    saved = Path(marker.removeprefix("(there is more: ").removesuffix(")"))
+    assert saved.read_text(encoding="utf-8") == long_packet
+    assert run("second.py:1-1") == 0
+    assert saved.read_text(encoding="utf-8") == long_packet
+    assert list(tmp_path.iterdir()) == [saved]
+
+
 def test_lane_and_pack(shop):
     assert '"files": 3' in shop("lane", "open", shop.root)
     assert "tax.py:1" in shop("lane", "ask", shop.root, "where is the tax worked out")

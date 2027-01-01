@@ -35,6 +35,15 @@ def test_shipped_catalogue_lists_each_live_script_and_search_entry():
         assert not database.execute("pragma foreign_key_check").fetchall()
 
 
+def test_prefetch_and_packet_lookups_link_to_the_current_proof():
+    command = [sys.executable, "-B", str(PLUGIN / "scripts" / "db.py"), "--script"]
+    prefetch = subprocess.check_output([*command, "prefetch.py"], encoding="utf-8")
+    packet = subprocess.check_output([*command, "pack.py"], encoding="utf-8")
+    assert "Each Prefetch request carries its own packet" in prefetch
+    assert "research/EVIDENCE.md#prefetch-reports-partial-outcomes" in prefetch
+    assert "research/EVIDENCE.md#exact-ranges-with-wide-lines" in packet
+
+
 def test_runs_can_read_an_isolated_local_receipt(tmp_path):
     path = tmp_path / "isolated # runs.db"
     with closing(sqlite3.connect(path)) as database, database:

@@ -112,6 +112,7 @@ def main():
     ap.add_argument("commands", nargs="*")
     ap.add_argument("--file", help="more commands, one a line")
     ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH", help="files to show with line numbers")
+    ap.add_argument("--require-reads", action="store_true", help="exit 1 when a requested file cannot be read")
     ap.add_argument("--steps", action="store_true", help="in order, stop at the first failure")
     ap.add_argument("--cwd", default=".")
     ap.add_argument("--then", nargs="+", action="append", default=[], metavar="COMMAND", help="another wave, once the one before has passed")
@@ -211,11 +212,13 @@ def main():
         most = min(a.lines, 10) if a.steps and code == 0 else a.lines       # a step that passed needs few words
         cut = [f"... {len(rows) - most} earlier lines left out"] if len(rows) > most else []
         put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *(x if len(x) < 1200 else x[:1200] + " ..." for x in rows[-most:])]))
+    missed_reads = 0
     for k, p in enumerate(a.read, len(todo) + 1):
         try:
             with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
                 put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
         except OSError as e:
+            missed_reads += 1
             put(k, f"== {p}\nNOT READ: {e.strerror}")
     jobs = list(enumerate(todo, 1))[a.first - 1:]
     threading.Thread(target=mind, daemon=True).start()
@@ -237,13 +240,16 @@ def main():
                 break
     failed, skipped = [str(i) for i, d in sorted(done.items()) if d[0]], len(jobs) - len(done) + sum(d[0] is None for d in done.values())
     ran = sum(d[0] is not None for d in done.values())
-    last = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s"
+    failed_reads = missed_reads if a.require_reads else 0
+    read_summary = f", {failed_reads} read{'s' if failed_reads != 1 else ''} failed" if failed_reads else ""
+    last = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + read_summary + f", {time.time() - start:.1f}s"
     print(last + (f"  {a.out}" if a.out else ""))
     if a.steps and failed:
         print(f"next: fix it, then run the same again with --from {failed[0]}")
     sys.stdout.flush()
-    note(f"{at}/exit", "1" if failed or skipped else "0")
-    return 1 if failed or skipped else 0
+    code = int(bool(failed or skipped or failed_reads))
+    note(f"{at}/exit", str(code))
+    return code
 
 
 if __name__ == "__main__":

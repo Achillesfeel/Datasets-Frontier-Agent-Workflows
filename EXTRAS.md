@@ -32,6 +32,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: clearing out the folder of a list nobody came back for.
 - You would see: `batch-` folders left in the computer's temporary folder.
 
+## `lane.py open` › `--wait`
+
+- Would add: use the same wait deadline for holder startup and readiness checks so a caller can pick up later when the time runs out.
+- You would see: a request to wait 0.1 seconds can return after 0.55 seconds when a fixture publishes the holder at 0.5 seconds. The current wait starts after the launch loop.
+
 ## `wave.py` › `Clock.time_for`
 
 - Would add: a good first guess on a new computer. Until a few files of a size have landed it goes by the KB, which reads too long.

@@ -448,9 +448,17 @@ def main():
                 sys.exit(f"lane: still loading ({found.get('loading') or found.get('broken')}). Ask again in a moment")
             if found is None:
                 sys.exit("lane: not open. Run: lane.py open PROJECT")
-            text = "\n".join(f"{p}:{n}  {t}" if a.do == "find" else f"{n}  {t[:1000]}" for p, n, t in found) or "nowhere"
+            exact = a.do == "read" and re.search(r":\d+(?:-\d+)?$", w)
+            text = "\n".join(
+                f"{p}:{n}  {t}" if a.do == "find" else f"{n}  {t if exact else t[:1000]}"
+                for p, n, t in found
+            ) or "nowhere"
             room = FITS // len(a.words)
-            print(f"== {w}\n" + (text if len(text) <= room else text[:room].rpartition("\n")[0] + f"\n(cut here: {len(found)} lines in all. Ask for fewer at a time)") + "\n")
+            if len(text) > room:
+                guidance = ("Ask for fewer lines or files, or save PATH:FIRST-LAST with pack.py --out and a larger --max"
+                            if exact else "Ask for fewer at a time")
+                text = text[:room].rpartition("\n")[0] + f"\n(cut here: {len(found)} lines in all. {guidance})"
+            print(f"== {w}\n{text}\n")
     else:
         if a.do == "open" and not post(a.project):
             d = home(a.project)

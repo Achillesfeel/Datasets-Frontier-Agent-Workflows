@@ -25,6 +25,8 @@ python -B plugins/frontier-loadout/scripts/db.py --script prefetch.py
 
 For a named file omitted from search, read the needed lines directly. Prefetch's size count comes from the last index scan. When a lane is open, `lane.py coverage PROJECT PATH` checks the named file and shows the reason when the size limit excludes it. Use the named range with `pack.py` if the next part needs those lines. [Local comparison](../research/EVIDENCE.md#checking-a-large-file)
 
+The Prefetch summary reports a failed requested step even when `--out` saves the available context. Requests using the same checkout have separate intermediate packets. A named range can hold long lines within the overall reply or packet limit. [Partial outcomes](../research/EVIDENCE.md#prefetch-reports-partial-outcomes) · [Packet isolation](../research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request) · [Wide-line proof](../research/EVIDENCE.md#exact-ranges-with-wide-lines)
+
 The [working-checkout record](../STATUS.md#working-checkout) says what was proved in Codex, what used Loadout's Claude transport and what still needs runtime evidence.
 
 ## Work at risk and resuming
