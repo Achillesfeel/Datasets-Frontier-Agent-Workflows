@@ -5,6 +5,7 @@
   lane.py ask PROJECT "plain words" "more words" ...     the places nearest to each, with their lines
   lane.py find PROJECT "exact text" ...                  every line it stands on
   lane.py read PROJECT src/a.py:20-80 src/b.py ...       those lines, from memory
+  lane.py coverage PROJECT src/a.py src/b.py ...        whether each named file is searchable in the open lane
   lane.py status PROJECT             how far it is, while a big project is still loading
   lane.py close PROJECT
   lane.py setup .                    once for each computer: installs meaning search for its graphics card, and the small model it needs
@@ -132,12 +133,14 @@ class Held:
 
     def refresh(self):
         from concurrent.futures import ThreadPoolExecutor
-        began, now = time.time(), {}
+        began, now, oversized = time.time(), {}, {}
         for n in listing(self.root):
             try:
                 s = (self.root / n).stat()
                 if s.st_size <= BIGGEST:
                     now[n] = f"{s.st_mtime_ns}:{s.st_size}"
+                else:
+                    oversized[n] = s.st_size
             except OSError:
                 pass
         took = time.time() - began
@@ -157,6 +160,7 @@ class Held:
                 self.add(n, data, now[n])
         self.step(f"{len(now)} files in memory, working out their meaning")
         self.db.commit()
+        self.oversized = oversized
         self.files, self.count, self.ram = len(now), self.db.execute("select count(*) from chunks").fetchone()[0], 0
         if self.busy:
             self.db.backup(self.disk)
@@ -251,10 +255,28 @@ class Held:
 
     def find(self, text):
         """Every line that holds this text."""
-        if not self.busy and time.time() - self.checked > self.gap:
+        if not self.busy:
             self.refresh()
         low = text.lower()
         return [(p, f + i, t[:300]) for p, f, x in self.db.execute("select path, first, text from chunks where instr(lower(text), ?) order by path, first", (low,)) for i, t in enumerate(x.split("\n")) if low in t.lower()]
+
+    def coverage(self, paths):
+        if not self.busy:
+            # The requested coverage is a readback of the current inventory.
+            self.refresh()
+        rows = []
+        for path in paths:
+            name = Path(path).as_posix()
+            if name in self.oversized:
+                rows.append({"path": path, "state": "excluded-by-size", "bytes": self.oversized[name], "limit_bytes": BIGGEST})
+                continue
+            listed, searchable = self.db.execute(
+                "select exists(select 1 from files where path=?), exists(select 1 from chunks where path=?)",
+                (name, name),
+            ).fetchone()
+            state = "indexed" if searchable else "no-searchable-text" if listed else "not-listed"
+            rows.append({"path": path, "state": state})
+        return rows
 
     def read(self, where):
         m = re.match(r"(.+?)(?::(\d+)(?:-(\d+))?)?$", where)
@@ -303,8 +325,9 @@ def hold(a):
             if h is None:
                 out = dict(broken=broke[0]) if broke else dict(loading=said[0], seconds=round(time.time() - began))
             else:
-                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.near(b["near"]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else dict(
-                    root=str(h.root), files=h.files, chunks=h.count, ram_mb=round(h.ram, 1), search=f"words now. {said[0]}" if h.busy and h.models else h.why, up=round(time.time() - began))
+                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.near(b["near"]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else h.coverage(b["coverage"]) if "coverage" in b else dict(
+                    root=str(h.root), files=h.files, chunks=h.count, skipped_large=len(h.oversized), ram_mb=round(h.ram, 1),
+                    search=f"words now. {said[0]}" if h.busy and h.models else h.why, up=round(time.time() - began))
             data = json.dumps(out).encode()
             self.send_response(200)
             self.end_headers()
@@ -379,7 +402,7 @@ def setup():
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("do", choices=("open", "ask", "find", "read", "status", "close", "setup", "hold"))
+    ap.add_argument("do", choices=("open", "ask", "find", "read", "coverage", "status", "close", "setup", "hold"))
     ap.add_argument("project")
     ap.add_argument("words", nargs="*")
     ap.add_argument("--n", type=int, default=6, help="places to show (default 6)")
@@ -395,6 +418,16 @@ def main():
         sys.exit(f"lane: no such folder: {a.project}")
     if a.do == "close":
         print("closed" if post(a.project, stop=True) is not None else "it was not open")
+    elif a.do == "coverage":
+        if not a.words:
+            ap.error("coverage needs one or more project-relative paths")
+        found = post(a.project, coverage=a.words)
+        if not isinstance(found, list):
+            if isinstance(found, dict):
+                why = found.get("loading") or found.get("broken") or "reopen the lane with this version"
+                sys.exit(f"lane: coverage unavailable ({why})")
+            sys.exit("lane: not open. Run: lane.py open PROJECT")
+        print(json.dumps(found, indent=2, ensure_ascii=False))
     elif a.do == "ask":
         for w in a.words:
             found = post(a.project, words=w, n=a.n)

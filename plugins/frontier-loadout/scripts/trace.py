@@ -25,7 +25,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import LANE, Crew, Lane, Stop, remember
+from crew import LANE, RECEIPT_ERRORS, Crew, Lane, Stop, remember
+from db import runs_db_path
 
 ASK = """# Find this out
 {q}
@@ -84,15 +85,25 @@ async def answer(a, crew, lane, tell):
         await tell(f"## {q}\n{kept[q] or 'nothing came back'}\n")
     got = await asyncio.gather(*map(one, a.questions), return_exceptions=True)
     n = sum(map(bool, kept.values()))
-    remember(" | ".join(a.questions), "trace", time.time() - t0, crew.spent, f"{n} of {len(a.questions)}", crew.stats)
     text = f"{n} of {len(a.questions)} answered, {time.time() - t0:.0f} s, US${crew.spent:.3f}, {lane.state}"
     stop = next((g for g in got if isinstance(g, Stop)), None)
-    return text + (f"\nstopped: {stop}" if stop else ""), stop.code if stop else 0 if n == len(a.questions) else 1
+    code = stop.code if stop else 0 if n == len(a.questions) else 1
+    if stop:
+        text += f"\nstopped: {stop}"
+    try:
+        remember(" | ".join(a.questions), "trace", time.time() - t0, crew.spent, f"{n} of {len(a.questions)}", crew.stats)
+    except RECEIPT_ERRORS as e:
+        text += f"\ntrace: receipt failed: {e}"
+        code = code or 1
+    return text, code
 
 
 def note():
-    """Where the standing crew says how to reach it. One for each login."""
+    """Where the standing crew says how to reach it, by login and receipt override."""
     login = hashlib.sha256(os.environ.get("CLAUDE_CONFIG_DIR", "").encode()).hexdigest()[:8]
+    if os.environ.get("FRONTIER_RUNS_DB"):
+        receipt = hashlib.sha256(os.fsencode(os.path.normcase(runs_db_path()))).hexdigest()[:12]
+        login += f"-{receipt}"
     return Path.home() / ".frontier" / f"crew-{login}.json"
 
 
@@ -139,15 +150,15 @@ async def hold(minutes):
             w.write(json.dumps([text, code]).encode() + b"\n")
             await w.drain()
         finally:
-            busy, last = busy - 1, time.time()
             w.close()
-            for tier, most in (("haiku", 10), ("sonnet", 4)):               # the rest go home
-                while not busy and len(crew.idle[tier]) > most:
-                    p = crew.idle[tier].pop()
-                    crew.all.remove(p)
-                    p.kill()
+            try:
+                for tier, most in (("haiku", 10), ("sonnet", 4)):
+                    while busy == 1 and len(crew.idle[tier]) > most:
+                        await crew.stop(crew.idle[tier].pop())
+            finally:
+                busy, last = busy - 1, time.time()
     if call({"ping": True}, 5) is not None:                     # another chat was quicker
-        return crew.close()
+        return await crew.close()
     server = await asyncio.start_server(serve, "127.0.0.1", 0, limit=1 << 24)
     note().parent.mkdir(exist_ok=True)
     note().write_text(json.dumps(dict(port=server.sockets[0].getsockname()[1], key=key, version=version())), encoding="utf-8")
@@ -161,7 +172,7 @@ async def hold(minutes):
             end.set()
     if note().is_file() and key in note().read_text(encoding="utf-8"):
         note().unlink()
-    crew.close()
+    await crew.close()
     shutil.rmtree(out, ignore_errors=True)
 
 
@@ -211,12 +222,16 @@ def main():
     if not Path(a.project).is_dir():
         ap.error(f"no such folder: {a.project}")
     body = dict(project=str(Path(a.project).resolve()), questions=a.questions, sure=a.sure, tracers=a.tracers, turns=a.turns, cap_usd=a.cap_usd, at_once=40, timeout=120)
+    answering = bool(body["questions"])
     got = call(body)
     if got is None:
+        if answering and not body["questions"]:
+            sys.exit("trace: streamed answers arrived without a completion status. Check the receipt before retrying.")
         how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        env = os.environ | {"FRONTIER_RUNS_DB": str(runs_db_path())} if os.environ.get("FRONTIER_RUNS_DB") else None
         note().parent.mkdir(exist_ok=True)
         with open(note().with_suffix(".log"), "w") as log:
-            subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", "--stay", str(a.stay)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=Path.home(), **how)
+            subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", "--stay", str(a.stay)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=Path.home(), env=env, **how)
         for _ in range(100):
             time.sleep(0.1)
             if note().is_file() and version() in json.loads(note().read_text(encoding="utf-8") or "{}").get("version", ""):

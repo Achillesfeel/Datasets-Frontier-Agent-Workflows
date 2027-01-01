@@ -1,24 +1,29 @@
 ---
 name: bare-worker
-description: "Load this before you write anything that stands by itself: missing tests, a doc page, docstrings, a changelog entry, release notes, a summary, a second opinion on one function. You could write it yourself, but you would first read the code into this chat and carry it for the rest of the job. One command packs the place and gives it to a fresh cheap agent that writes it in seconds. For the missing tests of two functions it took 14 seconds and 6 cents, against 37 seconds and 16 cents for a chat, and every test passed. Ask for several at once: they are written side by side. For a fix that a command can prove, use bare-worker-fix. Also when someone says get a worker to write it, or wants a fresh pair of eyes."
+description: "Draft something a worker can return from a packet, such as a missing test, docstring, note or second opinion. Use bare-worker-fix when a repair should be tried against a check, or skilled-worker when the worker needs tools."
 allowed-tools: Bash(python *send.py*) Bash(python3 *send.py*)
 ---
 
 # Bare worker
 
-**If this chat has the loadout's `write` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+## In Codex
+
+Use `frontier-codex-workers` for a Codex worker. Send the original request, the reviewed payload and the wanted return. Open the actual draft and check it through its normal entry point when it is runnable. The commands below invoke the Claude transport.
+
+The Loadout's `write` tool can run this route. The script can also take prepared packets directly.
 
 ```sh
 python "${CLAUDE_SKILL_DIR}/../../scripts/send.py" "Write the tests this is missing, in the style of the ones there. Only the code, with its imports." --about PROJECT late_fee split_bill --model sonnet
+python "${CLAUDE_SKILL_DIR}/../../scripts/send.py" "Check which source lines support this finding." --packets PACKET_FOLDER --out ANSWERS
 ```
 
 Use `python3` where there is no `python`.
 
-1. **Name the places,** by function, class or `src/billing.py:120`. Each gets its own packet and its own bare worker, all at once. Leave them unopened: the packet has the callers, the tests and the style.
-2. **Say exactly what to bring back,** in what style, and nothing else. It gets one go and cannot ask, so the ask carries everything.
-3. **Use Sonnet.** All 27 of its tests passed. Haiku got 15 of 16 for a twentieth of the price, so it suits drafts and sorting.
-4. **Put it in and run it.** The bare worker has run nothing. That is your part.
+1. **Name the places.** Give the function, class or path that should go in each packet. Read further when a missing dependency could change the draft.
+2. **Describe the return.** Send the original request, the wanted output and any details that would change the answer.
+3. **Choose a model for the draft.** Sonnet passed 27 of 27 generated tests in one trial. Haiku passed 15 of 16 and cost less. Choose based on the task and its review.
+4. **Check the return.** Open the answer in the chosen output folder or the one the command reports. If the worker drafted code, run the relevant check before adopting it. A text answer may be checked against its cited source.
 
-It sends the packet to the models and costs a few cents.
+The Claude transport sends the packet to the model.
 
-**Next:** it has to be tried until it passes, **bare-worker-fix**. It is a pile and not a piece, **bare-worker-swarm**.
+For a draft that needs a repair loop with a check, use **bare-worker-fix**. For separate pieces that need one joined answer, use **bare-worker-swarm**.

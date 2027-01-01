@@ -12,7 +12,11 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
+from contextlib import closing
 from pathlib import Path
+
+from db import runs_db_path
 
 TIERS = ("haiku", "sonnet", "opus", "fable")
 PACKET = 60_000                   # characters each reader gets with --read. More when that keeps it to one wave
@@ -23,6 +27,7 @@ KEEP_ENV = {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "APPDATA
 LIMIT = re.compile(r"(?i)usage limit|rate.?limit|too many requests|hit your .{0,20}limit|\b429\b")
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$")
 PLACE = re.compile(r"([\w./\\-]+\.\w+):(\d+)")
+RECEIPT_ERRORS = (OSError, ValueError, sqlite3.Error)
 
 LANE = """You can go anywhere in the project. To look, answer with only these lines, up to 6 at a time, and wait:
 LOOK words for what you are after        the places nearest to it
@@ -57,8 +62,7 @@ class Crew:
         self.a, self.idle, self.all, self.spent, self.stats = a, {t + k: [] for t in TIERS for k in ("", " once")}, [], 0.0, {}
         self.exe = shutil.which("claude") or sys.exit("loop: Claude Code (claude) is not on PATH")
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
-        self.empty = out / "empty"
-        self.empty.mkdir(exist_ok=True)
+        self.empty = Path(tempfile.mkdtemp(prefix="empty-", dir=out))
         self.room, self.jobs, self.limit, self.stuck = asyncio.Semaphore(a.at_once), set(), [], []
 
     async def start(self, kind):
@@ -76,6 +80,12 @@ class Crew:
         for _ in range(n):
             self.idle[tier].append(await self.start(tier))
 
+    def track(self, work):
+        task = asyncio.create_task(work)
+        self.jobs.add(task)
+        task.add_done_callback(self.jobs.discard)
+        return task
+
     @staticmethod
     async def turn(p, text, silent):
         """It has as long as it needs. Every word it writes shows that it is still at work."""
@@ -89,9 +99,7 @@ class Crew:
     async def ask(self, tier, text, look=None):
         """The answer goes on at once. The bare agent is wiped behind it."""
         got = asyncio.get_running_loop().create_future()
-        t = asyncio.ensure_future(self.work(tier, text, look, got))
-        self.jobs.add(t)
-        t.add_done_callback(self.jobs.discard)
+        t = self.track(self.work(tier, text, look, got))
         try:
             await asyncio.wait({t, got}, return_when=asyncio.FIRST_COMPLETED)
         except asyncio.CancelledError:
@@ -138,21 +146,60 @@ class Crew:
             except (OSError, ValueError, asyncio.TimeoutError) as e:
                 if isinstance(e, asyncio.TimeoutError) and not got.done():
                     self.stuck.append(tier)           # what it cost is not known: the price comes with the answer
-                off(p)                              # it still holds that job, so it goes
+                await self.stop(p)                     # it still holds that job, so it goes
             except asyncio.CancelledError:
-                off(p)
+                await self.stop(p)
                 raise
             return said
 
-    def close(self):
-        for p in self.all:
-            off(p)
+    async def stop(self, p):
+        """End the worker, reap it, and release our pipe handles even if a helper inherited them. Its answer is in already, so nobody waits for it to go by itself."""
+        await self.finish_stop(p)
+        if p in self.all:
+            self.all.remove(p)
+
+    async def finish_stop(self, p):
+        if p.returncode is None:
+            if os.name == "nt":
+                try:
+                    await asyncio.to_thread(subprocess.run, ["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                                            capture_output=True, timeout=2, **quiet())
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            try:
+                p.kill()
+            except ProcessLookupError:
+                pass
+            try:
+                await asyncio.wait_for(p.communicate(), 2)
+                return
+            except (OSError, asyncio.TimeoutError):
+                pass
+        # A helper can keep stdout open after the worker exits. asyncio's
+        # Process has no public pipe-close method for this case.
+        p._transport.close()
+        try:
+            await asyncio.wait_for(p.wait(), 2)
+        except asyncio.TimeoutError:
+            print(f"worker {p.pid}: could not confirm exit after closing its pipes", file=sys.stderr)
+
+    async def close(self):
+        jobs = tuple(self.jobs)
+        for task in jobs:
+            task.cancel()
+        await asyncio.gather(*jobs, return_exceptions=True)
+        workers = tuple(self.all)
+        stops = await asyncio.gather(*(self.stop(p) for p in workers), return_exceptions=True)
+        for worker, stopped in zip(workers, stops):
+            if isinstance(stopped, Exception):
+                print(f"worker {worker.pid}: cleanup failed: {stopped}", file=sys.stderr)
 
 
 def remember(ask, script, seconds, usd, ended, stats):
-    """One row for the run and one for each kind of bare agent, in ~/.frontier/runs.db."""
-    (Path.home() / ".frontier").mkdir(exist_ok=True)
-    with sqlite3.connect(Path.home() / ".frontier" / "runs.db", timeout=30) as db:
+    """One row for the run and one for each kind of bare agent in the local runs database."""
+    path = runs_db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=30)) as db, db:
         db.execute("create table if not exists runs(id integer primary key, at text, script text, ask text, seconds real, usd real, ended text)")
         db.execute("create table if not exists workers(run int, model text, workers int, turns int, usd real, tokens_in int, tokens_out int)")
         run = db.execute("insert into runs(at, script, ask, seconds, usd, ended) values(datetime('now'),?,?,?,?,?)", (script, ask[:500], round(seconds, 1), round(usd, 4), ended)).lastrowid

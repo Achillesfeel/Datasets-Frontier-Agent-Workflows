@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import SILENT, Crew, Stop, quiet, remember
+from crew import RECEIPT_ERRORS, SILENT, Crew, Stop, quiet, remember
 
 
 def split(text, n):
@@ -82,8 +82,11 @@ async def run(a):
         if left and not any(isinstance(g, Stop) for g in got):                 # one more go for what did not come back
             got = await asyncio.gather(*map(one, left), return_exceptions=True)
     finally:
-        crew.close()
-        shutil.rmtree(crew.empty, ignore_errors=True)
+        await crew.close()
+        try:
+            crew.empty.rmdir()
+        except OSError as e:
+            print(f"send: could not remove worker folder {crew.empty}: {e}", file=sys.stderr)
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
     for f in out.glob("*.unread.txt") if n == len(todo) else []:          # the second go brought them all
@@ -91,11 +94,16 @@ async def run(a):
     why = why or (next((f"{type(g).__name__}: {g}" for g in got if isinstance(g, Exception)), "the rest gave no answer that could be matched to a file. See *.unread.txt") if n < len(todo) else "")
     if crew.stuck:
         why = (why + "\n" if why else "") + f"{len(crew.stuck)} went quiet for {min(a.timeout, SILENT):g} s and were taken off. What they cost is not in the total"
-    remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
     if a.about or a.read:
         print("\n" + "\n\n".join(f"## {p.stem}\n{(out / p.name).read_text(encoding='utf-8').strip()}" for p in todo if (out / p.name).is_file()))
-    return 0 if n == len(todo) else 11 if crew.limit else 1
+    code = 0 if n == len(todo) else 11 if crew.limit else 1
+    try:
+        remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
+    except RECEIPT_ERRORS as e:
+        print(f"send: receipt failed: {e}. Results folder: {out.resolve()}", file=sys.stderr)
+        return code or 1
+    return code
 
 
 def main():

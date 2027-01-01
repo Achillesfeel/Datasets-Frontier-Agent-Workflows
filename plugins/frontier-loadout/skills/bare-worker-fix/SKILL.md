@@ -1,23 +1,27 @@
 ---
 name: bare-worker-fix
-description: "Load this for any fix that a command can prove, before you edit the code yourself: a failing test, several failing tests, a broken build, a bug somebody reported, a regression. If there is no command yet, it starts by getting one. You could patch it yourself, but this tries the cheapest model first and moves up only when the check fails, so most fixes cost cents, and the digging stays out of this chat. With a corrected brief and a sound check, this way got 47 of 48 repairs right and none wrong. Several fixes run side by side. Your project is not touched until you say. Skip it only for a one-line edit you can already see. Also when someone says it is broken, or put workers on it, cheapest first."
+description: "Try a repair against a reproduced failure. Fits 'make this failing check pass', 'fix the broken build' or a reported bug with an observable before and after. The model ladder tries candidate changes in a copy and reports the check result."
 ---
 
-# Bare worker: fix
+# Bare worker fix
 
-**If this chat has the loadout's `fix` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+## In Codex
+
+Keep the original failing input and its acceptance check. Run the reproduction before fixing it, then rerun it and check nearby working behavior. Use `frontier-codex-workers` if a Codex worker is doing the repair. Review the candidate and check result before going again. The loop below runs the Claude transport.
+
+The Loadout's `fix` tool can run this route with a brief and a check.
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "THE BRIEF" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
+python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "THE BRIEF" --root PROJECT --check "python -m pytest -q tests/test_pages.py" --out FIX_RESULT
 ```
 
 Use `python3` where there is no `python`.
 
-1. **Write the brief, and let the person correct it.** Three to six lines: what it is for, what done looks like, what to leave alone. Keep their own words, and mark every guess as a guess. A brief the person corrected got 42 of 48 right, and one nobody read got 13. If they are away, take the likely reading and say which.
-2. **Get a check that fails now** and will pass when it is fixed. This is what makes a cheap model safe. None yet? Have Opus write a small one with **bare-worker** and `--model opus`, and watch it fail. The check is worth the best model: with one from Opus 23 of 24 came out right and none wrong, and Haiku's stopped 20 of 48 jobs that could have been solved.
-3. **Climb.** Haiku, then Sonnet, then Opus, each seeing why the last one failed. It stops at the first that passes, usually in about half a minute. `--quick` skips the judge at the end, which is most of the cost. Use it when the check is strong.
-4. **Look at the files, then put them in** with the `--apply` line it prints. `--undo` takes them out. Run the check in the project once, and tell the person it works and what it cost.
+1. **Keep the reported problem and desired behavior in the brief.** Take an unresolved choice back to the person when it would change the repair.
+2. **Reproduce the reported failure.** A repeatable example or working comparison helps establish what should change. For this checked route, pass a command that distinguishes failure from success.
+3. **Run the repair.** The loop tries Haiku, Sonnet and Opus and can use a larger crew if the first attempts fail. `--quick` accepts a passing check without the model review, which can suit a check that covers the full request.
+4. **Review the candidate and its check.** If you apply it, verify the same behavior in the project. Undo on the current base can overwrite edits made since the candidate was applied.
 
-**Several fixes?** Start one for each, all at once, and apply them one at a time. `--apply` leaves a file alone if something else changed it first, and says so: run that one again.
+**Several fixes?** Independent attempts can run together. Review any edits that overlap before applying them.
 
-When none of the three passes, the whole crew goes out by itself, up to `--cap-usd` (US$5 unless you set it).
+Open `RESULT.md` and any candidate files in the result folder. A partial result can still help a later attempt if it includes the failing check and what was tried.

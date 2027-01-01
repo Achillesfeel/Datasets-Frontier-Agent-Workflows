@@ -1,14 +1,18 @@
 ---
 name: bare-worker-ask
-description: "Load this the moment a request holds two or more questions about code, or one about a big project, before you grep or open a file: who calls this, is it still used, where is it worked out, where is the default set, what breaks if I change it, find every place that does this. You could look yourself, but everything you open stays in this chat and is paid for again on every turn. This sends a cheap agent after each question, all at once, and brings back short answers with line numbers that were checked to exist, for under a cent each. Ten questions about a 17,000-file project came back in 13 seconds. Also when someone says send workers to find out."
+description: "Trace questions like 'who calls this?', 'where is the default set?' or 'what breaks if it changes?'. Workers follow separate questions and return short answers with source references. A known file or symbol may be quicker to read directly."
 allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 ---
 
-# Bare worker: ask
+# Bare worker ask
 
-**If this chat has the loadout's `ask` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+## In Codex
+
+Use a source read or an open lane when it can settle the question. When independent questions or caller checks need a worker, send each with its own expected evidence through `frontier-codex-workers`. Ask for the path and lines that support the answer. The command below starts the Claude worker route.
 
 !`(python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here || python3 "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here) >/dev/null 2>&1 & echo "A crew is warming up behind this page. Ask away."`
+
+In Claude Code, the Loadout's `ask` tool can run this route. The script can warm the crew and lane as part of the same request:
 
 ```sh
 python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" PROJECT "where is the late fee worked out, and who calls it" "is old_export still used?"
@@ -16,12 +20,12 @@ python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" PROJECT "where is the late f
 
 Use `python3` where there is no `python`.
 
-1. **Ask everything at once,** including what you will want to know next. Ten take about as long as one, and each answer prints as it lands.
-2. **Use the answer.** The lines it names were checked to exist. Open only the one or two you are about to change, because reading them all again throws the saving away.
-3. **Does it say it could not see something, or does being wrong cost a lot?** Ask that one again with `--sure`: two Haikus look, and Sonnet settles it from the real lines, in ten to twenty seconds for a few cents.
+1. **Group independent questions.** Keep a follow-up separate when it depends on the first answer.
+2. **Use the source references.** Open the evidence needed to settle anything uncertain or consequential.
+3. **Follow up on a gap that matters.** Try a targeted source read or use `--sure` for a second look.
 
-A long job? Run it with no question first. A crew stands by for 15 minutes, and every later answer skips the start. `--stop` sends them home.
+For a job that will use several rounds of traces, running the script with no questions starts a standing crew. The crew stands by for 15 minutes. `--stop` sends it home.
 
-It sends parts of the project to the models. Once the person is fine with agents, do not ask again in the same job.
+The Claude transport sends relevant project material to the models.
 
-**Next:** found what to fix, **bare-worker-fix**. All of it has to be read, **bare-worker-swarm**.
+If the returned lines answer the question, the trace is done. Use **bare-worker-fix** when the finding becomes a repair with a check. Use **bare-worker-swarm** for work that needs separate readings joined.

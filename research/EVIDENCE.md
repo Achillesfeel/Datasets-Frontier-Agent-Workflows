@@ -7,6 +7,34 @@ What was measured, how, and where it stops. 50 findings from 251, joined from 1,
 - Many results come from the two plugins this one replaced. Where the loadout works differently today, the line says so.
 - The rest are in the database: `python plugins/frontier-loadout/scripts/db.py "words"`.
 
+## Look up the evidence for a part
+
+From the checkout, search for a phrase from the job or look up the stored role, example and evidence for a named script or skill. The database opens the shipped records read-only. Search results may include older versions, so match a result to its revision, conditions and stated limits.
+
+```powershell
+python -B plugins/frontier-loadout/scripts/db.py "warm lane"
+python -B plugins/frontier-loadout/scripts/db.py --script prefetch.py
+python -B plugins/frontier-loadout/scripts/db.py --script tracers
+```
+
+The [current script map](../docs/ARCHITECTURE.md) has the live entry points and handoffs. The shipped catalogue covers all 16 scripts, including the helper and hooks. Earlier skill names can locate a current entry. A missing finding leaves an evidence gap that can be investigated through source readback or a reproduced observation. [Catalogue and handoff plan](../docs/plan/2027-01-01-front-door-and-evidence.md)
+
+## Local script and handoff checks
+
+Measured on 1 January 2027 on the Windows Loadout checkout, Python 3.12.10, base `f65476c` plus the working changes. Each route ran once on the same synthetic local fixture, with a word-search lane. The times include process launch where a command was used. These are checked results for these inputs. A speed ranking would need additional runs.
+
+### Locating a definition
+
+The known file read returned `return days * 2` at `fees.py:2` in 0.001 s. For the version where the path was unknown, `lane.py open PROJECT` took 0.934 s and `lane.py ask PROJECT "where is late fee defined"` returned the right definition starting at `fees.py:1` in 0.354 s. The direct read finished the known-path job. The index answered the location question when the path was unknown.
+
+### Packing a known range
+
+`pack.py PROJECT fees.py:1-2 --out EXACT` returned the two named lines, the caller in `bill.py` and the test in `test_fees.py` in 0.743 s. With the lane already open, `pack.py PROJECT "where is the late fee defined" --out FOUND` found and packed the same definition in 0.522 s. The named command carried what the handoff needed. The word-driven version provided a way in when the file or range was unknown.
+
+### Checking a large file
+
+`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. Prefetch also reported one file above the size limit in the independent CLI test. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
+
 ## Does it get more right?
 
 - **A precisely worded request gets far more repairs right than a vague request, on every model tested.** Before: 312 of 720 vague (43%); Haiku 19%, Sonnet 44%, Opus 58%. After: 595 of 720 precise (83%); Haiku 75%, Sonnet 86%, Opus 92%. *Strong. 12 repair jobs, 1,440 tries, hidden tests; Haiku 5.5, Sonnet 5.5, Opus 5.6 one-shots. Small set of chosen jobs; precise won on 11 of 12, and the exception fell from 17 of 60 to 6 of 60.*

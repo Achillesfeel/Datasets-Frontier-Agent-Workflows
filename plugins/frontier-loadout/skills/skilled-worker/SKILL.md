@@ -1,30 +1,22 @@
 ---
 name: skilled-worker
-description: "Send a worker that has hands: it runs commands, reads, edits and tries again in its own folder, and can be given a skill to work by. Load it when a packet and one answer are not enough: try this three ways, run it and see, go and work on it, do the same change in each of these folders, or use this skill on that job. Much cheaper than a full chat, because it brings no memory, no plugins and no history. Each one gets its own copy of the project and its own money cap, so they can all work at the same time and yours is not touched. For something to write, use bare-worker. For a fix with a check, use bare-worker-fix, which is cheaper."
+description: "Give a worker tools and a folder for 'try this three ways', 'run it and see' or 'use this method on the job'. Supply a skill when the work benefits from it. A packet-based bare worker suits a standalone answer or draft."
 ---
 
 # Skilled worker
 
-A bare worker gets a packet and gives an answer. A skilled worker gets tools and a folder. A skill is extra, for when the method is the point.
+Give the worker one job and a folder it can work in. Use the agreed checkout or a separate copy. Choose the tools the job needs. Give it a skill with `--skill FOLDER` when the work depends on that method. Tools are part of this route even when no skill is supplied.
+
+## In Codex
+
+Use `frontier-codex-workers` when the job calls for Codex. Send the original request, named folder, expected return and the skill when it matters. Check that the worker can use the tools the job requires. The Loadout command below starts a Claude Code worker.
+
+## Using Loadout
 
 ```sh
-python "${CLAUDE_SKILL_DIR}/../../scripts/doers.py" "TASK" --copies PROJECT 3 --packet job.md --out WORK
+python "${CLAUDE_SKILL_DIR}/../../scripts/doers.py" @task.md --folders WORK_FOLDER
 ```
 
-Use `python3` where there is no `python`.
+Add `--packet PACKET.md` when you already have the relevant files and evidence. Use `--copies PROJECT 2 --out WORK` when the job needs two separate copies. Open each returned `REPORT.md` and the actual changed files, then run the relevant check in that folder.
 
-| The job | Add |
-|---|---|
-| Three tries at one thing | `--copies PROJECT 3 --out WORK` |
-| The same job in folders that are there | `--folders A B C`. It works in them as they are, so give it copies |
-| A method to follow, such as finding a cause | `--skill FOLDER`, the one that holds its `SKILL.md`. It did not help on plain repairs |
-| What it would otherwise look up | `--packet FILE`, from **payload** |
-| Money | `--budget-usd 2` for each one, `--cap-usd 10` for all |
-
-1. **Say what done looks like,** and what to leave alone. It cannot ask.
-2. **Run it in the background.** Each one prints a line as it ends.
-3. **Run the check in each copy yourself,** and take the best. `REPORT.md` in each folder says what the worker did, and that is a claim until you have seen it pass.
-
-It edits and deletes as it goes, and it sees the whole folder you give it. If that is private, check that is all right.
-
-**Next:** one clear fix, **bare-worker-fix**. Lots to read or judge, **bare-worker-swarm**.
+The earlier Loadout trial found no benefit from adding a skill to plain repairs. Supply one when the job needs its method, such as a structured investigation.
