@@ -53,6 +53,25 @@ def test_open_wait_returns_while_holder_is_starting(lane_module, monkeypatch, tm
     assert len(launches) == 1 and "hold" in launches[0]
 
 
+def test_open_wait_recovers_when_another_holder_wins_startup(lane_module, monkeypatch, tmp_path):
+    lane = lane_module
+    deadline = 4.25
+    deadlines = []
+    monkeypatch.setattr(lane, "time", SimpleNamespace(monotonic=lambda: 4.0))
+
+    def read_status(root, *, deadline):
+        deadlines.append(deadline)
+        return None if len(deadlines) == 1 else {"files": 3}
+
+    monkeypatch.setattr(lane, "home", lambda root: tmp_path / "holder")
+    monkeypatch.setattr(lane, "post", read_status)
+    monkeypatch.setattr(lane.subprocess, "Popen", lambda *args, **kwargs: SimpleNamespace(poll=lambda: 0))
+    args = SimpleNamespace(project=tmp_path, wait=0.25, whole=False, model=None)
+
+    assert lane.open_lane(args) == {"files": 3}
+    assert deadlines == [deadline, deadline]
+
+
 def test_wait_limits_an_unfinished_status_reply(lane_module, monkeypatch, tmp_path):
     lane = lane_module
     monkeypatch.setattr(lane, "home", lambda root: tmp_path)

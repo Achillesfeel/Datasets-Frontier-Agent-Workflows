@@ -456,18 +456,24 @@ def open_lane(a):
             process = subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", str(Path(a.project).resolve()), *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=d, **how)         # not from the project: Windows would not let that folder go
 
     while state is None or "loading" in state or a.whole and "words now" in state.get("search", ""):
-        if state is None and process is not None and process.poll() is not None:
+        code = process.poll() if state is None and process is not None else None
+        if code:
             return None
         left = end - time.monotonic()
         if left <= 0:
             break
-        time.sleep(min(left, 0.05 if state is None else 0.2))
+        if code is None:
+            time.sleep(min(left, 0.05 if state is None else 0.2))
         if time.monotonic() >= end:
             break
         try:
             state = post(a.project, deadline=end)
         except TimeoutError:
             return state if state is not None else waiting("waiting for holder response")
+        if code == 0:  # A duplicate holder exits successfully after finding the other one.
+            if state is None:
+                return None
+            process = None
     return state if state is not None else waiting(pending)
 
 

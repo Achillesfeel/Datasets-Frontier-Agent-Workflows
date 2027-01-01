@@ -41,7 +41,7 @@ A controlled holder that published after 0.50 seconds made `lane.py open --wait 
 
 A Windows Prefetch fixture delayed holder publication by seven seconds. `prefetch --here` previously returned `NOT HELD` with exit 1 after 5.235 seconds. It now returns `still loading: starting` with exit 0 after 5.219 seconds. Once the holder was ready, the requested line returned through the normal route. Separate controls preserve packet output and requested batch exit codes.
 
-A second Windows fixture started with a stale holder record. The zero-wait hook route returned for the background check, replaced the stale registration and later found the expected source line. Another zero-wait call kept the live holder's PID, port and key.
+A second Windows fixture started with a stale holder record. The zero-wait hook route returned for the background check, replaced the stale registration and later found the expected source line. Another zero-wait call kept the live holder's PID, port and key. A separate controlled startup had another holder win the race. The caller now reads that holder once within the original deadline when its duplicate exits successfully.
 
 On the ready path, Prefetch now uses the state from `lane.py open`. The CLI fixture made one status call where it previously made two and still returned the exact packet and numbered read. The local holder deliberately delayed the redundant call by 2.0 s. Across three alternating Windows runs per version, median elapsed time went from 2.374 to 1.024 s. Outputs matched apart from the elapsed-time line.
 

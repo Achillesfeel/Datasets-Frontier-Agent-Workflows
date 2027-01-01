@@ -42,6 +42,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: clearing out the folder of a list nobody came back for.
 - You would see: `batch-` folders left in the computer's temporary folder.
 
+## `lane.py` › `close`
+
+- **Would add:** a completion signal after the holder releases its file handles.
+- **We'd see:** Windows can briefly keep the holder log open after `close` reports success. Eight local runs released the log within 5.7–11.0 ms of the first rename attempt.
+
 ## `wave.py` › `Clock.time_for`
 
 - Would add: a good first guess on a new computer. Until a few files of a size have landed it goes by the KB, which reads too long.
