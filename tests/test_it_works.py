@@ -381,6 +381,19 @@ def test_after_a_push_the_chat_hears_only_of_a_failure(shop, pushing):
     shop("hook", "on")
 
 
+def test_a_push_is_seen_however_a_chat_types_it(shop, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS["pushed"].parent))
+    import pushed
+    by = "Co-Authored-By: Somebody <a@b.c>"
+    first = f'cd "{shop.root.as_posix()}" && sed -i \'3s/a/b/\' README.md && git diff -U0 && '
+    for push in (f'git commit -qm "Fix typo" -m "{by}" && git push origin main', f'git commit -qam "Fix: a\n\n{by}" && git push', f'git commit -qam "$(cat <<\'EOF\'\nFix\n\n{by}\nEOF\n)" && git push 2>&1 | tail -3',
+                 f"git commit -qa -F - <<'EOF' && git push\nFix\n\n{by}\nEOF", "git commit -qa -F - <<'MSG'\nFix it\nMSG\ngit push -q", 'git commit -qam "Fix the README\'s typo" && git push',
+                 'git -c user.name="Me" commit -qam x && git -c core.x=1 push', 'git commit -qam x &&\n  git push origin HEAD:main', 'git commit -qam "Say \\"gauge\\"" && git push && git log -n 2'):
+        assert pushed.where({"cwd": str(shop.tmp), "tool_input": {"command": first + push}}) == shop.root, push
+    for no in ('git commit -qam "then git push it"', "git commit -qam 'x && git push'", "git commit -qa -F - <<'EOF'\nnow\ngit push works\nEOF", "git push --dry-run"):
+        assert pushed.where({"cwd": str(shop.tmp), "tool_input": {"command": first + no}}) is None, no
+
+
 def test_after_a_push_the_project_says_what_its_tests_are(shop, pushing):
     assert "unittest" in shop("pushed", shop.root) or "pytest" in shop("pushed", shop.root)
     (shop.root / ".gitignore").write_text("node_modules\n")
