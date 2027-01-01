@@ -18,8 +18,8 @@ Written on 1 January 2027 by the chat that gathered the pipeline. It has stopped
 
 | | |
 |---|---|
-| **1.2.0** | On `main`. It has the helper with five tools and two hooks that fetch. `burst` runs commands and opens files outside the rules set for Bash and Read, such as a block on `.env`. Not put on the owner's four logins by this chat |
+| **1.2.0** | It has the helper with five tools and two hooks that fetch. `burst` runs commands and opens files outside the rules set for Bash and Read, such as a block on `.env`. Not put on the owner's four logins by this chat |
 | **1.1.1** | What this chat last put on the four logins. Its `--undo` can put an old file over later work. Leave `--undo` alone until the fix is out |
 | **Pull request 13** | 1.3.0, a draft. Undo is safe, a fix needs no test and costs about 7 US cents, and some smaller joins. 39 tests pass. The owner paused it |
-| **Pull request 12** | Another chat's fix for windows that open on Windows. 1.3.0 needs it before it goes on a computer |
+| **1.2.1** | Pull request 12, merged on 1 January 2027: nothing opens a window on Windows. On `main` |
 | **Found and not fixed** | `burst`, as above. Several copies can pass a check by weakening the test (`doers.py --check`). Packets and answers stay in the temp folder (`send.py`). A chat opened in a subfolder holds the project twice (`serve.py`, `held`) |
