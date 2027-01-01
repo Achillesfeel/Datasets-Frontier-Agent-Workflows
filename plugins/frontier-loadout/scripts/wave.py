@@ -174,7 +174,7 @@ def main():
             time.sleep(2 ** lost[x["path"]])
         most = max(LEAST, clock.time_for(x["size"]) * (1 + a.buffer / 100) * 1.1 ** go[x["path"]])      # 10% more each time it goes again
         ok, new, took = fetch(f"{RAW}/{repo}/{commit}/{urllib.parse.quote(x['path'])}", x, to, most, key)
-        if ok and not go[x["path"]]:
+        if ok and not go[x["path"]] and new == x["size"]:
             clock.add(x["size"], took)
         return x, ok, new
 

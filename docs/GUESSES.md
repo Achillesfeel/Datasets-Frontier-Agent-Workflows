@@ -1,10 +1,10 @@
 # Guesses
 
-What is filled in without having been seen, and how to find out.
+Open questions and what would settle them.
 
 | Guess | How to find out |
 |---|---|
-| Where a warm index or tracer pays off depends on the task and what it needs to read. The existing comparisons cover projects of 295 and 17,747 files | Try matched questions between those sizes. Record the answer quality, whether the needed files were found, and time and cost from cold and warm starts |
-| The builder beats one chat on a whole app. It has done one real job, a phone app in 10.5 minutes for US$4.95 | Give the same ask to one chat, and use both apps |
-| A skill helps a bare worker when the method is the job, such as finding a cause. One real run did it in 15 s for US$0.09, with nothing to compare it with | Note the result each time one is used for real |
-| `bare-worker-swarm` with a very wide shape, such as 100 Haikus, brings more than the default 12 | Use it on a job that needs it, and read what the last 88 brought |
+| A warm index or tracers pay off on some jobs. A held-index trial covered 58 files and a separate tracer trial covered 17,747 files. They measured different tasks, so the cutoff is open. [Index timing](../research/EVIDENCE.md#is-it-faster) · [Tracer cost](../research/EVIDENCE.md#is-it-cheaper) | Ask the same source questions through each suitable route. Check the answers and needed files, then compare cold and warm timings and cost. |
+| The builder could outperform one chat on a whole app. One completed app shows that the route works. [Builder trial](../research/EVIDENCE.md#how-big-can-it-go) | Give both routes the same brief and try both apps against it. |
+| A supplied skill could help when the job depends on a specific method. The controlled repair trial showed a drop for Haiku. [Skill trials](../research/EVIDENCE.md#do-skills-help-a-bare-agent) | Give workers the same investigation with and without the skill. Compare the causes they verify. |
+| A wider swarm could find more useful material on a large job. Past wide runs measured completion, and one run found false answers among the finished ones. [Large-run evidence](../research/EVIDENCE.md#how-big-can-it-go) | Compare the default and wider shapes on the same inputs. Count distinct, verified findings and measure the time each run took. |
