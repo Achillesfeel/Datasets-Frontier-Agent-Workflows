@@ -38,7 +38,7 @@ Every script and hook behind the Frontier Loadout: what it does, how it was test
 
 | Stage | In one line | Scripts |
 |---|---|---:|
-| [1 Run](stages/1-run.md) | Send many commands or look-ups in one go, so the chat waits once. | 7 |
+| [1 Run](stages/1-run.md) | Send many commands or look-ups in one go, so the chat waits once. | 13 |
 | [2 Hold](stages/2-hold.md) | Read the project off the drive once, keep it in memory, and answer from there. | 10 |
 | [3 Pack](stages/3-pack.md) | Put everything a job needs in one file, so nobody goes looking. | 9 |
 | [4 Send](stages/4-send.md) | Start bare agents, give each one its packet, and collect the answers. | 6 |
@@ -68,16 +68,16 @@ Each one is true for its conditions, and only those.
 | 2026-11-16 | [**Claude Boost**](scripts/claude-boost.md) |
 | 2026-11-19 | [`worker.py`](scripts/worker.md) |
 | 2026-11-20 | [`frontier_capacity.py`](scripts/frontier_capacity.md) |
-| 2026-11-21 | [`gh_batch.py`](scripts/gh_batch.md), [`local_pool.py`](scripts/local_pool.md) |
+| 2026-11-21 | [`gh_batch.py`](scripts/gh_batch.md), [`local_pool.py`](scripts/local_pool.md), [`gh-batch.ps1`](scripts/gh-batch-ps1.md), [`batch-local-work`](scripts/batch-local-work.md), [`batch-reads`](scripts/batch-reads.md) |
 | 2026-11-26 | [`build_slice_packet.py`](scripts/build_slice_packet.md) |
 | 2026-11-27 | [`chunk_packets.py`](scripts/chunk_packets.md), [`run_worker.py`](scripts/run_worker.md) |
 | 2026-11-28 | [`prefetch.py 1.x`](scripts/prefetch-1.x.md), [`run_tool_worker.py`](scripts/run_tool_worker.md) |
-| 2026-12-04 | [`bare.py`](scripts/bare.md), [`bridge.py`](scripts/bridge.md), [`calibrate.py`](scripts/calibrate.md), [`count.py`](scripts/count.md), [`embed.py`](scripts/embed.md), [`folder_packet.py`](scripts/folder_packet.md), [`holder.py`](scripts/holder.md), [`index.py`](scripts/index.md), [`meaning_packet.py`](scripts/meaning_packet.md), [`packet.py`](scripts/packet.md), [`reservation.py`](scripts/reservation.md), [`run_oneshot.py`](scripts/run_oneshot.md), [`save.py`](scripts/save.md) |
+| 2026-12-04 | [`bare.py`](scripts/bare.md), [`bridge.py`](scripts/bridge.md), [`calibrate.py`](scripts/calibrate.md), [`count.py`](scripts/count.md), [`embed.py`](scripts/embed.md), [`folder_packet.py`](scripts/folder_packet.md), [`holder.py`](scripts/holder.md), [`index.py`](scripts/index.md), [`meaning_packet.py`](scripts/meaning_packet.md), [`packet.py`](scripts/packet.md), [`reservation.py`](scripts/reservation.md), [`run_oneshot.py`](scripts/run_oneshot.md), [`save.py`](scripts/save.md), [`gitsteps.py`](hooks/gitsteps.md) |
 | 2026-12-05 | [`bare_agents_note.py`](hooks/bare_agents_note.md), [`bridge_batch.py`](scripts/bridge_batch.md), [`lane.py 1.x`](scripts/lane-1.x.md), [`prefetch_nudge.py`](hooks/prefetch_nudge.md), [`run_chain.py`](scripts/run_chain.md) |
 | 2026-12-18 | [`synthesis_check.py`](scripts/synthesis_check.md) |
 | 2026-12-22 | [`flow_io.py`](scripts/flow_io.md), [`job_packet.py`](scripts/job_packet.md), [`questions.py`](scripts/questions.md), [`workflow.py`](scripts/workflow.md) |
 | 2026-12-24 | [`around.py`](scripts/around.md) |
-| 2026-12-31 | [`alive.py`](scripts/alive.md), [`apply_reviewed.py`](scripts/apply_reviewed.md), [`check_pages.py`](scripts/check_pages.md), [`do.py`](scripts/do.md), [`doc_packets.py`](scripts/doc_packets.md), [`engine.py`](scripts/engine.md), [`frontier.py`](scripts/frontier.md), [`index_compare.py`](scripts/index_compare.md), [`playbook.py`](scripts/playbook.md), [`pr_table.py`](scripts/pr_table.md), [`proof.py`](scripts/proof.md), [`rows_check.py`](scripts/rows_check.md), [`spend.py`](scripts/spend.md), [`stage.py`](scripts/stage.md), [`verify_run.py`](scripts/verify_run.md) |
+| 2026-12-31 | [`alive.py`](scripts/alive.md), [`apply_reviewed.py`](scripts/apply_reviewed.md), [`check_pages.py`](scripts/check_pages.md), [`do.py`](scripts/do.md), [`doc_packets.py`](scripts/doc_packets.md), [`engine.py`](scripts/engine.md), [`frontier.py`](scripts/frontier.md), [`index_compare.py`](scripts/index_compare.md), [`playbook.py`](scripts/playbook.md), [`pr_table.py`](scripts/pr_table.md), [`proof.py`](scripts/proof.md), [`rows_check.py`](scripts/rows_check.md), [`spend.py`](scripts/spend.md), [`stage.py`](scripts/stage.md), [`verify_run.py`](scripts/verify_run.md), [`burst`](scripts/burst.md) |
 
 `frontier_capacity.py` and `local_pool.py` were lost with Claude Boost and came back on 31 December as a few lines that point at `stage.py`.
 
@@ -122,6 +122,7 @@ Each one is true for its conditions, and only those.
 | [`freeze`](hooks/freeze.md) | An installer (`install_freeze.py`) for a hook that refused AI edits to files in skills folders | only shown to run |
 | [`gate`](hooks/gate.md) | It hands a chat only what is new on a shared notes file (the "bus"), with no model call in between | thin: one or a few runs |
 | [`github_rules`](hooks/github_rules.md) | It reads each code store's branch safety rules, then prints a command to set them and one to undo it | not tested |
+| [`gitsteps.py`](hooks/gitsteps.md) | The push hook: it stepped in before a push to name skills and run checks | thin: one or a few runs |
 | [`guess`](hooks/guess.md) | A helper that guesses up to two skills from your message, even with typos | can't tell |
 | [`habit_notes`](hooks/habit_notes.md) | It showed the AI one of the owner's working rules when it used a matching tool | thin: one or a few runs |
 | [`house_lines`](hooks/house_lines.md) | It reminded a chat of one of the owner's working rules just as that rule applied | thin: one or a few runs |
@@ -164,19 +165,24 @@ Each one is true for its conditions, and only those.
 
 ## How to read "Does it help?"
 
-It is the best result on the page, out of 121 pages.
+It is the best result on the page, out of 126 pages.
 
 | Word | What it means | Pages |
 |---|---|---:|
 | proven | a measured gain, with something to compare it with | 2 |
-| thin | one or a few runs | 58 |
+| thin | one or a few runs | 62 |
 | can't tell | tested, but the conditions were not written down | 7 |
-| only shown to run | its checks or a fix were proven. Nobody measured whether it helps | 20 |
+| only shown to run | its checks or a fix were proven. Nobody measured whether it helps | 21 |
 | did harm | it was measured making things worse | 1 |
 | not tested | no test on record | 33 |
 
 "Proven" belongs to the test named on the page, not to every use of the script.
 
+## What is still to be written up
+
+- **Stage 1, Run, has its whole story:** how it evolved, each choice and why, and every stat. Stages 2 to 8 have the drawing and the cards, and get the same when each is looked at.
+- **Scripts on record with no card yet:** `ledger.py`, `workflow_adoption.py`, `launcher_origin.py`, `witness.py`, `verify.py`, `prepare.py`, `score.py` and `replay.py`. They belong to stages 5 to 7, and most were made to run or mark a study.
+
 ## How these pages were made
 
-Bare agents wrote each card from that script's own code, history and records. Other bare agents then checked all 130 cards, ten of them private, against the same evidence: 56 had nothing wrong, and the other 74 were corrected. The full record under each card was copied in by a script. A claim with no test conditions behind it is marked "can't tell", because one such claim about Claude Boost was repeated for weeks as if it were proof.
+Bare agents wrote each card from that script's own code, history and records. Other bare agents then checked all 135 cards, ten of them private, against the same evidence: 59 had nothing wrong, and the other 76 were corrected. The full record under each card was copied in by a script. A claim with no test conditions behind it is marked "can't tell", because one such claim about Claude Boost was repeated for weeks as if it were proof.

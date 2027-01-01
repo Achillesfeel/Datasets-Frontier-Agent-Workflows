@@ -20,8 +20,8 @@ Search all of it: `python research/pipeline/find.py three files by hand`
 | Lines drawn from the records: rulings, asks, faults, lessons, measurements | 7,269 | `pipeline.db`, table `lines` |
 | Procedures, rules, numbers, branches and ideas from the old guides | 1,889 | table `guides` |
 | The scripts themselves, as they were | 11 | [originals/](originals) |
-| Hook pages, each with its card on top | 58 | [hooks/](hooks), and below |
-| Script pages: the card, every step, every version, and what the old guides said | 48 | [scripts/](scripts) |
+| Hook pages, each with its card on top | 59 | [hooks/](hooks), and below |
+| Script pages: the card, every step, every version, and what the old guides said | 52 | [scripts/](scripts) |
 | Pages for the scripts in use today | 15 | [today/](today) |
 | Stage drawings | 8 | [stages/](stages) |
 | Versions of files, with where each can be read | 5,028 | table `versions` |
