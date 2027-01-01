@@ -344,6 +344,80 @@ def test_the_hooks_fetch_and_never_get_in_the_way(shop):
     shop("hook", "on")
 
 
+@pytest.fixture
+def pushing(shop):
+    """A project with its own remote, and the hook run the way Claude Code runs it: (exit code, what the chat hears)."""
+    def sh(c, at=shop.root):
+        return subprocess.run(c, shell=True, cwd=at, check=True, capture_output=True, text=True).stdout.strip()
+    sh(f'git init -q --bare "{shop.tmp / "hub.git"}"')
+    sh(f'git remote add origin "{shop.tmp / "hub.git"}"')
+    (shop.root / "tests").mkdir()
+
+    def push(rate, said="git push origin HEAD", **given):
+        (shop.root / "tests" / "__init__.py").write_text("")
+        (shop.root / "tests" / "test_tax.py").write_text(f"import unittest\nfrom tax import tax\n\n\nclass T(unittest.TestCase):\n    def test_tax(self):\n        self.assertEqual(tax(100), {rate})\n")
+        sh("git add -A && git -c user.name=a -c user.email=a@a commit -qm change --allow-empty && git push -q origin HEAD")
+        (shop.root / "tax.py").write_text("the chat is half way through a change")           # what was pushed is tested, not this
+        r = subprocess.run([sys.executable, str(SCRIPTS["pushed"])], input=json.dumps({"cwd": str(shop.root), "tool_input": {"command": said}, **given}), env=shop.env, capture_output=True, text=True, encoding="utf-8")
+        sh("git checkout -q -- tax.py")
+        return r.returncode, r.stderr
+    push.sh = sh
+    return push
+
+
+def test_after_a_push_the_chat_hears_only_of_a_failure(shop, pushing):
+    assert pushing(10) == (0, "")
+    code, heard = pushing(11, "git add -A && git commit -m 'tax' && git push origin HEAD 2>&1 | tail -3")
+    assert code == 2 and "They FAIL" in heard and "test_tax" in heard and "Tell the person" in heard
+    assert pushing(12, f'cd "{shop.root}" && git push', cwd=str(shop.tmp))[0] == 2 and pushing(13, f'git -C "{shop.root}" push -u origin x', cwd=str(shop.tmp))[0] == 2
+    for said in ("git status", "git push --dry-run", "git stash push", "echo 'then git push it'", "git commit -m 'ready to git push'", "git push origin --delete old", "git commit -F - <<'EOF'\nnow\ngit push works\nEOF"):
+        assert pushing(14, said) == (0, ""), said
+    (shop.root / "extra.txt").write_text("x")
+    pushing.sh("git add -A && git -c user.name=a -c user.email=a@a commit -qm unsent")
+    r = subprocess.run([sys.executable, str(SCRIPTS["pushed"])], input=json.dumps({"cwd": str(shop.root), "tool_input": {"command": "git push"}}), env=shop.env, capture_output=True, text=True)
+    assert r.returncode == 0                                                                # the push did not go through
+    shop("hook", "off")
+    assert pushing(15) == (0, "")
+    shop("hook", "on")
+
+
+def test_after_a_push_the_project_says_what_its_tests_are(shop, pushing):
+    assert "unittest" in shop("pushed", shop.root) or "pytest" in shop("pushed", shop.root)
+    (shop.root / ".gitignore").write_text("node_modules\n")
+    (shop.root / "node_modules" / "kit").mkdir(parents=True)
+    (shop.root / "node_modules" / "kit" / "it.txt").write_text("installed")
+    look = f'"{sys.executable}" -c "import pathlib, sys; sys.exit(pathlib.Path(\'node_modules/kit/it.txt\').read_text() != \'installed\')"'
+    shop("pushed", shop.root, "--use", look)
+    assert pushing(11) == (0, "")                                                           # what is installed is lent to the copy
+    shop("pushed", shop.root, "--use", f'"{sys.executable}" -c "raise SystemExit(3)"')
+    assert pushing(10)[0] == 2
+    shop("pushed", shop.root, "--use", f'"{sys.executable}" -c "import nowhere_to_be_found"')
+    assert pushing(10) == (0, "")                                                           # it could not run here, which is no failure
+    shop("pushed", shop.root, "--use", "")
+    assert pushing(11) == (0, "")
+    assert (shop.root / "node_modules" / "kit" / "it.txt").read_text() == "installed"         # and the real one is still here
+
+
+def test_after_a_push_githubs_own_checks_are_watched(shop, pushing):
+    (shop.root / ".github" / "workflows").mkdir(parents=True)
+    (shop.root / ".github" / "workflows" / "check.yml").write_text("name: check\n")
+    hub, asked = shop.tmp / "bin" / "hub.py", shop.tmp / "asked"
+    gh = shop.tmp / "bin" / ("gh.cmd" if os.name == "nt" else "gh")
+    gh.write_text(f'@echo off\n"{sys.executable}" "{hub}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{hub}" "$@"\n')
+    gh.chmod(0o755)
+    shop.env["FRONTIER_WATCH"] = "0.1"
+    for end, code in (("success", 0), ("failure", 2)):
+        hub.write_text(f"""import json, pathlib
+p = pathlib.Path({str(asked)!r}); n = len(p.read_text()) if p.exists() else 0; p.write_text("x" * (n + 1))
+row = lambda name, end: dict(name=name, status="completed" if end else "in_progress", conclusion=end, html_url="https://github.com/me/shop/runs/1")
+print(json.dumps(dict(check_runs=[] if n < 2 else [row("tests", None)] if n < 4 else [row("tests", {end!r})])))
+""")
+        asked.unlink(missing_ok=True)
+        pushing.sh(f'git remote set-url origin https://github.com/me/shop.git && git config url."{(shop.tmp / "hub.git").as_uri()}".insteadOf https://github.com/me/shop.git')
+        got = pushing(11)                                                                   # the tests here would fail. GitHub's word counts
+        assert got[0] == code and ("GitHub's checks" in got[1]) == bool(code) and len(asked.read_text()) > 4
+
+
 def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatch):
     monkeypatch.setenv("HOME", str(shop.tmp))
     monkeypatch.setenv("USERPROFILE", str(shop.tmp))

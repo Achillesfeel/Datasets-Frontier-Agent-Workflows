@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The two hooks. They fetch, and never ask, block or remind. When one is slow or fails, the message goes through without it.
+"""The two hooks that fetch. They never ask, block or remind. When one is slow or fails, the message goes through without it.
 
   hook.py opened      a chat opens in a project: hold it in memory, and say where things stand
   hook.py message     a message about that project: add the places in the code it is about, if some fit well
-  hook.py off         switch both off on this computer. hook.py on switches them back
+  hook.py off         switch them off on this computer, and the one after a push (pushed.py). hook.py on switches them back
 """
 import json
 import os
@@ -57,7 +57,7 @@ def main():
     if what in ("on", "off"):
         OFF.parent.mkdir(exist_ok=True)
         OFF.touch() if what == "off" else OFF.unlink(missing_ok=True)
-        return print(f"the two hooks are {what}")
+        return print(f"the three hooks are {what}")
     if what not in ("opened", "message"):
         return print("usage:" + __doc__)
     if OFF.is_file() or os.environ.get("BARE_AGENTS_WORKER"):

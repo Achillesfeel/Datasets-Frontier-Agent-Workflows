@@ -41,3 +41,13 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 - Would add: waiting as long as GitHub asks, if it ever says too many requests.
 - You would see: big files end as NOT RIGHT after five goes with nothing new.
+
+## `pushed.py` › `after`
+
+- Would add: knowing that the tests already failed before this push, and testing another branch than the one that is checked out.
+- You would see: the same failure told after every push, or a commit named that was not the one you pushed.
+
+## `pushed.py` › `command`
+
+- Would add: more kinds of project, such as .NET, Java, PHP or a Makefile.
+- You would see: `pushed.py PROJECT` say that no test command was found.

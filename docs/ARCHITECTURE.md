@@ -20,6 +20,7 @@ The Claude Code helper and hooks are additional entry points. A chat can use one
 |---|---|---|---|
 | `serve.py` | An MCP request with tool arguments | A tool result under the chat's paid-tool allowance | Claude Code plugin helper |
 | `hook.py` | A Claude Code session-open or message event | A request to start indexing, checkout status or nearby source snippets | Claude plugin registration in `hooks/hooks.json`, with `lane.py` for the index |
+| `pushed.py` | A Claude Code event after a `git push`, or a project folder | Nothing when the tests pass. What failed, to the chat, when they do not | Claude plugin registration in `hooks/hooks.json` |
 | `batch.py` | Commands, file reads and any step or wave order | Output from the batch and what failed or did not run | `burst`, `prefetch.py` |
 | `gh.py` | GitHub endpoints or a repository pull-request query | The requested GitHub data or a PR table | `burst` |
 | `wave.py` | `OWNER/REPO@BRANCH` and a folder | An ordinary git copy, with each big file checked against GitHub's fingerprint | `burst` |

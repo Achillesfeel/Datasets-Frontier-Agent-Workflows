@@ -31,7 +31,7 @@ Most of these are one or two runs. The [evidence](research/EVIDENCE.md) says whi
 
 ## Claude Code helper and hooks
 
-The session hook starts warming the project. The message hook can add nearby code when it finds a match. The helper adds these tools beside Bash:
+The session hook starts warming the project. The message hook can add nearby code when it finds a match. After a push, a third one runs the project's tests behind the chat and speaks only if they fail. The helper adds these tools beside Bash:
 
 | Tool | What it does | Cost |
 |---|---|---|
@@ -43,7 +43,9 @@ The session hook starts warming the project. The message hook can add nearby cod
 
 The paid ones stop at US$2 for each chat, or at `FRONTIER_CAP_USD`. The project is read and kept on your computer, under `~/.frontier`. Only what `ask`, `write` and `fix` need goes to the models.
 
-To switch the two hooks off, run `scripts/hook.py off`. To switch off the tools as well, turn the plugin off.
+After a push the tests run to their own end, on a clean copy of what was pushed, so nothing waits and you can go on working. Where GitHub tests the push, the hook watches GitHub's result and runs nothing here. `scripts/pushed.py PROJECT` says what it would do in a project. `--use "COMMAND"` sets another test command, and `--use ""` sets none.
+
+To switch the three hooks off, run `scripts/hook.py off`. To switch off the tools as well, turn the plugin off.
 
 ## Pick the next step
 

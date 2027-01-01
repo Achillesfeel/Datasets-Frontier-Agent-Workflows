@@ -75,6 +75,12 @@ CATALOGUE = {
         ("preload",), (),
         ("A big project can be questioned while it is still loading",),
     ),
+    "pushed.py": (
+        "After a push, run the project's tests behind the chat, or watch GitHub's checks, and wake the chat only if they fail. "
+        "Claude Code runs it as a hook. With a project it says what it would do there.",
+        "PROJECT",
+        (), (), (),
+    ),
     "send.py": (
         "Send a request and a packet to a bare worker, or return file-by-file answers from a reading job.",
         '"Draft a test for this function" --about PROJECT src/fees.py:12 --model sonnet',
