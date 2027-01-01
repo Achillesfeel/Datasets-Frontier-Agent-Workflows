@@ -187,7 +187,8 @@ class Held:
             todo = self.db.execute("select same, min(path), text from chunks where same not in (select same from vecs where model=?) group by same", (m.name,)).fetchall()
             for s in range(0, len(todo), 512):
                 part, wrote = todo[s:s + 512], True
-                m.again()
+                if self.busy:                           # only while words are answering. Later it would hold up a question
+                    m.again()
                 self.step(f"{len(now)} files in memory, meaning {s:,} of {len(todo):,} pieces")
                 self.db.executemany("insert or replace into vecs values(?,?,?)", [(r[0], m.name, v.tobytes()) for r, v in zip(part, m.embed([f"{p}\n{t}" for _, p, t in part]))])
                 self.db.commit()

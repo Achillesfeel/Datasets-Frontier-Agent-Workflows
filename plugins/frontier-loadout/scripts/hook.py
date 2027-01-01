@@ -51,7 +51,7 @@ def message(ask):
     if not root or len(said) < 12 or said[0] in "/!<":
         return ""
     began, out, found = time.time(), "", lane.post(root, timeout=1.5, near=said[:3000])
-    if found is None:                       # let go after a quiet spell. It comes back from its saved copy, mostly in time for this message
+    if found is None and time.time() - began < 1.2:     # let go after a quiet spell, not just slow to answer. It comes back from its saved copy, mostly in time for this message
         hold(root)
         while not isinstance(found, list) and time.time() - began < 3:
             time.sleep(0.1)

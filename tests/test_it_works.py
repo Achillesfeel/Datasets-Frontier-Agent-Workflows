@@ -451,6 +451,23 @@ def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatc
     assert looks == [1] and not held.late                           # a small one is looked over first, as before
 
 
+def test_a_holder_that_is_only_slow_is_left_alone(shop, monkeypatch):
+    import socket
+    monkeypatch.setenv("HOME", str(shop.tmp))
+    monkeypatch.setenv("USERPROFILE", str(shop.tmp))
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import hook
+    import lane
+    started, ask = [], {"cwd": str(shop.root), "prompt": "the total and the tax_rate are wrong"}
+    monkeypatch.setattr(hook, "hold", started.append)
+    with socket.create_server(("127.0.0.1", 0)) as quiet:           # somebody is there, and does not answer
+        lane.home(shop.root).mkdir(parents=True)
+        (lane.home(shop.root) / "live.json").write_text(json.dumps({"port": quiet.getsockname()[1], "key": "k", "pid": 1}))
+        assert hook.message(ask) == "" and started == []
+    (lane.home(shop.root) / "live.json").unlink()
+    assert hook.message(ask) == "" and len(started) == 1            # nobody is there
+
+
 def test_words_answer_while_the_model_is_still_loading(shop, monkeypatch):
     monkeypatch.setenv("HOME", str(shop.tmp))
     monkeypatch.setenv("USERPROFILE", str(shop.tmp))
