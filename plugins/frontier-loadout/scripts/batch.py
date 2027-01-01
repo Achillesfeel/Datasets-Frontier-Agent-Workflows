@@ -80,7 +80,11 @@ def watch(at, wait, runner=None):
             time.sleep(0.004)
     if done:
         code = int(read(f"{at}/exit") or 1)
-        shutil.rmtree(at, ignore_errors=True)
+        for _ in range(50):                             # Windows keeps hold of it until the runner has quite gone
+            shutil.rmtree(at, ignore_errors=True)
+            if not os.path.exists(at):
+                break
+            time.sleep(0.02)
         return code
     note(f"{at}/shown", str(said))
     if runner:
@@ -103,7 +107,7 @@ def watch(at, wait, runner=None):
 def main():
     at = os.environ.pop("FRONTIER_BATCH", "")           # set in the runner, which does the work and outlives the call
     for s in (sys.stdout, sys.stderr):
-        s.reconfigure(encoding="utf-8", errors="replace")
+        s.reconfigure(encoding="utf-8", errors="replace", **({"newline": "\n"} if at else {}))       # the call that shows it turns the lines into this computer's own
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("commands", nargs="*")
     ap.add_argument("--file", help="more commands, one a line")
