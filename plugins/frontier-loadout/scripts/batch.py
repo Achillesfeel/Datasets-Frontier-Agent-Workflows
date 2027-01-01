@@ -158,7 +158,8 @@ def main():
 
     def mind():
         """If the chat stops the call, its jobs stop too. If the call only went home, they carry on until somebody says stop."""
-        if sys.stdin.buffer.read(5) == b"go on":
+        # A buffered read can hold Python's stdin lock while the finished runner shuts down.
+        if os.read(sys.stdin.fileno(), 5) == b"go on":
             a.out or blocks.clear()                     # the next call has its own room
             with lock:
                 home.append(1)

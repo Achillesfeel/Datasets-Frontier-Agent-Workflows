@@ -41,7 +41,22 @@ def test_prefetch_and_packet_lookups_link_to_the_current_proof():
     packet = subprocess.check_output([*command, "pack.py"], encoding="utf-8")
     assert "Each Prefetch request carries its own packet" in prefetch
     assert "research/EVIDENCE.md#prefetch-reports-partial-outcomes" in prefetch
+    assert "research/EVIDENCE.md#bounded-lane-startup" in prefetch
     assert "research/EVIDENCE.md#exact-ranges-with-wide-lines" in packet
+    assert "research/EVIDENCE.md#packing-without-repeated-reads" in packet
+    assert "byte-identical packets" in packet
+
+
+def test_preload_alias_and_full_text_link_to_the_new_speed_proof():
+    command = [sys.executable, "-B", str(PLUGIN / "scripts" / "db.py")]
+    preload = subprocess.check_output([*command, "--script", "frontier-loadout:preload"], encoding="utf-8")
+    sections = preload.split("\n\n")
+    lane = next(section for section in sections if section.startswith("[script] lane.py"))
+    assert "research/EVIDENCE.md#bounded-lane-startup" in lane
+    assert "0.10 s" in lane
+
+    findings = subprocess.check_output([*command, "packet rendering cut"], encoding="utf-8")
+    assert "[finding] Packet rendering reuses source reads in exact, fill and cut modes" in findings
 
 
 def test_runs_can_read_an_isolated_local_receipt(tmp_path):

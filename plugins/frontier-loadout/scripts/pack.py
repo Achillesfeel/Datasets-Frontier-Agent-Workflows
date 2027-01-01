@@ -11,6 +11,7 @@
 """
 import argparse
 import fnmatch
+from functools import lru_cache
 import re
 import subprocess
 import sys
@@ -20,6 +21,17 @@ import lane
 
 NAME = re.compile(r"^\s*(?:async\s+)?(?:def|class|function|func|fn|interface|struct)\s+([A-Za-z_]\w*)|^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_]\w*)\s*=")
 TEST = re.compile(r"(^|/)(tests?|spec)/|(^|/)test_|[._](test|spec)\.")
+
+
+def render_lines(name, rows, first, last, columns=None):
+    return f"## {name}:{first}-{last}\n" + "\n".join(
+        f"{number}  {line[:columns]}" for number, line in enumerate(rows[first - 1:last], first)
+    )
+
+
+def decode_lines(data):
+    # Match read_text's universal newlines while reusing bytes read for the binary check.
+    return data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
 
 def main():
@@ -36,8 +48,6 @@ def main():
     a = ap.parse_intermixed_args()
     root = Path(a.project).resolve()
     names = [n for n in lane.listing(a.project) if (root / n).is_file()]
-    text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
-    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
     if a.fill:
         out, packs, seen = Path(a.out), [[]], set()
         out.mkdir(parents=True)
@@ -48,7 +58,8 @@ def main():
             seen.add(data)
             if packs[-1] and sum(map(len, packs[-1])) + len(data) > a.fill:
                 packs.append([])
-            packs[-1].append(show(n, 1, len(text(n))))
+            rows = decode_lines(data)
+            packs[-1].append(render_lines(n, rows, 1, len(rows)))
         for k, p in enumerate(packs, 1):
             (out / f"{k:05d}.md").write_text("\n\n".join(p), encoding="utf-8")
         return print(f"{len(seen)} files in {len(packs)} packets in {out}")
@@ -57,10 +68,15 @@ def main():
         out.mkdir(parents=True)
         for n in names:
             if any(fnmatch.fnmatch(n, g) for g in a.about or ["*"]):
-                rows = [] if b"\0" in (root / n).read_bytes()[:4000] else text(n)
+                data = (root / n).read_bytes()
+                if b"\0" in data[:4000]:
+                    continue
+                rows = decode_lines(data)
                 for i in range(1, len(rows) + 1, a.cut):
                     k += 1
-                    (out / f"{k:05d}.md").write_text(show(n, i, min(len(rows), i + a.cut - 1)), encoding="utf-8")
+                    (out / f"{k:05d}.md").write_text(
+                        render_lines(n, rows, i, min(len(rows), i + a.cut - 1)), encoding="utf-8"
+                    )
         return print(f"{k} packets in {out}")
     if a.each:
         Path(a.out).mkdir(parents=True, exist_ok=True)
@@ -82,12 +98,13 @@ def main():
 
 
 def build(a, about, out, root, names):
-    text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
+    # Keep the most recent file for validation and rendering without caching a checkout.
+    @lru_cache(maxsize=1)
+    def text(n):
+        return (root / n).read_text(encoding="utf-8", errors="replace").split("\n")
 
     def show(n, i, j, columns=2000):
-        return f"## {n}:{i}-{j}\n" + "\n".join(
-            f"{k}  {t[:columns]}" for k, t in enumerate(text(n)[i - 1:j], i)
-        )
+        return render_lines(n, text(n), i, j, columns)
 
     git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", **lane.HIDE).stdout  # noqa: E731
     places, words, exact = [], [], {}

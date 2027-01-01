@@ -21,6 +21,46 @@ The [current script map](../docs/ARCHITECTURE.md) has the live entry points and 
 
 ## Local script and handoff checks
 
+### Quick checkout and packet commands
+
+On Windows, at `52b2c6c`, each command ran six times on the same one-file Git fixture. The table excludes the first call and includes Python process launch. Every status returned a clean checkout and every packet contained the expected definition.
+
+| Command | Median of five calls | Range |
+| --- | ---: | ---: |
+| `codex_local.py status PROJECT` | 0.092 s | 0.090–0.093 s |
+| `codex_local.py payload PROJECT fees.py` | 0.135 s | 0.131–0.138 s |
+| `pack.py PROJECT fees.py:1-1 --out PACKET` | 0.198 s | 0.184–0.204 s |
+
+This fixture covers known source and checkout status. It uses no warm index, models or GitHub requests, and it measures no search quality.
+
+### Bounded lane startup
+
+A controlled holder that published after 0.50 seconds made `lane.py open --wait 0.10` return after 0.55 seconds on the baseline. A shared deadline now returns at 0.10 seconds in the same fixture. Exit 3 reports that startup is still going. A real local holder started with `--wait 0`, then loaded all three fixture files, found the requested line and closed. A separate localhost test covered a delayed reply. These checks apply to `lane.py open`. Prefetch also performs its own checkout, packet and card work.
+
+A Windows Prefetch fixture delayed holder publication by seven seconds. `prefetch --here` previously returned `NOT HELD` with exit 1 after 5.235 seconds. It now returns `still loading: starting` with exit 0 after 5.219 seconds. Once the holder was ready, the requested line returned through the normal route. Separate controls preserve packet output and requested batch exit codes.
+
+A second Windows fixture started with a stale holder record. The zero-wait hook route returned for the background check, replaced the stale registration and later found the expected source line. Another zero-wait call kept the live holder's PID, port and key.
+
+### Packing without repeated reads
+
+A Windows fixture used one 16,000-line CRLF file, about 1.5 MB, with baseline `52b2c6c`. Each case used five measured runs after a warm-up, with before and after runs alternating. All output files matched byte for byte.
+
+| Packet request | Source opens before → after | Median before → after |
+| --- | ---: | ---: |
+| Two exact ranges in the same file | 11 → 1 | 0.157 s → 0.120 s |
+| `--fill 60000` | 3 → 1 | 0.050 s → 0.044 s |
+| `--cut 80`, 201 packets | 203 → 1 | 1.245 s → 0.160 s |
+
+These results cover the named-file and split cases on that fixture. They do not measure search or worker speed.
+
+### Quick batch runner shutdown
+
+The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. These Windows results are separate from the earlier Linux trial in PR #15.
+
+The paired two-read case used the same Windows arrangement. It went from 1,200.9 ms to 168.3 ms, with both numbered lines checked on every run.
+
+### Earlier route comparisons
+
 Measured on 1 January 2027 on the Windows Loadout checkout, Python 3.12.10, base `f65476c` plus the working changes. Each route ran once on the same synthetic local fixture, with a word-search lane. The times include process launch where a command was used. These are checked results for these inputs. A speed ranking would need additional runs.
 
 ### Locating a definition
@@ -52,6 +92,10 @@ The combined check includes a valid exact range beside a missing one. The missin
 At `ca9d4cf` an exact range could lose the end of one long line despite fitting the overall reply budget. A Windows fixture above the index size limit returned its complete 3,600-plus-character UTF-8 line through `lane read` after this change. Named packet ranges also retain fitting content. Reads or packets that reach their overall budget show the limit and the route to a smaller range or a larger packet. Search previews retain their previous column limits. These are local synthetic fixtures.
 
 When two exact requests start on the same line, either input order keeps the longer requested range.
+
+### Undo preserves later work
+
+The original undo command overwrote a file edited after the run, recreated a later-deleted file and removed an edited run-created file in a disposable fixture. The guarded command left all three in place or absent as found, reported their paths and returned 1. Untouched output still reverted. The new regression and the existing apply and undo checks passed.
 
 ## Does it get more right?
 

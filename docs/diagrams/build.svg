@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Frontier Loadout wiring — Build</title>
+  <desc id="desc">Join separate pieces into one staged result and see what remains open. One multi-piece request. Brief + optional checkout and check → Plan and build pieces. build.py delegates the plan and. separate pieces to loop.py. → Piece outputs. Individual files, logs and outcomes. from each completed piece. Pieces that came back. Files and findings from review → Review, patch and join. Recheck patched pieces. Run any. supplied whole-build check in a copy. → Staged handoff. files/, JOB.md and run.json.. JOB.md records open findings. A staged result to apply. Review the files and destination → Apply explicitly. loop.py --apply FOLDER compares. existing destinations to the baseline. → Files in the checkout. Reports conflicts and leaves those. files in place. Other files can apply. Applying files, merging a branch and verifying the installed result are distinct steps.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; }
+    .eyebrow { font-size: 18px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+    .title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+    .sub { font-size: 25px; fill: #adbfce; }
+    .head { font-size: 18px; font-weight: 700; letter-spacing: 1.5px; fill: #aabed0; }
+    .label { font-size: 26px; font-weight: 700; fill: #f1f5fd; }
+    .body { font-size: 23px; fill: #c1d0dc; }
+    .foot { font-size: 22px; fill: #cbd8e4; }
+  </style>
+  <rect x="0" y="0" width="1600" height="816" rx="0" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="130" class="title">Build</text>
+  <text x="64" y="172" class="sub">Join separate pieces into one staged result and see what remains open.</text>
+  <path d="M64 206h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="247" class="head">START WITH</text>
+  <text x="576" y="247" class="head">HOW IT IS BUILT</text>
+  <text x="1088" y="247" class="head">WHAT YOU GET</text>
+  <rect x="64" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="306" class="label">One multi-piece request</text>
+  <text x="86" y="337" class="body">Brief + optional checkout and check</text>
+  <path d="M527 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="306" class="label">Plan and build pieces</text>
+  <text x="598" y="337" class="body">build.py delegates the plan and</text>
+  <text x="598" y="361" class="body">separate pieces to loop.py.</text>
+  <path d="M1039 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="272" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 290v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="306" class="label">Piece outputs</text>
+  <text x="1110" y="337" class="body">Individual files, logs and outcomes</text>
+  <text x="1110" y="361" class="body">from each completed piece.</text>
+  <rect x="64" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="438" class="label">Pieces that came back</text>
+  <text x="86" y="469" class="body">Files and findings from review</text>
+  <path d="M527 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="438" class="label">Review, patch and join</text>
+  <text x="598" y="469" class="body">Recheck patched pieces. Run any</text>
+  <text x="598" y="493" class="body">supplied whole-build check in a copy.</text>
+  <path d="M1039 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="404" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 422v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="438" class="label">Staged handoff</text>
+  <text x="1110" y="469" class="body">files/, JOB.md and run.json.</text>
+  <text x="1110" y="493" class="body">JOB.md records open findings.</text>
+  <rect x="64" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="570" class="label">A staged result to apply</text>
+  <text x="86" y="601" class="body">Review the files and destination</text>
+  <path d="M527 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="570" class="label">Apply explicitly</text>
+  <text x="598" y="601" class="body">loop.py --apply FOLDER compares</text>
+  <text x="598" y="625" class="body">existing destinations to the baseline.</text>
+  <path d="M1039 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="536" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 554v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="570" class="label">Files in the checkout</text>
+  <text x="1110" y="601" class="body">Reports conflicts and leaves those</text>
+  <text x="1110" y="625" class="body">files in place. Other files can apply.</text>
+  <path d="M64 722h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="764" class="foot">Applying files, merging a branch and verifying the installed result are distinct steps.</text>
+</svg>

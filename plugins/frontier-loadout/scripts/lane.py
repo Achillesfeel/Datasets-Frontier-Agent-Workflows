@@ -336,10 +336,15 @@ def hold(a):
 
         def log_message(self, *_):
             pass
+
+    try:
+        if post(a.project, deadline=time.monotonic() + 60):
+            return                         # another holder already has the project
+    except TimeoutError:
+        return                             # a busy holder is not a stale registration
+
     server, live = HTTPServer(("127.0.0.1", 0), Door), home(a.project) / "live.json"
     server.stop = False
-    if post(a.project):                         # another one was quicker
-        return
     live.write_text(json.dumps(dict(port=server.server_port, key=key, pid=os.getpid())))
     live.chmod(0o600)
     threading.Thread(target=load, daemon=True).start()
@@ -359,17 +364,81 @@ def hold(a):
     live.unlink(missing_ok=True)
 
 
-def post(root, timeout=60, **body):
-    """What the lane says, or None when it is not up."""
+def post(root, timeout=60, *, deadline=None, **body):
+    """What the lane says, or None when it is not up. An open deadline can expire."""
+    def remaining():
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError
+        return min(left, timeout)
+
     try:
         n = json.loads((home(root) / "live.json").read_text())
         data = json.dumps({**body, "key": n["key"]}).encode()
-        with socket.create_connection(("127.0.0.1", n["port"]), timeout=timeout) as s:         # a plain socket starts twice as fast as urllib
+        with socket.create_connection(("127.0.0.1", n["port"]), timeout=timeout if deadline is None else remaining()) as s:
+            if deadline is not None:
+                s.settimeout(remaining())
             s.sendall(b"POST / HTTP/1.0\r\nContent-Length: %d\r\n\r\n" % len(data) + data)
-            head, _, out = s.makefile("rb").read().partition(b"\r\n\r\n")
+            if deadline is None:
+                reply = s.makefile("rb").read()
+            else:
+                chunks = []
+                while True:
+                    s.settimeout(remaining())
+                    chunk = s.recv(4096)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                reply = b"".join(chunks)
+        head, _, out = reply.partition(b"\r\n\r\n")
         return json.loads(out) if b" 200 " in head.split(b"\r\n")[0] else None
+    except TimeoutError:
+        if deadline is not None:
+            raise
+        return None
     except (OSError, ValueError, KeyError):
         return None
+
+
+def open_lane(a):
+    started = time.monotonic()
+    wait = max(0, a.wait)
+    end = started + wait
+
+    def waiting(why):
+        return {"loading": why, "seconds": round(time.monotonic() - started)}
+
+    pending = "starting"
+    try:
+        state = post(a.project, deadline=end)
+    except TimeoutError:
+        if wait:
+            return waiting("waiting for holder response")
+        # A registration can be stale. Let the child check it without holding up the caller.
+        state, pending = None, "checking holder"
+
+    process = None
+    if state is None:
+        d = home(a.project)
+        d.mkdir(parents=True, exist_ok=True)
+        with open(d / "log.txt", "w" if wait else "a") as log:
+            how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            process = subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", str(Path(a.project).resolve()), *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=d, **how)         # not from the project: Windows would not let that folder go
+
+    while state is None or "loading" in state or a.whole and "words now" in state.get("search", ""):
+        if state is None and process is not None and process.poll() is not None:
+            return None
+        left = end - time.monotonic()
+        if left <= 0:
+            break
+        time.sleep(min(left, 0.05 if state is None else 0.2))
+        if time.monotonic() >= end:
+            break
+        try:
+            state = post(a.project, deadline=end)
+        except TimeoutError:
+            return state if state is not None else waiting("waiting for holder response")
+    return state if state is not None else waiting(pending)
 
 
 def card():
@@ -460,18 +529,7 @@ def main():
                 text = text[:room].rpartition("\n")[0] + f"\n(cut here: {len(found)} lines in all. {guidance})"
             print(f"== {w}\n{text}\n")
     else:
-        if a.do == "open" and not post(a.project):
-            d = home(a.project)
-            d.mkdir(parents=True, exist_ok=True)
-            with open(d / "log.txt", "w") as log:
-                how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-                p = subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", str(Path(a.project).resolve()), *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=d, **how)         # not from the project: Windows would not let that folder go
-            while not post(a.project) and p.poll() is None:
-                time.sleep(0.05)
-        end = time.time() + a.wait
-        while a.do == "open" and time.time() < end and ("loading" in (now := post(a.project) or {}) or a.whole and "words now" in now.get("search", "")):
-            time.sleep(0.2)
-        s = post(a.project)
+        s = open_lane(a) if a.do == "open" else post(a.project)
         print(json.dumps(s, indent=1) if s else f"not open. {home(a.project) / 'log.txt'}")
         return 0 if s and "files" in s else 3 if s and "loading" in s else 1
 

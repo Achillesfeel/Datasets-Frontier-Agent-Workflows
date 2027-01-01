@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Frontier Loadout wiring — Track</title>
+  <desc id="desc">Find the record that can answer the question you have. Shipped catalogue. frontier.db → Look up a script or skill. db.py --script NAME links the live. entry point to its recorded evidence. → Known behavior. Example, current and earlier names,. and evidence with its stated limits. Local worker receipts. ~/.frontier/runs.db → List recent receipts. db.py --runs reads available. local receipts. → Run accounting. End state, time and cost. Model. details are in the workers table. Run result folder. Output from its specific command → Open the run files. Read the saved deliverables and. the command's reported outcome. → The actual return. Findings, staged files or partial. answers, depending on the run. A shipped finding describes its recorded conditions. A local receipt describes that run.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; }
+    .eyebrow { font-size: 18px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+    .title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+    .sub { font-size: 25px; fill: #adbfce; }
+    .head { font-size: 18px; font-weight: 700; letter-spacing: 1.5px; fill: #aabed0; }
+    .label { font-size: 26px; font-weight: 700; fill: #f1f5fd; }
+    .body { font-size: 23px; fill: #c1d0dc; }
+    .foot { font-size: 22px; fill: #cbd8e4; }
+  </style>
+  <rect x="0" y="0" width="1600" height="816" rx="0" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="130" class="title">Track</text>
+  <text x="64" y="172" class="sub">Find the record that can answer the question you have.</text>
+  <path d="M64 206h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="247" class="head">WHERE IT LANDS</text>
+  <text x="576" y="247" class="head">HOW TO READ IT</text>
+  <text x="1088" y="247" class="head">WHAT IT TELLS YOU</text>
+  <rect x="64" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="306" class="label">Shipped catalogue</text>
+  <text x="86" y="337" class="body">frontier.db</text>
+  <path d="M527 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="306" class="label">Look up a script or skill</text>
+  <text x="598" y="337" class="body">db.py --script NAME links the live</text>
+  <text x="598" y="361" class="body">entry point to its recorded evidence.</text>
+  <path d="M1039 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="272" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 290v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="306" class="label">Known behavior</text>
+  <text x="1110" y="337" class="body">Example, current and earlier names,</text>
+  <text x="1110" y="361" class="body">and evidence with its stated limits.</text>
+  <rect x="64" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="438" class="label">Local worker receipts</text>
+  <text x="86" y="469" class="body">~/.frontier/runs.db</text>
+  <path d="M527 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="438" class="label">List recent receipts</text>
+  <text x="598" y="469" class="body">db.py --runs reads available</text>
+  <text x="598" y="493" class="body">local receipts.</text>
+  <path d="M1039 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="404" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 422v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="438" class="label">Run accounting</text>
+  <text x="1110" y="469" class="body">End state, time and cost. Model</text>
+  <text x="1110" y="493" class="body">details are in the workers table.</text>
+  <rect x="64" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="570" class="label">Run result folder</text>
+  <text x="86" y="601" class="body">Output from its specific command</text>
+  <path d="M527 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="570" class="label">Open the run files</text>
+  <text x="598" y="601" class="body">Read the saved deliverables and</text>
+  <text x="598" y="625" class="body">the command's reported outcome.</text>
+  <path d="M1039 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="536" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 554v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="570" class="label">The actual return</text>
+  <text x="1110" y="601" class="body">Findings, staged files or partial</text>
+  <text x="1110" y="625" class="body">answers, depending on the run.</text>
+  <path d="M64 722h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="764" class="foot">A shipped finding describes its recorded conditions. A local receipt describes that run.</text>
+</svg>

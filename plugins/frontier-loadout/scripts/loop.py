@@ -5,7 +5,7 @@
   loop.py "what you want" --root PROJECT --check "COMMAND"    files, made in a copy where COMMAND has to pass
   loop.py "what you want" --root PROJECT --read "*.md"        read every line of these first, in big packets
   loop.py "what you want"                                     something new, from nothing
-  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo takes them out again
+  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo reverts files that still match that result
   loop.py --again FOLDER "what is still not right"            another go at a finished run
 
 One round:
@@ -430,6 +430,10 @@ def main():
             at = to / f.relative_to(run / "files")
             old = run / "before" / f.relative_to(run / "files")
             if a.undo:
+                if not at.is_file() or at.read_bytes() != f.read_bytes():
+                    print(f"LEFT     {at} differs from the applied file or is missing")
+                    left = 1
+                    continue
                 print("put back " + str(at) if old.is_file() else "taken out " + str(at))
                 shutil.copy2(old, at) if old.is_file() else at.unlink(missing_ok=True)
                 continue

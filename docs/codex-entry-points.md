@@ -1,21 +1,22 @@
 # Frontier Loadout in Codex
 
-The four Codex project skills are in `.agents/skills/`. Use the [short request examples](../README.md#pick-the-next-step) to work out what should come back. The local helper gives a quick checkout read or a named-file packet. The original plugin supplies the search index and packet builder. Its worker transport starts Claude Code.
+The four Codex project skills live in `.agents/skills/`. Each route returns something usable on its own. Pass that result to another step when the next job needs it. [Short requests](../README.md#pick-the-next-step) · [Wiring drawings](WIRING.md) · [Script architecture](ARCHITECTURE.md)
 
-| Loadout workflow | Codex approach |
-|---|---|
-| Preload | Use [frontier-codex-preload](../.agents/skills/frontier-codex-preload/SKILL.md) for the revision and current changes. Open a lane when the question benefits from index search. |
-| Payload | Use [frontier-codex-payload](../.agents/skills/frontier-codex-payload/SKILL.md) for named tracked text. Use `pack.py` when caller and test discovery would help. |
-| Evidence | Use [frontier-codex-evidence](../.agents/skills/frontier-codex-evidence/SKILL.md) for `db.py --script NAME`, source links and the conditions of a recorded result. |
-| Bare worker ask | A direct read can settle a known source. For independent traces, use the assigned worker route and check the source lines it returns. |
-| Bare worker | Use [frontier-codex-workers](../.agents/skills/frontier-codex-workers/SKILL.md) for a named isolated return in Codex. Use `send.py` with the Claude Code transport for a Loadout bare worker. |
-| Burst | Batch known commands or reads. For dependent steps, inspect the result that the next step needs. |
-| Bare worker swarm | Apply the same worker and receipt checks between dependent steps. Pass the verified preceding result forward. |
-| Bare worker fix | Preserve the first failure and a valid comparison. Re-run the original failure before crediting a repair. |
-| Skilled worker | Use the tool-enabled route in the assigned checkout, with the chosen skill supplied when needed. |
-| Bare worker build | Keep a single plan with the actual outcome, owners and acceptance evidence. Use one writer per file set. |
+| What you need | Entry | What comes back |
+|---|---|---|
+| The current revision or known source lines | [frontier-codex-preload](../.agents/skills/frontier-codex-preload/SKILL.md) points to `codex_local.py status` for checkout state and a direct read for named source. | Revision and clean state, or the requested lines. |
+| Source you need to locate | Open the checkout with `lane.py open`. Use `lane.py ask` for a question, `lane.py find` for exact text, and `lane.py coverage` to check a named file. | Matching paths and lines, or why a file is outside the index. |
+| A packet to hand off | [frontier-codex-payload](../.agents/skills/frontier-codex-payload/SKILL.md) points to `codex_local.py payload` for named tracked files. Use `pack.py` for a range, related source, callers or tests. | Selected text with checkout state, or one or more packets containing the requested context. |
+| Several known reads or commands | Run `batch.py`. Use `gh.py` for GitHub lookups or `prefetch.py` for a combined checkout summary, search and optional reads or commands. | The requested outputs together, with failures reported. |
+| An answer, draft or work in an assigned checkout | [frontier-codex-workers](../.agents/skills/frontier-codex-workers/SKILL.md) gives a Codex subagent or local Codex CLI the original ask, evidence, scope and requested return. | Source references, a draft, or changes to review in the assigned checkout. |
+| The Loadout worker tools | Call `trace.py` for sourced answers, `send.py` for drafts from packets, `loop.py` for repairs or synthesis, `build.py` for a joined build, or `doers.py` for tool-enabled workers. These scripts use Claude Code. | Answers, files or checks with a run result, including any partial return. |
+| A past measurement or a current script route | [frontier-codex-evidence](../.agents/skills/frontier-codex-evidence/SKILL.md) points to `db.py --script NAME` and its source records. | The current script, example and linked evidence with the conditions of the result. |
 
-The local helper reads a named checkout. Packet inputs use exact tracked paths and a byte limit. Both commands report the revision and whether working files differ. If the checkout or selected text changes during collection, build the packet again from the intended revision. An index start or worker run uses a separate route.
+Independent calls can run in parallel. Distinct output locations and assigned files or checkouts keep their work separate. When a job depends on an earlier result, pass along the relevant output and check it against the source. For a repair, use the original failing check.
+
+## Try the local commands
+
+From the Loadout checkout, these read the Git state, package one tracked source file and look up the Prefetch route in the shipped catalogue.
 
 ```powershell
 python -B tools/codex_local.py status .
@@ -23,11 +24,15 @@ python -B tools/codex_local.py payload . plugins/frontier-loadout/scripts/prefet
 python -B plugins/frontier-loadout/scripts/db.py --script prefetch.py
 ```
 
-For a named file omitted from search, read the needed lines directly. Prefetch's size count comes from the last index scan. When a lane is open, `lane.py coverage PROJECT PATH` checks the named file and shows the reason when the size limit excludes it. Use the named range with `pack.py` if the next part needs those lines. [Local comparison](../research/EVIDENCE.md#checking-a-large-file)
+The first two report the revision and whether the working tree is clean. The packet contains the selected working file text and defaults to a 60,000-byte limit. The command reports a failure if the selected text or checkout state changes during collection. Run it again on the intended checkout.
 
-The Prefetch summary reports a failed requested step even when `--out` saves the available context. Requests using the same checkout have separate intermediate packets. A named range can hold long lines within the overall reply or packet limit. [Partial outcomes](../research/EVIDENCE.md#prefetch-reports-partial-outcomes) · [Packet isolation](../research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request) · [Wide-line proof](../research/EVIDENCE.md#exact-ranges-with-wide-lines)
+## Search coverage and larger files
 
-The [working-checkout record](../STATUS.md#working-checkout) says what was proved in Codex, what used Loadout's Claude transport and what still needs runtime evidence.
+Use `lane.py status PROJECT` to see what is ready. In an open lane, `lane.py coverage PROJECT PATH` reports how the named file is covered, including size exclusion. If the question needs a file that search missed, read the exact range directly or hand it off with `pack.py PROJECT PATH:FIRST-LAST --out PACKET`. An exact range can go straight to the packer. It can hold long lines within the overall packet limit. Prefetch's size count comes from the last index scan. [Large-file comparison](../research/EVIDENCE.md#checking-a-large-file) · [Wide-line proof](../research/EVIDENCE.md#exact-ranges-with-wide-lines)
+
+The Prefetch summary reports a failed requested step even when `--out` saves the available context. Requests using the same checkout have separate intermediate packets. [Partial outcomes](../research/EVIDENCE.md#prefetch-reports-partial-outcomes) · [Packet isolation](../research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request)
+
+The working-checkout record distinguishes skill discovery, local tests with a model stand-in and a live Loadout worker return through Claude Code. [Working-checkout proof](../STATUS.md#working-checkout)
 
 ## Work at risk and resuming
 
@@ -51,11 +56,9 @@ The upstream command checks the current branch. For a whole clone, also inspect 
 
 | Need | Where it belongs |
 |---|---|
-| Durable checkout guidance | Codex reads `AGENTS.md`. This checkout points it at the shared project guidance in `CLAUDE.md`. [Codex project guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
-| Session context and nearby source | The Claude plugin fetch hooks start the index and add relevant source. In Codex, the project skills and scripts provide these results on demand. An optional Codex hook adapter can reuse the checkout and search operations with separately verified events and output. |
-| A reminder after compaction | The active plan or pickup note carries verified progress. A host that configures a compact-matched `SessionStart` hook can bring that progress into view. |
-| Protected folders and remote writes | Filesystem and connector permissions and repository rules own enforcement. A native tool hook can report work at risk on its supported actions. |
-| Windows shell slips | Choose commands for the actual shell. Use PowerShell syntax on PowerShell, and use the Git Bash advice in the [burst skill](../plugins/frontier-loadout/skills/burst/SKILL.md) when that shell is in use. |
-| Time and skill or run records | Read the local clock when the date matters. Use the available skill list to check discovery and actual run receipts to establish execution. |
+| Checkout guidance | `AGENTS.md` points to the shared project guidance in `CLAUDE.md`. [Codex project guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| Checkout context or matching source in Codex | The Codex project skills and direct script calls provide those results on demand. [Wiring drawings](WIRING.md) |
+| Claude Code plugin hooks | The Claude plugin registers session, prompt and post-push handlers in its own hook configuration. [Registered Claude events](../plugins/frontier-loadout/hooks/hooks.json) |
+| A resumed job | The active plan or pickup note carries the last verified progress. [Work at risk and resuming](#work-at-risk-and-resuming) |
 
-Codex reads hook definitions from active configuration layers and enabled plugins. Review an individual definition and its source in `/hooks` or desktop **Settings → Hooks**. Check the exact host before adapting a Claude event. Codex requires trust for a non-managed hook, and approval prompts and tool coverage differ by host. [Codex hook events, coverage and trust](https://learn.chatgpt.com/docs/hooks)
+In a Codex host with separately configured hooks, `/hooks` or desktop **Settings → Hooks** shows their definitions and trust state. [Codex hook coverage and trust](https://learn.chatgpt.com/docs/hooks)

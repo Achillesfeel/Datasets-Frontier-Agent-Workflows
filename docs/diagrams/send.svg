@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Send | Frontier Loadout</title>
+  <desc id="desc">Give workers a bounded ask and collect what came back. A draft or file readings Original ask and packets, or named source to collect / send.py → crew.py Send packets to bare workers. / Answers and receipts Individual results and failures. Review the findings before use.. A source question Project and questions to trace / trace.py → crew.py Give tracers the project lookup route for each question. / Short sourced answers Findings and paths to verify.. Work in a folder A task and assigned folders / doers.py → Claude Code Give tool-enabled workers a folder and, if needed, a packet or skill. / Worker returns and edits Review files in the assigned folders and run the relevant checks.. The standalone worker scripts use Claude Code. Codex project skills also describe a Codex worker route.</desc>
+  <style>text { font-family: "Segoe UI", Arial, sans-serif; }
+.eyebrow { font-size: 22px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+.title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+.sub { font-size: 28px; fill: #adbfce; }
+.head { font-size: 21px; font-weight: 700; letter-spacing: 1.3px; fill: #aabed0; }
+.label { font-size: 29px; font-weight: 700; fill: #f1f5fd; }
+.body { font-size: 24px; fill: #c1d0dc; }
+.foot { font-size: 25px; fill: #cbd8e4; }</style>
+  <rect width="1600" height="816" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="129" class="title">Send</text>
+  <text x="64" y="175" class="sub">Give workers a bounded ask and collect what came back.</text>
+  <path d="M64 209h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="253" class="head">WHAT YOU HAVE</text>
+  <text x="576" y="253" class="head">WHERE IT GOES</text>
+  <text x="1088" y="253" class="head">WHAT COMES BACK</text>
+  <rect x="64" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="311" class="label">A draft or file readings</text>
+  <text x="86" y="344" class="body">Original ask and packets, or</text>
+  <text x="86" y="372" class="body">named source to collect</text>
+  <rect x="576" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="311" class="label">send.py → crew.py</text>
+  <text x="598" y="344" class="body">Send packets to bare workers.</text>
+  <rect x="1088" y="274" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 292v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="311" class="label">Answers and receipts</text>
+  <text x="1110" y="344" class="body">Individual results and failures.</text>
+  <text x="1110" y="372" class="body">Review the findings before use.</text>
+  <path d="M528 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="443" class="label">A source question</text>
+  <text x="86" y="476" class="body">Project and questions to trace</text>
+  <rect x="576" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="443" class="label">trace.py → crew.py</text>
+  <text x="598" y="476" class="body">Give tracers the project lookup</text>
+  <text x="598" y="504" class="body">route for each question.</text>
+  <rect x="1088" y="406" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 424v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="443" class="label">Short sourced answers</text>
+  <text x="1110" y="476" class="body">Findings and paths to verify.</text>
+  <path d="M528 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="575" class="label">Work in a folder</text>
+  <text x="86" y="608" class="body">A task and assigned folders</text>
+  <rect x="576" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="575" class="label">doers.py → Claude Code</text>
+  <text x="598" y="608" class="body">Give tool-enabled workers a folder</text>
+  <text x="598" y="636" class="body">and, if needed, a packet or skill.</text>
+  <rect x="1088" y="538" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 556v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="575" class="label">Worker returns and edits</text>
+  <text x="1110" y="608" class="body">Review files in the assigned folders</text>
+  <text x="1110" y="636" class="body">and run the relevant checks.</text>
+  <path d="M528 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 700h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="751" class="foot">The standalone worker scripts use Claude Code. Codex project skills also describe a Codex worker route.</text>
+</svg>

@@ -13,6 +13,7 @@ Then a full packet of the places your words point at. It starts no model and cha
 The display reports failed requested work even with --out. Batch refusal or work still going returns 2 or 3.
 """
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -82,7 +83,8 @@ def main():
         cards = pool.submit(lane.card)
         warm = opened.result()
         near, packet_status = read_packet(tool, root, a.about) if a.about else ("", "")
-        at = lane.post(root) or {}
+        # Open already reports startup progress when its wait ends. A second probe could wait again.
+        at = json.loads(warm.stdout) if warm.returncode == 3 else lane.post(root) or {}
         context = context.result() if context else None
         requested = requested.result() if requested else None
         cards = cards.result()

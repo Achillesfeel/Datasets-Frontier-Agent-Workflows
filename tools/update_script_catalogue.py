@@ -13,7 +13,8 @@ CATALOGUE = {
         "Use --require-reads when a requested file needs to be read for the call to pass.",
         '"git status --short" "git log -3 --oneline" --read README.md',
         ("burst",), (),
-        ("Sending dependent commands together in a single call", "Prefetch reports failed requested work"),
+        ("Sending dependent commands together in a single call", "Prefetch reports failed requested work",
+         "Quick Windows batches exit cleanly"),
     ),
     "build.py": (
         "Plan, build, check and review a whole job with parts that need to work together.",
@@ -53,11 +54,12 @@ CATALOGUE = {
         "", (), (), (),
     ),
     "lane.py": (
-        "Use a warm project index for search, named line reads and file coverage. Open the named lane first.",
+        "Use a warm project index for search, named line reads and file coverage. "
+        "Open it with a wait limit to let startup continue in the background.",
         "coverage PROJECT src/fees.py",
         ("preload",), (),
         ("Holding the index in memory beats reloading it", "A big project can be questioned while it is still loading",
-         "Exact ranges keep wide lines"),
+         "Exact ranges keep wide lines", "The lane open wait covers holder startup"),
     ),
     "loop.py": (
         "Try candidates against a reproduced failure, or run a larger round that reads, checks and builds.",
@@ -71,7 +73,8 @@ CATALOGUE = {
         "PROJECT src/fees.py:12-24 --out packet.md",
         ("payload",), (),
         ("Giving a model the code in a prepared packet", "A job packet holds more of the files",
-         "Exact ranges keep wide lines", "Each Prefetch request carries its own packet"),
+         "Exact ranges keep wide lines", "Each Prefetch request carries its own packet",
+         "Packet rendering reuses source reads in exact, fill and cut modes"),
     ),
     "prefetch.py": (
         "Return project status, index progress and an isolated packet. Report failed requested work in the summary, "
@@ -79,7 +82,7 @@ CATALOGUE = {
         'PROJECT "where the fee is set"',
         ("preload",), (),
         ("A big project can be questioned while it is still loading", "Each Prefetch request carries its own packet",
-         "Prefetch reports failed requested work"),
+         "Prefetch reports failed requested work", "The lane open wait covers holder startup"),
     ),
     "pushed.py": (
         "After a push, run the project's tests behind the chat, or watch GitHub's checks, and wake the chat only if they fail. "
@@ -111,7 +114,18 @@ CATALOGUE = {
     ),
 }
 
-PREFETCH_FINDINGS = (
+LOCAL_FINDINGS = (
+    (
+        "Does a quick Windows batch finish cleanly?",
+        "Quick Windows batches exit cleanly",
+        "The runner wrote a success marker and then crashed at interpreter shutdown.",
+        "The runner exits normally. Eight-command median went from 1,384.3 ms to 389.5 ms.",
+        "Fifteen alternating Windows runs per version after one warm-up, with every command output checked.",
+        "1 January 2027",
+        "Synthetic local Windows fixture. The continuation regression exercised a separate deadline case.",
+        "thin",
+        "research/EVIDENCE.md#quick-batch-runner-shutdown",
+    ),
     (
         "Can two Prefetch requests use one checkout without mixing packets?",
         "Each Prefetch request carries its own packet",
@@ -145,6 +159,30 @@ PREFETCH_FINDINGS = (
         "thin",
         "research/EVIDENCE.md#exact-ranges-with-wide-lines",
     ),
+    (
+        "Does the open wait include startup and an unfinished holder response?",
+        "The lane open wait covers holder startup",
+        "With a 0.10 s wait, a controlled slow holder startup took 0.55 s. Prefetch printed NOT HELD in a delayed Windows test.",
+        "The same lane case returned loading after 0.10 s. A real holder finished in the background. "
+        "Prefetch returned still loading while the delayed holder started.",
+        "Controlled clock, localhost incomplete response, real local Windows holder, and a separate "
+        "Prefetch fixture with seven seconds of holder startup delay.",
+        "1 January 2027",
+        "The timing covers lane open inside the script. Prefetch also runs its own checkout, packet and card work.",
+        "thin",
+        "research/EVIDENCE.md#bounded-lane-startup",
+    ),
+    (
+        "Can packing reuse file contents while keeping the packet the same?",
+        "Packet rendering reuses source reads in exact, fill and cut modes",
+        "Exact, fill and cut opened the same source 11, 3 and 203 times. Median times were 157, 50 and 1,245 ms.",
+        "Each mode opened it once. Median times were 120, 44 and 160 ms, with byte-identical packets.",
+        "Synthetic 16,000-line Windows file, two exact ranges, fill with 60,000 bytes, and cut at 80 lines into 201 packets.",
+        "1 January 2027",
+        "Local medians across five measured runs per version. Results depend on the source, packet mode and filesystem.",
+        "thin",
+        "research/EVIDENCE.md#packing-without-repeated-reads",
+    ),
 )
 
 
@@ -159,7 +197,7 @@ def finding_title(db, prefix):
 
 
 def refresh(db):
-    for entry in PREFETCH_FINDINGS:
+    for entry in LOCAL_FINDINGS:
         title = entry[1]
         db.execute(
             """insert into findings(question, finding, before, after, how, measured, limits, strength, seen_in)
