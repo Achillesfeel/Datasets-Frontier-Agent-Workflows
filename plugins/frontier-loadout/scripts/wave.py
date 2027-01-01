@@ -129,7 +129,8 @@ def main():
     git = lambda *x, **k: sh("git", "-C", str(to), *x, **k)  # noqa: E731
     say = lambda x: print(f"{time.time() - t0:5.1f}s  {x}", flush=True)  # noqa: E731
 
-    if to.exists() and any(to.iterdir()) and not (to / ".git" / "wave").exists():
+    resuming = (to / ".git" / "wave").exists()
+    if to.exists() and any(to.iterdir()) and not resuming:
         raise SystemExit(f"wave: {to} has something in it already, and was not made by this. For a project that is here, use git pull")
     began = time.time()
     if not (to / ".git").exists():
@@ -154,14 +155,28 @@ def main():
     big = sorted((x for x in files if x["size"] >= a.small * 1024), key=lambda x: -x["size"])
     if bad := [x["path"] for x in big if to not in (to / x["path"]).resolve().parents]:
         raise SystemExit(f"wave: outside the folder: {bad[0]}")
-    names, size = {x["path"] for x in big}, sum(x["size"] for x in files if x["size"] < a.small * 1024)
-    r = git("checkout-index", "-q", "-z", "--stdin", input="\0".join(x["path"] for x in files if x["path"] not in names).encode())
-    if r.returncode:
-        say("wave 1: could not check out the small files")
-        print(r.stderr.decode("utf-8", "replace").strip(), file=sys.stderr)
-        return 1
-    say(f"wave 1: {len(files) - len(big)} small files are here, {size / 1e6:.2f} MB. Work can start")
-    todo, clock = [x for x in big if right(to / x["path"], x)], Clock(size, took)
+    small = [x for x in files if x["size"] < a.small * 1024]
+    size = sum(x["size"] for x in small)
+    paths = [x["path"] for x in small]
+    if resuming:
+        # Existing files can have local edits. Git reports those in the final status.
+        paths = [name for name in paths if not ((to / name).is_file() or (to / name).is_symlink())]
+    if paths:
+        r = git("checkout-index", "-z", "--stdin", input="\0".join(paths).encode())
+        if r.returncode:
+            say("wave 1: could not check out the small files")
+            print(r.stderr.decode("utf-8", "replace").strip(), file=sys.stderr)
+            return 1
+    say(f"wave 1: {len(small)} small files are here, {size / 1e6:.2f} MB. Work can start")
+    todo, here = [], []
+    for entry in big:
+        path = to / entry["path"]
+        if not os.path.lexists(path):
+            todo.append(entry)
+        elif not right(path, entry):
+            here.append(entry["path"])
+        # Git reports any existing worktree file that differs from the downloaded revision.
+    clock = Clock(size, took)
     if todo:
         say(f"reader: {len(todo)} big ones, {sum(x['size'] for x in todo) / 1e6:.2f} MB: " + ", ".join(f"{x['path']} {x['size'] / 1024:,.0f} KB, about {clock.time_for(x['size']):.1f}s" for x in todo[:4]) + (" ..." if len(todo) > 4 else ""))
 
@@ -196,13 +211,12 @@ def main():
     if todo:
         clock.keep()
         say(f"wave 2: {len(todo) - len(left)} of {len(todo)} big ones are here. {len(go)} ran late, were let go and went on from where they were" + (f", {sum(go.values())} times in all" if go else ""))
-    todo = left
-    here = [x["path"] for x in big if x not in todo]
+    here.extend(x["path"] for x in todo if x not in left)
     git("-c", "core.looseCompression=0", "hash-object", "-w", "--no-filters", "--stdin-paths", input="\n".join(str(to / n) for n in here).encode())       # git holds them too, so it is an ordinary copy
     git("update-index", "-q", "--refresh")
     off = [x for x in git("status", "--porcelain", "-z", "--untracked-files=no").stdout.decode("utf-8", "replace").split("\0") if x]
     say(f"{len(files) - len(off)} of {len(files)} files are here, and the same as GitHub's at {commit[:7]}" + "".join(f"\n        NOT RIGHT {x[3:]}" for x in off[:20]))
-    return 1 if off or todo else 0
+    return 1 if off or left else 0
 
 
 if __name__ == "__main__":

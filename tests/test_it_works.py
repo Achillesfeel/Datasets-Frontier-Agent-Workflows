@@ -740,6 +740,34 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     assert (shop.tmp / "copy" / "big.bin").read_bytes() == data
     assert (shop.tmp / "copy" / "second.bin").read_bytes() == second
     assert not git("status", "--porcelain", at=shop.tmp / "copy")
+
+    resumed = shop.tmp / "resumed"
+    git("clone", "-q", "--no-checkout", str(shop.root), str(resumed))
+    git("read-tree", "HEAD", at=resumed)
+    (resumed / ".git/wave").touch()
+    git("checkout-index", "--", "shop.py", "check.py", at=resumed)
+    original_check = (resumed / "check.py").read_bytes()
+    local_edit = b"# keep this local edit\n"
+    (resumed / "shop.py").write_bytes(local_edit)
+    (resumed / "big.bin.part").write_bytes(data[:5000])
+    out = shop("wave", "me/shop", "--to", resumed, "--at-once", "1", code=1)
+    assert "small files are here" in out and "NOT RIGHT shop.py" in out
+    assert (resumed / "shop.py").read_bytes() == local_edit
+    assert (resumed / "check.py").read_bytes() == original_check
+    assert (resumed / "tax.py").read_text(encoding="utf-8") == (shop.root / "tax.py").read_text(encoding="utf-8")
+    assert (resumed / "big.bin").read_bytes() == data
+    assert asked[-3:] == [("second.bin", "bytes=0-0"), ("big.bin", "bytes=5000-"), ("second.bin", None)]
+
+    complete = shop.tmp / "copy"
+    big_edit = b"keep this edit to a completed big file\n"
+    (complete / "big.bin").write_bytes(big_edit)
+    before = asked[:]
+    out = shop("wave", "me/shop", "--to", complete, code=1)
+    assert "NOT RIGHT big.bin" in out and (complete / "big.bin").read_bytes() == big_edit
+    assert asked == before
+    local_blob = git("hash-object", "--no-filters", "big.bin", at=complete).strip()
+    assert subprocess.run(["git", "-C", str(complete), "cat-file", "-e", local_blob], capture_output=True).returncode != 0
+
     (shop.tmp / "mine").mkdir()
     (shop.tmp / "mine" / "work.txt").write_text("x")
     shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
