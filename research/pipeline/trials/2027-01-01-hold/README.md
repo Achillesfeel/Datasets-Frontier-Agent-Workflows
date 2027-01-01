@@ -56,6 +56,18 @@ About 157 pieces a second on the card, and 7 on the processor. A second project,
 - **Words against meaning,** on past commits of the owner's own projects. Stopped by the owner before a result was read.
 - **Files first, model after,** timed on the PC. The same.
 
+## The fixes, tried in 1.7.0
+
+On Linux, 1 January 2027, one run each:
+
+| | 1.6.1 | 1.7.0 |
+|---|---|---|
+| A live chat, its project let go between two messages: what the hook gave the second one | nothing | 2,400 characters, in 1.3 s |
+| Words ready with a made-up search model, first load | 0.30 s | 0.08 s |
+| The same, from the saved copy | 0.19 s | 0.04 s |
+
+Both gave the second message the same right answer. The made-up model loads far quicker than a real one on a graphics card, so the 13 s on the PC is still to be timed again.
+
 ## What it cost
 
-72 chats, US$2.90.
+72 chats, US$2.90. The two live chats after the fixes were not added up.
