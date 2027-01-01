@@ -373,7 +373,7 @@ def test_after_a_push_the_chat_hears_only_of_a_failure(shop, pushing):
     for said in ("git status", "git push --dry-run", "git stash push", "echo 'then git push it'", "git commit -m 'ready to git push'", "git push origin --delete old", "git commit -F - <<'EOF'\nnow\ngit push works\nEOF"):
         assert pushing(14, said) == (0, ""), said
     (shop.root / "extra.txt").write_text("x")
-    pushing.sh("git add -A && git -c user.name=a -c user.email=a@a commit -qm 'not sent'")
+    pushing.sh("git add -A && git -c user.name=a -c user.email=a@a commit -qm unsent")
     r = subprocess.run([sys.executable, str(SCRIPTS["pushed"])], input=json.dumps({"cwd": str(shop.root), "tool_input": {"command": "git push"}}), env=shop.env, capture_output=True, text=True)
     assert r.returncode == 0                                                                # the push did not go through
     shop("hook", "off")
