@@ -23,7 +23,7 @@ And what did not help: giving Haiku a skill for plain repairs, telling a reviewe
 | Something small to write: tests, a page, a note | 14 s and US$0.055, against 37 s and US$0.16 for a chat |
 | Ten questions about a big project | US$0.023, against US$0.23 to 0.36 |
 | Hundreds of files to read | all 34 hidden facts in 366 reports, 17 s, US$1.20 |
-| A fix, with a command that proves it | 39 to 75 s, against 86 to 121 s for a chat, for about the same money |
+| A reported bug with no test | 21 and 29 s, for 7 and 6 US cents |
 
 **When not to.** One to three quick questions in a small project: plain Claude is quicker. And more agents do not make up for a vague ask.
 
@@ -39,7 +39,7 @@ Open a project and it is held in memory. Send a message, and the code it is abou
 | `find` | Code by what it does, with its callers, tests and docs | free |
 | `ask` | A cheap agent on each question, or on every line of a pile of files | under a cent a question |
 | `write` | Tests, a page or a note, from a full packet | a few cents |
-| `fix` | A fix that a command can prove, from the cheapest model up | 20 to 45 cents |
+| `fix` | A reported fault, with or without a test for it, from the cheapest model up | 7 cents on each of two. Up to US$1 |
 
 The paid ones stop at US$2 for each chat, or at `FRONTIER_CAP_USD`. The project is read and kept on your computer, under `~/.frontier`. Only what `ask`, `write` and `fix` need goes to the models.
 
@@ -56,7 +56,7 @@ You do not have to call them. Each says when to load it, and Claude can load it 
 | Someone else has to do it or see it | **payload** | One file with everything in it | free |
 | A small thing to write | **one-shot** | One bare agent writes it from a full packet | a few cents |
 | How does this hang together? | **tracers** | A cheap Haiku for each question brings back the lines | under a cent each |
-| A fix, and a command that proves it | **escalate** | Haiku tries, then Sonnet, then Opus | 20 to 45 cents. Up to US$5 when none of them passes |
+| A fault to fix | **escalate** | Haiku tries, then Sonnet, then Opus | about 7 cents. Up to US$5 when none of them passes |
 | Too big for one chat | **pipeline** | Haiku, Sonnet, Opus and Fable go round until a judge passes it or the cap is reached | dollars |
 | A whole thing, made and tested | **builder** | Planned, built, attacked and joined in ten steps. It stops before the merge | dollars |
 

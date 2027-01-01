@@ -29,7 +29,7 @@ def opened(ask):
         return ""
     how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen([sys.executable, "-B", lane.__file__, "open", str(root), "--wait", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=Path.home(), **how)
-    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=4).stdout.strip()  # noqa: E731
+    git = lambda *x: subprocess.run(["git", "--no-optional-locks", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=4).stdout.strip()  # noqa: E731
     now = git("status", "-sb").split("\n")
     return "\n".join([f"Frontier Loadout holds {root} in memory. Where it stands:", *now[:15], *([f"... {len(now) - 15} more"] if len(now) > 15 else []), "", git("log", "-5", "--date=short", "--format=%h %ad %s")])
 

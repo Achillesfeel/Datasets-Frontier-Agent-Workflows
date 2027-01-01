@@ -1,5 +1,17 @@
 # Changes
 
+## Frontier Loadout 1.3.0, 1 January 2027
+
+- **A fix needs no test any more.** `loop.py --draft-check` has Opus write one from the brief, and it has to fail first. Two reported bugs took 21 and 29 seconds, for 7 and 6 US cents.
+- **Haiku judges small fixes** in place of Fable and an adversary. `--judge` picks another.
+- `loop.py --apply A B C` puts several fixes in, and takes out one that breaks another. `--again` with a new `--check` tries what was already paid for first.
+- `doers.py` packs the place (`--about`), tests each copy (`--check`), names the best, and stops at 25 turns.
+- A tracer that did not see everything is settled by Sonnet by itself. A bare agent that needs more than its packet gets one wider packet.
+- `files.py --page` says what a folder is in one page. `gh.py` waits out a short limit once. `db.py --use DAYS` counts how often chats use the loadout.
+- **`--undo` leaves a file alone when it is not as the run left it.** Before, it put the old file back over anything done since.
+- A fix whose check hangs is taken out again, and work that is stopped half way counts against the chat's cap.
+- The helper warms the project by itself, so it does so where hooks are switched off too.
+
 ## Frontier Loadout 1.2.0, 1 January 2027
 
 - **A helper starts with every chat** and puts five tools beside Bash: `burst`, `find`, `ask`, `write` and `fix`. The paid ones stop at US$2 a chat.

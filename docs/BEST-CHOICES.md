@@ -33,6 +33,18 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 **Why:** a hook that only reminded was followed 0 times in 29. With better descriptions, 21 of 27 made-up requests loaded a skill. A tool sits beside Bash, so there is nothing to remember, and a hook that brings the code needs no answer.
 **Beat it with:** a higher share of real project jobs using it, counted from the chat records.
 
+## Who judges a small fix?
+
+**Today** (1 Jan 2027): Haiku, after the command has passed.
+**Why:** it turned down 46 of 48 faulty small changes and no sound one, for 0.15 US cents each. Fable and an adversary were most of the cost before, and attack wording found no more than a plain review.
+**Beat it with:** fewer faulty fixes let through on the same changes.
+
+## Do all the scripts share one waiting crew?
+
+**Today** (1 Jan 2027): no. Only tracers do.
+**Why:** a bare agent that was already waiting answered 0.2 to 0.3 s sooner, three tries each of Haiku and Sonnet on Linux. The jobs take 5 s and up.
+**Beat it with:** a start that takes much longer, such as on a slow computer.
+
 ## Why one plugin and not two?
 **Today:** Frontier Loadout holds what were Prefetch and Bare Agents.
 **Why:** the finding and the sending are one job, and a chat had to pick between them.

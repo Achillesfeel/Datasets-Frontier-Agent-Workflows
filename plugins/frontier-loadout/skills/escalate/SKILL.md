@@ -14,10 +14,12 @@ python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "THE BRIEF" --root PROJECT --
 Use `python3` where there is no `python`.
 
 1. **Write the brief, and let the person correct it.** Three to six lines: what it is for, what done looks like, what to leave alone. Keep their own words, and mark every guess as a guess. A brief the person corrected got 42 of 48 right, and one nobody read got 13. If they are away, take the likely reading and say which.
-2. **Get a check that fails now** and will pass when it is fixed. This is what makes a cheap model safe. None yet? Have Opus write a small one with **one-shot** and `--model opus`, and watch it fail. The check is worth the best model: with one from Opus 23 of 24 came out right and none wrong, and Haiku's stopped 20 of 48 jobs that could have been solved.
-3. **Climb.** Haiku, then Sonnet, then Opus, each seeing why the last one failed. It stops at the first that passes, usually in about half a minute. `--quick` skips the judge at the end, which is most of the cost. Use it when the check is strong.
-4. **Look at the files, then put them in** with the `--apply` line it prints. `--undo` takes them out. Run the check in the project once, and tell the person it works and what it cost.
+2. **Give it the command that fails now,** with `--check`. None yet? Use `--draft-check` in its place: Opus writes one from the brief, and nothing is made until it fails on the project as it is. That is why the brief matters: a check written from a wrong brief passes the wrong thing.
+3. **Climb.** Haiku, then Sonnet, then Opus, each seeing why the last one was turned down. Haiku judges what passes. `--judge fable` when a mistake would cost a lot, `--quick` for no judge at all.
+4. **Look at the files, then put them in** with the `--apply` line it prints. `--undo` takes them out. Tell the person it works and what it cost.
 
-**Several fixes?** Start one for each, all at once, and apply them one at a time. `--apply` leaves a file alone if something else changed it first, and says so: run that one again.
+**Several faults?** Start one for each, all at once, then `loop.py --apply A B C`. Each has to pass its own check in the project and break none of the others, or it is taken out again and named.
+
+**The check was wrong?** `loop.py --again FOLDER "what is still not right" --check "A BETTER ONE"` tries what was already paid for on it first.
 
 When none of the three passes, the whole crew goes out by itself, up to `--cap-usd` (US$5 unless you set it).

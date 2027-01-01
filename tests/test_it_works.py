@@ -1,8 +1,10 @@
 """Runs the real scripts on a small project. Only the Claude command is a stand-in, so it costs nothing."""
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -31,9 +33,10 @@ for line in sys.stdin:
     elif "tax.py:1" in ask and held == 2: text = "=== tax.py:2\nthe rate is set here\n=== nowhere.py:9\nmade up"
     elif "Check these findings" in ask: text = "=== tax.py:2\nODD the rate is set here" if "made up" not in ask else "=== tax.py:1\nmade up got in"
     elif "Bring the whole finished thing" in ask:
-        text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
+        text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask or "did not pass" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
     elif "You are the last judge" in ask: text = "BEST: 1\nPASS" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
     elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
+    elif "Write the check that proves it" in ask: text = "```python\ndef check():\n    from tax import tax\n    assert tax(100) == 20, tax(100)\n```"
     elif "half of this" in ask: text = "=== FILE 1\nanswered\n=== FILE nine\nwhat nobody asked for"
     elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
     else: text = "answered"
@@ -242,6 +245,71 @@ def test_the_hooks_fetch_and_never_get_in_the_way(shop):
     shop("hook", "on")
 
 
+def test_a_fix_with_no_command_gets_one_first(shop):
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--draft-check", "--out", shop.tmp / "out")
+    assert "Passed" in out and "x // 5" in (shop.tmp / "out/files/tax.py").read_text()
+    again = shop("loop", "--again", shop.tmp / "out", "same", "--check", f'"{sys.executable}" check.py', "--out", shop.tmp / "two")          # what was paid for is tried on the new check
+    assert "Passed" in again and "x // 5" in (shop.tmp / "two/files/tax.py").read_text()
+
+
+def test_several_fixes_go_in_and_one_that_breaks_another_stays_out(shop):
+    runs = []
+    for name, file, text, check in (("a", "one.txt", "1", "open('one.txt')"), ("b", "check.py", "broken(", "open('check.py')"), ("c", "two.txt", "2", "open('nowhere')")):
+        run = shop.tmp / name
+        (run / "files").mkdir(parents=True)
+        (run / "files" / file).write_text(text)
+        was = {file: hashlib.sha256((shop.root / file).read_bytes()).hexdigest()} if (shop.root / file).is_file() else {}
+        (run / "was.json").write_text(json.dumps(was))
+        (run / "run.json").write_text(json.dumps({"root": str(shop.root), "check": f'"{sys.executable}" -c "{check}"'}))
+        runs.append(run)
+    (shop.root / "check.py").write_text("")             # changed since b began
+    out = shop("loop", "--apply", *runs, code=1)
+    assert "1 of 3 are in" in out and out.count("SET ASIDE") == 2
+    assert (shop.root / "one.txt").is_file() and not (shop.root / "two.txt").exists() and (shop.root / "check.py").read_text() == ""
+
+
+def test_undo_never_touches_what_a_person_did_since(shop):
+    run = shop.tmp / "r"
+    (run / "files").mkdir(parents=True)
+    (run / "files/new.txt").write_text("made\n")
+    (run / "files/tax.py").write_text("theirs\n")
+    (run / "run.json").write_text(json.dumps({"root": str(shop.root)}))
+    (run / "was.json").write_text(json.dumps({"tax.py": "as it was when that run began"}))
+    shop("loop", "--apply", run, code=1)                       # new.txt goes in, tax.py was changed since and is left
+    (shop.root / "new.txt").write_text("made\nand worked on\n")
+    before = (shop.root / "tax.py").read_text()
+    assert shop("loop", "--apply", run, "--undo", code=1).count("LEFT") == 2
+    assert (shop.root / "tax.py").read_text() == before and "worked on" in (shop.root / "new.txt").read_text()
+
+
+def test_a_fix_that_hangs_comes_out_again(shop):
+    runs = []
+    for name, check in (("a", "pass"), ("b", "import time; time.sleep(60)")):
+        (shop.tmp / name / "files").mkdir(parents=True)
+        (shop.tmp / name / "files" / f"{name}.txt").write_text("x")
+        (shop.tmp / name / "was.json").write_text("{}")
+        (shop.tmp / name / "run.json").write_text(json.dumps({"root": str(shop.root), "check": f'"{sys.executable}" -c "{check}"'}))
+        runs.append(shop.tmp / name)
+    assert "1 of 2 are in" in shop("loop", "--apply", *runs, "--timeout", "3", code=1)
+    assert (shop.root / "a.txt").is_file() and not (shop.root / "b.txt").exists()
+
+
+def test_doers_are_packed_checked_and_picked(shop):
+    out = shop("doers", "make it", "--copies", shop.root, "2", "--about", "tax", "--check", f'"{sys.executable}" -c "open(\'made.txt\')"', "--out", shop.tmp / "w")
+    assert out.count("passes") == 3 and "best: " in out and "return x // 10" in (shop.tmp / "w/packet.md").read_text()
+
+
+def test_it_counts_how_often_it_is_used(shop):
+    home = shop.tmp / ".claude/projects/x"
+    home.mkdir(parents=True)
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    ask = lambda text: {"type": "user", "timestamp": now, "gitBranch": "main", "message": {"content": text}}  # noqa: E731
+    tool = lambda name, **given: {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": given}]}}  # noqa: E731
+    rows = [ask("one"), tool("Read"), tool("Bash", command="git log"), ask("two"), tool("mcp__plugin_frontier-loadout_loadout__burst"), ask("thanks"), tool("Read")]
+    (home / "a.jsonl").write_text("\n".join(json.dumps({**r, "uuid": str(i)}, separators=(",", ":")) for i, r in enumerate(rows)))
+    assert "all\t2\t1\t50%\t2" in shop("db", "--use", "2")
+
+
 def test_batch_in_waves(shop):
     out = shop("batch", "sleep 1; echo built > made.txt", "echo beside", "--then", "cat made.txt", "--then", "echo last")
     assert out.index("beside") < out.index("built\n\n==") < out.index("4/4 ok") and "4 passed" in out
@@ -258,6 +326,7 @@ def test_tracers_and_the_standing_crew(shop):
 
 def test_files_and_db(shop):
     (shop.root / "twin.py").write_bytes((shop.root / "tax.py").read_bytes())
+    assert "def total(x):" in shop("files", shop.root, "--page")
     assert "tax.py  =  twin.py" in shop("files", shop.root) or "twin.py  =  tax.py" in shop("files", shop.root)
     assert "warm" in shop("db", "warm lane")
     assert "1158" in shop("db", "--sql", "select count(*) from results")
