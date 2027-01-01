@@ -17,6 +17,7 @@ another. A command that deletes, publishes, merges or throws work away is refuse
 Exit code: 0 when all passed, 1 when any failed, 2 when it refused, 3 when some are still going.
 """
 import argparse
+import errno
 import json
 import os
 import re
@@ -92,8 +93,10 @@ def watch(at, wait, runner=None):
         try:
             runner.stdin.write(b"go on")
             runner.stdin.flush()
-        except BrokenPipeError:
-            pass  # The runner can finish while the caller is handing it off.
+        except OSError as error:
+            # Windows can report a child closing its control pipe as EINVAL.
+            if error.errno != errno.EPIPE and (os.name != "nt" or error.errno != errno.EINVAL):
+                raise
         for _ in range(500):
             if os.path.exists(f"{at}/exit") or runner.poll() is not None:
                 return watch(at, 0, runner)

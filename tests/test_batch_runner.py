@@ -1,6 +1,8 @@
+import errno
 import os
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -113,3 +115,63 @@ def test_batch_collects_results_that_finish_during_handoff(tmp_path, monkeypatch
 
     assert watch(str(tmp_path), 0, Runner()) == 0
     assert capsys.readouterr().out == "finished during handoff\n"
+
+
+def test_batch_collects_completion_when_the_control_pipe_closes(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(BATCH.parent))
+    from batch import watch
+
+    (tmp_path / "said").touch()
+    program = (
+        "from pathlib import Path\n"
+        "from time import sleep\n"
+        "while not Path('release').is_file(): sleep(0.005)\n"
+        "Path('said').write_bytes(b'finished before pipe flush\\n')\n"
+        "Path('exit').write_text('0', encoding='utf-8')\n"
+    )
+
+    with subprocess.Popen(
+        [sys.executable, "-B", "-c", program], cwd=tmp_path, stdin=subprocess.PIPE,
+    ) as child:
+        class Runner:
+            poll = child.poll
+
+            def __init__(self):
+                self.stdin = self
+
+            def write(self, message):
+                child.stdin.write(message)
+
+            def flush(self):
+                (tmp_path / "release").touch()
+                assert child.wait(timeout=5) == 0
+                child.stdin.flush()
+
+        try:
+            assert watch(str(tmp_path), 0, Runner()) == 0
+            assert capsys.readouterr().out == "finished before pipe flush\n"
+        finally:
+            if child.poll() is None:
+                child.kill()
+            with suppress(OSError):
+                child.stdin.close()
+
+
+def test_batch_does_not_ignore_unexpected_control_pipe_errors(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BATCH.parent))
+    from batch import watch
+
+    (tmp_path / "said").touch()
+
+    class Runner:
+        def __init__(self):
+            self.stdin = self
+
+        def poll(self):
+            return None
+
+        def write(self, message):
+            raise OSError(errno.EACCES, "control write failed")
+
+    with pytest.raises(OSError, match="control write failed"):
+        watch(str(tmp_path), 0, Runner())

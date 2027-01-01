@@ -414,12 +414,21 @@ class Loop:
         return code if self.best or code != 1 else 4
 
 
-def replace_with_copy(source, destination):
+def file_digest(path):
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+        return None
+
+
+def replace_with_copy(source, destination, expected):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         staged = Path(scratch) / destination.name
         shutil.copy2(source, staged)
-        digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+        digest = file_digest(staged)
+        if file_digest(destination) != expected or (expected is None and os.path.lexists(destination)):
+            return None
         staged.replace(destination)
     return digest
 
@@ -463,7 +472,7 @@ def apply_files(run, target, undo):
                 record = ledger.execute(
                     "SELECT digest, backup FROM applied WHERE project = ? AND destination = ?", key
                 ).fetchone()
-                current = hashlib.sha256(destination.read_bytes()).hexdigest() if destination.is_file() else None
+                current = file_digest(destination)
                 if undo:
                     if record is None:
                         reason = "has no recorded application"
@@ -475,7 +484,10 @@ def apply_files(run, target, undo):
                             destination.unlink()
                             print(f"taken out {destination}")
                         elif backup.is_file():
-                            replace_with_copy(backup, destination)
+                            if replace_with_copy(backup, destination, current) is None:
+                                print(f"LEFT     {destination} changed while the undo was staged")
+                                left = 1
+                                continue
                             print(f"put back {destination}")
                         else:
                             print(f"LEFT     {destination} has no saved original")
@@ -493,21 +505,33 @@ def apply_files(run, target, undo):
                         print(f"LEFT     {destination} conflicts with {existing}")
                         left = 1
                         continue
-                proposed = hashlib.sha256(source.read_bytes()).hexdigest()
-                if current == proposed:
+                if current is not None and current == file_digest(source):
                     print(f"unchanged {destination}")
                     continue
                 if record is not None or current != was.get(relative.as_posix()):
                     print(f"LEFT     {destination} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
                     left = 1
                     continue
-                backup_name = None
+                original = None
                 if current is not None:
                     backups.mkdir(exist_ok=True)
                     original = Path(tempfile.mkdtemp(dir=backups)) / relative.name
-                    shutil.copy2(destination, original)
-                    backup_name = original.relative_to(backups).as_posix()
-                digest = replace_with_copy(source, destination)
+                    try:
+                        shutil.copy2(destination, original)
+                    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+                        pass
+                if original is None or file_digest(original) == current:
+                    digest = replace_with_copy(source, destination, current)
+                else:
+                    digest = None
+                if digest is None:
+                    if original is not None:
+                        original.unlink(missing_ok=True)
+                        original.parent.rmdir()
+                    print(f"LEFT     {destination} changed while the apply was staged")
+                    left = 1
+                    continue
+                backup_name = original.relative_to(backups).as_posix() if original is not None else None
                 ledger.execute("INSERT INTO applied VALUES (?, ?, ?, ?)", (*key, digest, backup_name))
                 print(f"{'changed' if backup_name is not None else 'new':<9}{destination}")
     return left

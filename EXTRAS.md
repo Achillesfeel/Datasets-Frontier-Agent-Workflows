@@ -12,6 +12,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - **Would add:** a way for a check in a project copy to use dependencies that Git ignores, such as an existing `node_modules` folder.
 - **We'd see:** `bare-worker-fix` fails on every model, and the check fails in the copy but passes in the project.
 
+## `loop.py` › `apply_files`
+
+- **Would add:** recovery for a run interrupted after a file replacement and before its SQLite receipt is recorded.
+- **We'd see:** the project has the applied bytes, Undo reports no record, and an earlier version of an existing file is still in the run's `applied-before` folder.
+
 ## `loop.py` › `--cap-usd`
 
 - **Would add:** a cap that counts answers still on their way. It stops new starts, so a run can end a little over.

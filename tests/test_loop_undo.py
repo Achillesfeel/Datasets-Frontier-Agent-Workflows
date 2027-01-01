@@ -160,3 +160,69 @@ def test_apply_leaves_a_redirected_destination_outside_the_checkout(tmp_path):
     assert result.returncode == 1 and "points outside the project" in result.stdout, result
     assert (project / "local.txt").read_bytes() == b"inside"
     assert list(outside.iterdir()) == []
+
+
+def test_apply_leaves_edits_and_new_files_saved_during_staging(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(LOOP.parent))
+    import loop
+
+    project, run = make_run(tmp_path, **{
+        "a-existing.txt": b"revision",
+        "b-new.txt": b"proposed new file",
+        "c-independent.txt": b"independent output",
+    })
+    (project / "a-existing.txt").write_bytes(b"original")
+    (run / "was.json").write_text(json.dumps({
+        "a-existing.txt": hashlib.sha256(b"original").hexdigest(),
+    }), encoding="utf-8")
+
+    copy = loop.shutil.copy2
+
+    def save_as_stage_finishes(source, destination):
+        result = copy(source, destination)
+        if Path(destination).parent.parent == project and Path(source).name != "c-independent.txt":
+            (project / Path(source).name).write_bytes(b"saved by the editor")
+        return result
+
+    monkeypatch.setattr(loop.shutil, "copy2", save_as_stage_finishes)
+    assert loop.apply_files(run, project, False) == 1
+    assert capsys.readouterr().out.count("changed while") == 2
+    assert (project / "a-existing.txt").read_bytes() == b"saved by the editor"
+    assert (project / "b-new.txt").read_bytes() == b"saved by the editor"
+    assert (project / "c-independent.txt").read_bytes() == b"independent output"
+
+    assert loop.apply_files(run, project, True) == 1
+    assert (project / "a-existing.txt").read_bytes() == b"saved by the editor"
+    assert (project / "b-new.txt").read_bytes() == b"saved by the editor"
+    assert not (project / "c-independent.txt").exists()
+
+
+def test_undo_leaves_an_edit_saved_during_restore(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(LOOP.parent))
+    import loop
+
+    project, run = make_run(tmp_path, **{"file.txt": b"revision", "independent.txt": b"new"})
+    destination = project / "file.txt"
+    destination.write_bytes(b"original")
+    (run / "was.json").write_text(json.dumps({
+        "file.txt": hashlib.sha256(b"original").hexdigest(),
+    }), encoding="utf-8")
+    assert loop.apply_files(run, project, False) == 0
+
+    copy = loop.shutil.copy2
+
+    def save_as_restore_finishes(source, staged):
+        result = copy(source, staged)
+        destination.write_bytes(b"later editor save")
+        return result
+
+    monkeypatch.setattr(loop.shutil, "copy2", save_as_restore_finishes)
+    assert loop.apply_files(run, project, True) == 1
+    assert "changed while" in capsys.readouterr().out
+    assert destination.read_bytes() == b"later editor save"
+    assert not (project / "independent.txt").exists()
+
+    monkeypatch.setattr(loop.shutil, "copy2", copy)
+    destination.write_bytes(b"revision")
+    assert "put back" in run_loop(run, "--undo").stdout
+    assert destination.read_bytes() == b"original"

@@ -34,3 +34,4 @@ Cameron asked for 30 reviewers on script speed and handoff timing, and 20 on the
 1. **Runtime.** Exercise short reads, warm and follow-up scans, worker exits, staged downloads and each script's normal route. Reproduce a failure or compare equivalent output before proposing a change. Tune the transition at fault and repeat the same input.
 2. **Public pages.** Match short asks, commands, diagrams, script rows and evidence to the routes people use. A page has one editor, with separate readers checking its claims and examples.
 3. **Draft readback.** Run the focused reproductions, catalogue and links, then the Windows suite and GitHub checks. Keep the proof on draft #21.
+4. **Local install.** Set up the verified draft plugin for this Loadout checkout. Read back the installation scope, plugin and bundled skills. Check the four Codex project skills from a fresh prompt preview.
