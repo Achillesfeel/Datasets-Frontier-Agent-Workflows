@@ -39,26 +39,35 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--against", metavar="OTHER")
     a = ap.parse_args()
+    for directory in (a.folder, a.against):
+        if directory is not None and not os.path.isdir(directory):
+            ap.error(f"not a directory: {directory}")
     mine, other = list(walk(a.folder)), list(walk(a.against)) if a.against else []
     sizes = collections.Counter(s for _, s in mine)
     theirs = {s for _, s in other}
-    need = [p for p, s in mine if s and (s in theirs if a.against else sizes[s] > 1)] + [p for p, s in other if s in sizes]
+    need = [p for p, s in mine if s and (s in theirs if a.against else sizes[s] > 1)] + [p for p, s in other if s and s in sizes]
     with ThreadPoolExecutor(8) as pool:
         sums = dict(zip(need, pool.map(digest, need)))
     rel = lambda p: os.path.relpath(p, a.folder)  # noqa: E731
     if a.against:
-        there = {sums.get(p): p for p, _ in other if sums.get(p)}
-        same = [(p, there[sums[p]]) for p, _ in mine if sums.get(p) in there]
-        only = [p for p, _ in mine if sums.get(p) not in there]
-        print(f"{len(same)} of {len(mine)} files are also in {a.against}\n{len(only)} are only here:")
+        there = {sums[p] for p, _ in other if sums.get(p)}
+        other_has_empty = 0 in theirs
+        only = [p for p, s in mine if (s or not other_has_empty) and sums.get(p) not in there]
+        print(f"{len(mine) - len(only)} of {len(mine)} files are also in {a.against}\n{len(only)} are only here:")
         print("\n".join(rel(p) for p in only[:200]))
         return
     print(f"{len(mine):,} files, {sum(s for _, s in mine) / 1e6:,.1f} MB\n")
-    for title, key in (("folder", lambda p: rel(p).split(os.sep)[0] if os.sep in rel(p) else "."), ("kind", lambda p: Path(p).suffix.lower() or "none")):
+
+    def top_folder(p):
+        first, separator, _ = rel(p).partition(os.sep)
+        return first if separator else "."
+
+    for title, key in (("folder", top_folder), ("kind", lambda p: Path(p).suffix.lower() or "none")):
         n, size = collections.Counter(), collections.Counter()
         for p, s in mine:
-            n[key(p)] += 1
-            size[key(p)] += s
+            group = key(p)
+            n[group] += 1
+            size[group] += s
         print(f"by {title}\n" + "\n".join(f"{s / 1e6:>10,.1f} MB {n[k]:>8,}  {k}" for k, s in size.most_common(15)) + "\n")
     groups = collections.defaultdict(list)
     for p, s in mine:

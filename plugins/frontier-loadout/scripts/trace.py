@@ -183,7 +183,7 @@ def call(body, wait=600):
         if n["version"] != version() and not body.get("stop"):
             call({"stop": True})
             return None
-        with socket.create_connection(("127.0.0.1", n["port"]), timeout=3) as s:
+        with socket.create_connection(("127.0.0.1", n["port"]), timeout=min(0.25, wait)) as s:
             s.settimeout(wait if body.get("ping") or body.get("stop") else None)        # a question has as long as it needs. If the crew dies, the line drops
             s.sendall(json.dumps({**body, "key": n["key"]}).encode() + b"\n")
             for line in s.makefile(encoding="utf-8"):
@@ -232,9 +232,10 @@ def main():
         note().parent.mkdir(exist_ok=True)
         with open(note().with_suffix(".log"), "w") as log:
             subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", "--stay", str(a.stay)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=Path.home(), env=env, **how)
-        for _ in range(100):
+        until = time.monotonic() + 10
+        while time.monotonic() < until:
             time.sleep(0.1)
-            if note().is_file() and version() in json.loads(note().read_text(encoding="utf-8") or "{}").get("version", ""):
+            if call({"ping": True}, wait=0.1) is not None:
                 got = call(body)
                 break
     if got is None:

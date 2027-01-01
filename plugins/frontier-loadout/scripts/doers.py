@@ -29,6 +29,7 @@ never chained onto another command: run it as its own call after you have read t
 
 
 async def run(a):
+    claude = shutil.which("claude") or sys.exit("doers: Claude Code (claude) is not on PATH")
     task, t0, stats, spent = Path(a.task[1:]).read_text(encoding="utf-8-sig") if a.task.startswith("@") else a.task, time.time(), {}, [0.0]
     folders = [Path(f).resolve() for f in a.folders]
     if a.copies:
@@ -46,6 +47,13 @@ async def run(a):
         extra, tools, first = ["--plugin-dir", str(kit)], a.tools + ",Skill", f"/with:{Path(a.skill[0]).resolve().name} "       # named on the first line, it loads
     s = stats.setdefault(a.model, dict(workers=0, turns=0, usd=0.0, tokens_in=0, tokens_out=0))
 
+    async def stop(worker):
+        try:
+            await asyncio.to_thread(off, worker)
+        except ProcessLookupError:
+            pass
+        await worker.wait()
+
     async def one(folder):
         async with room:
             if stopped:
@@ -53,10 +61,14 @@ async def run(a):
             if spent[0] + a.budget_usd > a.cap_usd:
                 return folder, False, "not started: the cap is reached"
             spent[0] += a.budget_usd                    # held while it works
-            p = await asyncio.create_subprocess_exec(
-                shutil.which("claude"), "-p", "--model", a.model, "--tools", tools, "--allowedTools", tools, *extra, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
-                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "stream-json", "--verbose", "--include-partial-messages", cwd=folder, env=env,
-                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=1 << 26, **quiet())
+            try:
+                p = await asyncio.create_subprocess_exec(
+                    claude, "-p", "--model", a.model, "--tools", tools, "--allowedTools", tools, *extra, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
+                    '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "stream-json", "--verbose", "--include-partial-messages", cwd=folder, env=env,
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=1 << 26, **quiet())
+            except OSError as e:
+                spent[0] -= a.budget_usd
+                return folder, False, f"could not start worker: {e}"
             known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
             ask = f"{first}{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
             try:
@@ -67,11 +79,18 @@ async def run(a):
                 while line := await asyncio.wait_for(p.stdout.readline(), a.timeout):       # it has as long as it needs, while it shows it is at work
                     if b'"result"' in line and line.startswith(b"{") and (got := json.loads(line)).get("type") == "result":
                         row = got
+                        break
             except (asyncio.TimeoutError, ValueError, OSError) as e:
-                off(p)
+                await stop(p)
                 return folder, False, f"it went quiet for {a.timeout:g} s and was taken off. Its work so far is in the folder" if isinstance(e, asyncio.TimeoutError) else "it did not finish"
             if not row:
                 return folder, False, "it ended without an answer"
+            # The result ends a print-mode run. Give the launcher time to exit,
+            # then reclaim it if it still has the output pipe open.
+            try:
+                await asyncio.wait_for(p.wait(), 0.2)
+            except asyncio.TimeoutError:
+                await stop(p)
             if row.get("is_error") and LIMIT.search(str(row.get("result"))):
                 stopped.append(str(row.get("result"))[:120])
             usd, use = float(row.get("total_cost_usd") or 0), row.get("usage") or {}

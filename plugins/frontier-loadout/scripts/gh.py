@@ -22,10 +22,13 @@ def get(path, *more):
         return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr.strip()[:300]}
     except ValueError:
         pages, at, text = [], 0, r.stdout.strip()          # one list for each page, back to back
+        decoder = json.JSONDecoder()
         try:
             while at < len(text):
-                page, at = json.JSONDecoder().raw_decode(text, at)
-                pages += page if isinstance(page, list) else [page]
+                page, at = decoder.raw_decode(text, at)
+                pages.extend(page if isinstance(page, list) else [page])
+                while at < len(text) and text[at].isspace():
+                    at += 1
             return pages
         except ValueError:
             return r.stdout
@@ -43,15 +46,42 @@ def main():
     more = [*(["--paginate"] if a.all else []), *(["--jq", a.jq] if a.jq else [])]
     with ThreadPoolExecutor(8) as pool:
         if a.prs:
-            repos = [n for r in a.prs for n in ([r] if "/" in r else get(f"users/{r}/repos?per_page=100", "--paginate", "--jq", ".[].full_name").split())]
-            pulls = [(r, p) for r, ps in zip(repos, pool.map(get, [f"repos/{r}/pulls?per_page=100" for r in repos])) for p in (ps if isinstance(ps, list) else [])]
+            bad = False
+
+            def failed(label, answer):
+                nonlocal bad
+                if isinstance(answer, dict) and "error" in answer:
+                    print(f"{label}: {answer['error']}", file=sys.stderr)
+                    bad = True
+                    return True
+                return False
+
+            def repositories(name):
+                if "/" in name:
+                    return [name]
+                answer = get(f"users/{name}/repos?per_page=100", "--paginate", "--jq", ".[].full_name")
+                return answer.split() if isinstance(answer, str) else answer
+
+            repos = []
+            for name, answer in zip(a.prs, pool.map(repositories, a.prs)):
+                if not failed(name, answer):
+                    repos.extend(answer)
+            pulls = []
+            for repo, answer in zip(repos, pool.map(get, [f"repos/{repo}/pulls?per_page=100" for repo in repos])):
+                if not failed(repo, answer) and isinstance(answer, list):
+                    pulls.extend((repo, pull) for pull in answer)
             whole = pool.map(get, [f"repos/{r}/pulls/{p['number']}" for r, p in pulls])
             checks = pool.map(get, [f"repos/{r}/commits/{p['head']['sha']}/check-runs?per_page=100" for r, p in pulls])
             for (r, p), c, w in zip(pulls, checks, whole):
-                ends = [x["conclusion"] or x["status"] for x in c.get("check_runs", [])]
-                word = "none" if not ends else "red" if "failure" in ends else "green" if set(ends) <= {"success", "skipped", "neutral"} else "running"
-                print(f"{r}#{p['number']}\t{'draft' if p['draft'] else 'ready'}\tchecks {word}\t{w.get('mergeable_state') or '?'}\t{p['title']}")
-            return 0
+                label = f"{r}#{p['number']}"
+                if failed(f"{label} checks", c):
+                    word = "?"
+                else:
+                    ends = [x["conclusion"] or x["status"] for x in c.get("check_runs", [])]
+                    word = "none" if not ends else "red" if "failure" in ends else "green" if set(ends) <= {"success", "skipped", "neutral"} else "running"
+                failed(label, w)
+                print(f"{label}\t{'draft' if p['draft'] else 'ready'}\tchecks {word}\t{w.get('mergeable_state') or '?'}\t{p['title']}")
+            return int(bad)
         rows = dict(zip(a.paths, pool.map(lambda p: get(p, *more), a.paths)))
     text = json.dumps(rows, indent=1, ensure_ascii=False)
     if a.out:
