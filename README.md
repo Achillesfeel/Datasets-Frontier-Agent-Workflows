@@ -18,7 +18,7 @@ Frontier Loadout gives Claude Code and Codex ways to read a checkout, search for
 | **“What fills this folder, or what’s only here?”** | Use `files.py FOLDER` for an inventory or add `--against OTHER` to compare copies by content. | File sizes, duplicate space or files unique to the first folder. |
 | **“Fix this failing check.”** | Use `bare-worker-fix` with `loop.py`. The same script drives `bare-worker-swarm` for a set of readings that need synthesizing. | A candidate patch and check result, or a combined answer. `send.py --read` can return readings by file. |
 | **“Build and check these pieces together.”** | Use `bare-worker-build` with `build.py`. Use `skilled-worker` with `doers.py` for independent work in assigned folders. | Staged files and check results, or changes and a return from each assigned folder. |
-| **“Which script does this, and what was measured?”** | Run `db.py --script NAME` with a script or skill name. | The current route, a working example and any linked evidence. |
+| **“Which script does this, and what was measured?”** | Run `db.py --script NAME` with a script name or a skill alias from the catalogue. | The current route, a working example and any linked evidence. |
 
 A bare worker gets a request and its packet in a fresh model run. A skilled worker gets tools in an assigned folder and can use a supplied skill. A direct read, a search or a checked packet can be the whole job. When a search misses a file you need, read its source directly or pass the named range to the packer. [Coverage and exact-read proof](research/EVIDENCE.md#checking-a-large-file)
 

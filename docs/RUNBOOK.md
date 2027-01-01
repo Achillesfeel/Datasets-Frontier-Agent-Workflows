@@ -19,7 +19,7 @@ What to check when a command stops or returns less than you need. `S` in the tab
 | Wave reports that it could not check out the small files | Read the Git error. Retry the same command after fixing the cause. [Staged checkout proof](../research/EVIDENCE.md#staged-checkout-and-transfer-timing) |
 | A batch or Prefetch says `STILL GOING`, `REFUSED` or `FAILED` | [Recover the requested results](#recover-a-partial-batch-or-prefetch) |
 | A packet is cut short or a handoff needs proof | [Check the saved packet](#check-a-packet-before-handoff) against the requested lines |
-| A current script name or a current or earlier skill name | `python S/db.py --script NAME` gives the current script, command and linked evidence. Full-text search can find earlier script names |
+| A script name or a current or earlier skill alias in the catalogue | `python S/db.py --script NAME` gives the current script, command and linked evidence. Full-text search can find earlier script names |
 | Pick up a stopped Codex job | Open its active plan or pickup note and read the current checkout with preload. [Work at risk and resuming](codex-entry-points.md#work-at-risk-and-resuming) |
 | Check what a move or cleanup might lose | Inspect the named checkout, upstream evidence, stashes and other worktrees. [Read-only Git preflight](codex-entry-points.md#read-only-git-preflight) |
 | A Codex hook is missing or still asks for review | Read the handler, source and trust state in `/hooks` or desktop **Settings → Hooks**. [Host setup](codex-entry-points.md#host-setup-and-hooks) |

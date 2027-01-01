@@ -44,7 +44,7 @@ Your request → useful next result
 | [`build.py`](../plugins/frontier-loadout/scripts/build.py) | A brief for a multi-piece job and an optional check | A staged build, its files, review and progress records | `bare-worker-build`, with `loop.py` for checked rounds |
 | [`doers.py`](../plugins/frontier-loadout/scripts/doers.py) | A task, assigned folders or project copies, with an optional packet or skill | Tool-enabled worker returns and any edits in their assigned folders | `skilled-worker` |
 | [`crew.py`](../plugins/frontier-loadout/scripts/crew.py) | Model and brief, with project context when supplied | Worker answers, usage and limits. Also provides project lookups and receipt writing | Shared code for `trace.py`, `loop.py`, `send.py`, `doers.py` and `build.py` |
-| [`db.py`](../plugins/frontier-loadout/scripts/db.py) | A current script name, a current or earlier skill name, search terms, SQL or a request for recent runs | Script details with evidence, research rows or local receipts | Reads shipped `frontier.db` or the local runs database. Its receipt path helper is shared with `crew.py` and `trace.py` |
+| [`db.py`](../plugins/frontier-loadout/scripts/db.py) | A script name or mapped skill alias, search terms, SQL or a request for recent runs | Script details with evidence, research rows or local receipts | Called by Claude's `preload` and the Codex evidence skill. Reads the shipped catalogue or local receipts. Its receipt path helper is shared with `crew.py` and `trace.py` |
 
 ## Repository tools
 
