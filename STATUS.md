@@ -4,7 +4,7 @@ Read back on 1 January 2027. Change a line when the thing changes.
 
 ## Works
 
-- **All thirteen scripts** pass their tests on Linux and Windows, with Python 3.10 and 3.13. The tests use a stand-in for the models.
+- **All fifteen scripts** pass their tests on Linux and Windows, with Python 3.10 and 3.13. The tests use a stand-in for the models.
 - **Installed from this repository** on four Windows logins, with all eight skills listed in a new chat.
 - **With real models, on Linux:** every script. **On a Windows laptop with an NVIDIA card:** preload, burst, payload, tracers and one-shot.
 - **The graphics card** indexed 1,500 pieces of code in 3.8 s on that laptop.

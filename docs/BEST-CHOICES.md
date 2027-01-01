@@ -27,6 +27,12 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 **Why:** putting the code first took word search from 37 to 48 of 54. A small meaning model added one more.
 **Beat it with:** a search that finds more of the 54 in as little time.
 
+## How does a chat come to use it?
+
+**Today** (1 Jan 2027): a helper with five tools that starts with the chat, and two hooks that fetch.
+**Why:** a hook that only reminded was followed 0 times in 29. With better descriptions, 21 of 27 made-up requests loaded a skill. A tool sits beside Bash, so there is nothing to remember, and a hook that brings the code needs no answer.
+**Beat it with:** a higher share of real project jobs using it, counted from the chat records.
+
 ## Why one plugin and not two?
 **Today:** Frontier Loadout holds what were Prefetch and Bare Agents.
 **Why:** the finding and the sending are one job, and a chat had to pick between them.

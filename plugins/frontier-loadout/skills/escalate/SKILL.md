@@ -5,6 +5,8 @@ description: "Load this for any fix that a command can prove, before you edit th
 
 # Escalate
 
+**If this chat has the loadout's `fix` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+
 ```sh
 python "${CLAUDE_SKILL_DIR}/../../scripts/loop.py" "THE BRIEF" --root PROJECT --check "python -m pytest -q tests/test_pages.py"
 ```

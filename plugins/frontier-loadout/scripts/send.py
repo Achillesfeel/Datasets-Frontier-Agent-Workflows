@@ -3,8 +3,9 @@
 
   send.py "Which function here can lose a user's file? Name the line." --packets FOLDER --model haiku --out ANSWERS
   send.py "Write the tests this is missing" --about PROJECT late_fee src/pages.py:40 --model sonnet
+  send.py "Every defect that was not closed, with its date" --read PROJECT "notes/*.md" --model sonnet
 
-The second is the smallest job there is: it packs each place full, gives each to one bare agent, and prints what comes back.
+The last reads every line of many files, and is the cheapest way to miss nothing. The second is the smallest job there is: it packs each place full, gives each to one bare agent, and prints what comes back.
 
 Bare agents have no tools. Files are packed together up to --fill characters a bare agent, and every .md file gets its own answer file. A file
 NAME.task beside NAME.md is that file's own question, with a bare agent to itself. Run it again and only the ones without an answer are sent.
@@ -29,6 +30,13 @@ def split(text, n):
 
 async def run(a):
     t0 = time.time()
+    if a.read:                      # packed first, so the cheapest way to miss nothing is one command
+        a.packets = str(Path(tempfile.mkdtemp(prefix="packets-")) / "p")
+        a.out = a.out or tempfile.mkdtemp(prefix="answers-")
+        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.read[0], "--fill", str(a.fill), "--out", a.packets, *a.read[1:]], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if got.returncode or got.stdout.startswith("0 "):
+            raise SystemExit(got.stderr or f"no text file there matches {' '.join(a.read[1:])}")
+        a.fill = 1
     if a.about:
         a.packets, a.fill = tempfile.mkdtemp(prefix="packets-"), 1
         a.out = a.out or tempfile.mkdtemp(prefix="answers-")
@@ -82,7 +90,7 @@ async def run(a):
     why = why or (next((f"{type(g).__name__}: {g}" for g in got if isinstance(g, Exception)), "the rest gave no answer that could be matched to a file. See *.unread.txt") if n < len(todo) else "")
     remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
-    if a.about:
+    if a.about or a.read:
         print("\n" + "\n\n".join(f"## {p.stem}\n{(out / p.name).read_text(encoding='utf-8').strip()}" for p in todo if (out / p.name).is_file()))
     return 0 if n == len(todo) else 11 if crew.limit else 1
 
@@ -92,6 +100,7 @@ def main():
     ap.add_argument("ask", help="the question, or @FILE")
     ap.add_argument("--packets", metavar="FOLDER")
     ap.add_argument("--about", nargs="+", metavar=("PROJECT", "PLACE"), help="pack these places and give each to one bare agent")
+    ap.add_argument("--read", nargs="+", metavar=("PROJECT", "GLOB"), help="read every line of the files that match, about --fill characters to a bare agent")
     ap.add_argument("--out", metavar="FOLDER")
     ap.add_argument("--model", default="haiku", choices=("haiku", "sonnet", "opus", "fable"))
     ap.add_argument("--cap-usd", type=float, default=5.0)
@@ -99,8 +108,8 @@ def main():
     ap.add_argument("--at-once", type=int, default=40)
     ap.add_argument("--timeout", type=float, default=600)
     a = ap.parse_args()
-    if not a.about and not (a.packets and a.out) or a.about and len(a.about) < 2:
-        ap.error("give --packets FOLDER --out FOLDER, or --about PROJECT PLACE")
+    if not a.about and not a.read and not (a.packets and a.out) or len(a.about or "ab") < 2 or len(a.read or "ab") < 2:
+        ap.error("give --packets FOLDER --out FOLDER, --about PROJECT PLACE or --read PROJECT GLOB")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a.turns = 0
     return asyncio.run(run(a))

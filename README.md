@@ -2,7 +2,7 @@
 
 **Cheap models get real work right when the ask is exact and something checks the answer. Frontier Loadout does the rest: it packs what they need, sends them out, and brings one finished thing back to your chat.**
 
-It is one plugin for Claude Code: eight skills, each run by small scripts. The work goes to **bare agents**. Each is a fresh model run that gets one job and one file with everything the job needs, and then it is gone. Only the answer comes back to your chat.
+It is one plugin for Claude Code. It starts with every chat and puts five tools beside Bash, with eight skills behind them for the bigger jobs. The work goes to **bare agents**. Each is a fresh model run that gets one job and one file with everything the job needs, and then it is gone. Only the answer comes back to your chat.
 
 ## What the evidence says
 
@@ -29,6 +29,22 @@ And what did not help: giving Haiku a skill for plain repairs, telling a reviewe
 
 Most of these are one or two runs. The [evidence](research/EVIDENCE.md) says which.
 
+## It is always on
+
+Open a project and it is held in memory. Send a message, and the code it is about is already there. Then the chat has these beside Bash:
+
+| Tool | What it does | Cost |
+|---|---|---|
+| `burst` | Many commands and files in one call | free |
+| `find` | Code by what it does, with its callers, tests and docs | free |
+| `ask` | A cheap agent on each question, or on every line of a pile of files | under a cent a question |
+| `write` | Tests, a page or a note, from a full packet | a few cents |
+| `fix` | A fix that a command can prove, from the cheapest model up | 20 to 45 cents |
+
+The paid ones stop at US$2 for each chat, or at `FRONTIER_CAP_USD`. The project is read and kept on your computer, under `~/.frontier`. Only what `ask`, `write` and `fix` need goes to the models.
+
+To switch the two hooks off, run `scripts/hook.py off`. To switch off the tools as well, turn the plugin off.
+
 ## The eight skills
 
 You do not have to call them. Each says when to load it, and Claude can load it by itself.
@@ -53,7 +69,7 @@ The first three run no Claude model of their own.
 /plugin install frontier-loadout@frontier-loadout
 ```
 
-It needs Claude Code, Python 3.10 or later, and Git. The bare agents run on your own Claude sign-in or key, and they are sent parts of your project. Every paid script has a cap, `--cap-usd`: US$1 for questions, 5 for most, 10 for agents with tools, 25 for the builder. It stops new agents, and answers already on their way can take it a little over.
+It needs Claude Code, Python 3.10 or later, and Git. Where Python is only called `python3`, set `FRONTIER_PYTHON=python3` for the helper. The bare agents run on your own Claude sign-in or key, and they are sent parts of your project. Every paid script has a cap, `--cap-usd`: US$1 for questions, 5 for most, 10 for agents with tools, 25 for the builder. It stops new agents, and answers already on their way can take it a little over.
 
 To search by meaning as well as by words, clone the repository and run this in it, once on each computer:
 
@@ -61,9 +77,9 @@ To search by meaning as well as by words, clone the repository and run this in i
 python plugins/frontier-loadout/scripts/lane.py setup .
 ```
 
-## Make every chat reach for it
+## Make every chat reach for the skills too
 
-Put this in your `CLAUDE.md`:
+The tools and hooks need nothing from you. For the skills, put this in your `CLAUDE.md`:
 
 ```md
 Reach for the Frontier Loadout first. For many jobs it is cheaper and faster than a chat doing the same work itself. Each skill says when to load it, so go by its own description.
