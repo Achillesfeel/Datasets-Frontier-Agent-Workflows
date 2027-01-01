@@ -1,6 +1,6 @@
 # Claude Code · Frontier Loadout
 
-One ask in, one finished thing out. A Claude Code plugin: a helper with five tools, two hooks and nine skills, on fifteen scripts.
+One ask in, one finished thing out. A Claude Code plugin: a helper with five tools, two hooks and nine skills, on sixteen scripts.
 
 ## Go here
 

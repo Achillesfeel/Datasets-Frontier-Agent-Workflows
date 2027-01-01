@@ -172,6 +172,7 @@ class Loop:
             some, late = await asyncio.wait(late, timeout=None if len(late) > len(tasks) // 5 else max(3, 0.5 * (time.time() - t)), return_when=asyncio.FIRST_COMPLETED)
             done |= some
             if not some:
+                self.say(f"  {len(late)} of {len(tasks)} were far behind the rest, and were left out")
                 for x in late:
                     x.cancel()
                 await asyncio.gather(*late, return_exceptions=True)
@@ -417,7 +418,7 @@ def main():
     ap.add_argument("--turns", type=int, default=4, help="rounds of looking each bare agent has (default 4)")
     ap.add_argument("--cap-usd", type=float, default=5.0, help="starts no bare agent past this (default 5)")
     ap.add_argument("--at-once", type=int, default=40, help="workers at one time, about 90 MB each (default 40)")
-    ap.add_argument("--timeout", type=float, default=600, help="seconds for one answer or check (default 600)")
+    ap.add_argument("--timeout", type=float, default=600, help="seconds for one check (default 600). A bare agent has as long as it needs, and is taken off after 180 quiet seconds")
     ap.add_argument("--index-model", metavar="DIR", help="the lane's search model (default: the one setup put there)")
     ap.add_argument("--out", metavar="DIR", help="a new folder for the result (default: under ~/.frontier/runs)")
     a = ap.parse_args()

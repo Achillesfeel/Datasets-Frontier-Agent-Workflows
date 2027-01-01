@@ -18,6 +18,7 @@ import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+WAIT = 100                      # at 120 seconds Claude Code puts a tool call in the background, and a chat can end before it is back
 CAP = float(os.environ.get("FRONTIER_CAP_USD") or 2)
 FITS = 26_000
 lock, spent, going = threading.Lock(), [0.0], {}
@@ -40,7 +41,7 @@ TOOLS = {
     "burst": (f"Run several shell commands and read several files in one call, side by side, and get every result back together. Use it in place of Bash and Read whenever you already know "
               f"two or more commands or files: git status, the log, tests, lint, searches. Free. Commands run in {KIND}. Anything that deletes, pushes, merges or publishes is refused: run that by itself in Bash.",
               {"commands": some("Shell commands"), "read": some("Files to show with line numbers"), "steps": {"type": "boolean", "description": "One after another, stopping at the first failure"},
-               "seconds": {"type": "number", "description": "Time for the whole list (default 110)"}, "project": PROJECT}, []),
+               "seconds": {"type": "number", "description": "How long to wait here, 100 at most. What is not through by then carries on, and the answer says how to get the rest"}, "project": PROJECT}, []),
     "find": ("Find code by what it does, or everything about a place, before you use Grep or open files. Gives the whole function, what it relies on, who uses it, its tests, docs and last changes, "
              "from a copy of the project held in memory. Free.",
              {"about": some("What it does in plain words, or names and places such as late_fee or src/billing.py:120"), "exact": some("Exact text: every line it stands on"), "wide": {"type": "boolean", "description": "Up to 25,000 characters, not 12,000"}, "project": PROJECT}, []),
@@ -130,7 +131,7 @@ def work(call, name, a):
         todo, read = a.get("commands") or [], a.get("read") or []
         if not todo and not read:
             raise ValueError("give commands or files to read")
-        return run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", a.get("seconds") or 110, "--cwd", project(a), "--", *todo)[1]
+        return run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", min(a.get("seconds") or WAIT, WAIT), "--cwd", project(a), "--", *todo)[1]
     if name == "find":
         at, about, exact, out = held(a), a.get("about") or [], a.get("exact") or [], []
         if not about and not exact:
