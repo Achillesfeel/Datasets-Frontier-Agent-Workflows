@@ -58,8 +58,44 @@ Tried on this project: 205 files, 8.35 MB, four of them big. The slow and broken
 
 - **Run by:** scripts, no model. One real Sonnet chat then used it from a plain request: 205 of 205 files, US$0.07
 - **First go:** 201 calls for 201 small files took 4.1 s. One git call replaced them
-- **Time per KB:** it sets what is told and it did not work as a limit. Twice the expected time left a frozen file hanging for over 30 s. What works is a look every 10 s: still growing, or not
+- **Time per KB, first go:** a rough guess, doubled, left a frozen file hanging for over 30 s. The measured times below replaced it
 - **Falls short:** the guess reads about twice too long. A big file that breaks starts again from nothing. Not tried on a real poor line, on Windows with GitHub, or on a huge project
+
+### A measured time for each size, and 15% more
+
+The owner's rule: measure how long each size takes, add 15%, let one late file go as missed, and give it 10% more time on the next go. The late one goes on from the byte where it stopped.
+
+**How long each size takes,** from GitHub to the cloud machine, middle of 8 alone and of 16 with 16 at once:
+
+| Size | Alone | 16 at once | Late at 15%, alone | Late at 15%, 16 at once |
+|---:|---:|---:|---:|---:|
+| 1 KB | 0.29 s | 0.31 s | 0 of 8 | 4 of 16 |
+| 10 KB | 0.28 s | 0.32 s | 0 of 8 | 5 of 16 |
+| 41 KB | 0.29 s | 0.35 s | 0 of 8 | 2 of 16 |
+| 77 KB | 0.29 s | 0.36 s | 0 of 8 | 1 of 16 |
+| 1,008 KB | 0.33 s | 0.42 s | 0 of 8 | 6 of 16 |
+| 5,568 KB | 0.52 s | 0.67 s | 1 of 8 | 5 of 16 |
+
+Over all nine sizes: 1 of 72 late alone, 30 of 144 with 16 at once. So the times are learnt while the line is busy, and the slow end is used, not the middle.
+
+**10,000 small files and 500 big ones,** 217 MB, on a 10 MB a second line, from a stand-in GitHub on the same machine:
+
+| | Plain `git clone` | Waves |
+|---|---:|---:|
+| The 10,000 small files are here | 24.2, 24.6 s | 3.1, 3.2 s |
+| All 10,500 are here | 24.2, 24.6 s | 23.7, 23.7 s |
+
+**The same mix with trouble:** 3 in 100 big fetches freeze, and 5 in 100 crawl.
+
+| Room on top of the measured time | All here, 2 runs |
+|---:|---|
+| **15%** | **27.2, 27.4 s** |
+| 50% | 28.2, 28.3 s |
+| 200% | 31.4, 34.6 s |
+| 2,000%, nearly no limit | 75.8 s, and not through after 85 s |
+
+- **Judged by:** seconds until `git status` is clean. No model took part
+- **Falls short:** the trouble and the line were made up, and the four settings ran side by side. The times per size are for one cloud machine: another computer learns its own
 
 **Tried and thrown away the same day:** handing a chat the big files in parts. Three chats each way all found 12 of 12 planted faults, and the parts took slightly longer and cost slightly more.
 
