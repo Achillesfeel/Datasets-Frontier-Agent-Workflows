@@ -19,7 +19,10 @@ On 1 January 2027 the owner looked at the push hook, which gave tests 15 seconds
 |---|---|---|---|
 | [`batch.py`](today/batch.md) | killed a job at 110 seconds and marked it FAILED | a suite that was going to pass came back as a failure | changed in a draft: a job ends when it ends |
 | [`lane.py`](today/lane.md) and the message hook | the first load was saved twice, and the hook waits 1.5 seconds | straight after loading 69,504 files, 0 of 3 messages got their code, without a word | changed in a draft: 3 of 3 |
-| `send.py`, `loop.py`, `trace.py` | an agent is stopped at 600 seconds, or 120 for a tracer | not looked into: no harm on record yet | still set by the clock |
+| `crew.py`, which `send.py`, `loop.py`, `trace.py` and `build.py` stand on | a Haiku was killed at 90 seconds, a Sonnet at 180, an Opus at 600 | a job of 1,400 lines was killed at 90, sent again, killed again, and its cost was left out. A Sonnet at work for 245 seconds was never quiet for more than 1.8 | changed in a draft: only 180 quiet seconds ends one. The same job came back whole in 185 seconds for US$0.019 |
+| `doers.py`, agents with tools | killed at 1,800 seconds | no harm on record | changed in a draft: 900 quiet seconds, and the money cap |
+| `loop.py`, the last few of a crowd | left out at half as long again as the rest | on purpose, for speed. Nobody was told | still so, but the run now says how many |
+| `loop.py` and `build.py`, the project's own check | ended at 600 and 900 seconds | a longer test suite can never pass there | still set by the clock, because a fix written by a model can run for ever |
 
 ## Judged as a group, never alone
 
