@@ -42,7 +42,7 @@ If it says **GPU NOT IN USE**, tell the person and offer the `setup` line it pri
 | The current part and its evidence | `python "${CLAUDE_SKILL_DIR}/../../scripts/db.py" --script NAME` |
 | What was measured before, what runs cost | `python "${CLAUDE_SKILL_DIR}/../../scripts/db.py" "words"`, or `--runs` |
 
-It follows changes by itself, gives the graphics card back after 30 quiet seconds, and leaves it alone while a game is using it. After 45 quiet minutes it closes by itself, and `lane.py close PROJECT` closes it now.
+It follows changes by itself, gives the graphics card back after 30 quiet seconds, and leaves it alone while a game is using it. After 45 quiet minutes it closes by itself, and your next message brings it back. `lane.py close PROJECT` closes it now.
 
 ## What to send next
 

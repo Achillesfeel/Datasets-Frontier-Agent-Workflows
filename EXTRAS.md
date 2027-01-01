@@ -51,3 +51,8 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 - Would add: more kinds of project, such as .NET, Java, PHP or a Makefile.
 - You would see: `pushed.py PROJECT` say that no test command was found.
+
+## `hook.py` › `hold`
+
+- **Would add:** the search model somebody chose with `lane.py open --model DIR`, kept for when the project comes back by itself. It comes back with the usual one today.
+- **We'd see:** search finds different places after a quiet spell, for somebody who uses `--model`.

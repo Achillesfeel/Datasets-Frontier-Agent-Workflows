@@ -11,7 +11,7 @@
       "name": "frontier-loadout",
       "source": "./plugins/frontier-loadout",
       "description": "Cheap models get real work right when the ask is exact and something checks the answer. This packs what they need, sends them out, and brings one finished thing back.",
-      "version": "1.6.1"
+      "version": "1.7.0"
     }
   ]
 }
