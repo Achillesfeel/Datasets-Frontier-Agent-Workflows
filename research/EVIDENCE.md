@@ -85,7 +85,7 @@ Three independent owner lookups now use the existing batch pool. Five paired run
 
 ### Worker readiness and completion
 
-A local Trace fixture replaced a stale registration while a request was waiting, then answered a repeat through the warm holder. A separate no-listener fixture returned a startup failure. Doers fixtures preserved the final report and usage when a launcher lingered and confirmed the process was reaped. A missing assignment folder left an independent worker's result available. These checks use model stand-ins.
+A local Trace fixture replaced a stale registration while a request was waiting, then answered a repeat through the warm holder. A separate no-listener fixture returned a startup failure. Doers fixtures preserved the final report and usage when a launcher lingered and confirmed the process was reaped. A missing assignment folder left an independent worker's result available. These checks use model stand-ins. A bare worker that exits after an intermediate source lookup now leaves no final answer, and a blocked request write uses the existing silence allowance. Rootless Loop warms the one-shot worker kind its requests actually use.
 
 ### Joining staged build files
 

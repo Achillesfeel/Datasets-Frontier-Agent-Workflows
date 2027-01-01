@@ -165,6 +165,7 @@ class Loop:
                         self.baseline[name] = previous[name]
                     else:
                         self.baseline.pop(name, None)
+        self.worker_suffix = "" if self.lane else " once"
         self.rules = LANE.format(turns=a.turns) if self.lane else ""
         self.map = self.lane.map() if self.lane else ""
         self.form = FINDINGS.format(where="path/of/file:LINE" if self.lane else "a short title")
@@ -284,7 +285,8 @@ class Loop:
         packs = self.lane.packets(a.read, a.at_once) if a.read and n == 1 else []
         self.say(f"round {n}: {len(threads)} scouts go out" + (f", and a sonnet reads each of {len(packs)} packets" if packs else ""))
         reads = [self.ask("sonnet", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs]
-        warm = [self.crew.track(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
+        pools = [(tier + self.worker_suffix, count) for tier, count in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1))]
+        warm = [self.crew.track(self.crew.warm(kind, count)) for kind, count in pools if count > len(self.crew.idle[kind])]
 
         async def scout(t):
             near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(self.lane.LOOK, t) if self.lane else ""
@@ -393,7 +395,10 @@ class Loop:
                                                            usd=round(self.crew.spent, 4), looks=self.lane.looks if self.lane else 0, rounds=self.rounds, workers=self.crew.stats), indent=1), encoding="utf-8")
 
     async def run(self):
-        warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("opus", 1), ("haiku", min(self.a.shape[0], self.a.at_once)))] + ([asyncio.ensure_future(self.lane.open())] if self.lane else [])
+        pools = (("opus", 1), ("haiku", min(self.a.shape[0], self.a.at_once)))
+        warm = [asyncio.ensure_future(self.crew.warm(tier + self.worker_suffix, count)) for tier, count in pools]
+        if self.lane:
+            warm.append(asyncio.ensure_future(self.lane.open()))
         code = 1
         try:
             for n in range(0 if self.a.check and self.lane and not self.best and not self.a.whole else 1, self.a.rounds + 1):

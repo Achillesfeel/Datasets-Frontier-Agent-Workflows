@@ -91,7 +91,7 @@ class Crew:
     async def turn(p, text, silent):
         """It has as long as it needs. Every word it writes shows that it is still at work."""
         p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
-        await p.stdin.drain()
+        await asyncio.wait_for(p.stdin.drain(), silent)
         while line := await asyncio.wait_for(p.stdout.readline(), silent):
             if b'"result"' in line and line.startswith(b"{") and (row := json.loads(line)).get("type") == "result":
                 return row
@@ -151,7 +151,7 @@ class Crew:
             except asyncio.CancelledError:
                 await self.stop(p)
                 raise
-            return said
+            return got.result() if got.done() else None
 
     async def stop(self, p):
         """End the worker, reap it, and release our pipe handles even if a helper inherited them. Its answer is in already, so nobody waits for it to go by itself."""

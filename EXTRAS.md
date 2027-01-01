@@ -7,6 +7,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - **Would add:** the cost of the turn in which a bare worker ran out of time. That turn is not counted today.
 - **We'd see:** the bill is higher than the run said.
 
+## `crew.py` › `Crew.turn`
+
+- **Would add:** recognise that a worker has exited even when a helper still holds its output pipe open.
+- **We'd see:** a failed turn can wait for the silence timeout before it reports no answer. The timing fixture reproduced it with an inherited pipe.
+
 ## `crew.py` › `Lane.refresh`
 
 - **Would add:** a way for a check in a project copy to use dependencies that Git ignores, such as an existing `node_modules` folder.
