@@ -15,7 +15,7 @@ List every command you already know the job needs, and send them in one go.
 | Steps in order | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" --steps "npm ci" "npm test" "npm run build"` |
 | A step that failed, now fixed | the same with `--from 2` |
 | Waves: all of these, then all of those | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" "build a" "build b" --then "test a" "test b"` |
-| Something slow | `--deadline 1800`, in the background. The normal clock is 110 s, just inside a tool call |
+| Something slow | Nothing extra. After 110 s the call comes back with what is ready and the rest carries on. Run the `--more` line it gives you for the rest. `--stop` ends it |
 | GitHub reads | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" repos/O/R/pulls/1 repos/O/R/commits/main --jq .title`, with `--all` for every page |
 | Every open pull request, its checks, can it merge | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" --prs O/R OTHER_OWNER` |
 

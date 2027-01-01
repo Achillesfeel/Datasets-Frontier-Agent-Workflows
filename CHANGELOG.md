@@ -1,5 +1,11 @@
 # Changes
 
+## Not released yet
+
+- **A job in `burst` ends when it ends, never because the clock ran out.** A test suite that needed more than 110 seconds used to be killed and marked FAILED. Now the call comes back with what is ready, the rest carries on, and `--more` brings it. `--stop` ends it, and so does stopping the call itself.
+- **The message hook answers straight after a big project has loaded.** The first load was saved to disk twice, and questions waited behind the second save. On 69,504 files the hook gave up 3 times out of 3. Now it answers 3 out of 3.
+- A huge project is looked over after the hook's question, not before it. A slow `git status` no longer costs the whole opening note.
+
 ## Frontier Loadout 1.2.1, 1 January 2027
 
 Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.

@@ -26,3 +26,8 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 - **Would add:** a mark for how sure an answer is.
 - **We'd see:** an answer that says it did not see the lines gets used as if it had.
+
+## `batch.py` › `watch`
+
+- Would add: clearing out the folder of a list nobody came back for.
+- You would see: `batch-` folders left in the computer's temporary folder.

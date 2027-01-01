@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -193,9 +194,29 @@ def test_send_and_doers(shop):
     assert (shop.tmp / "work/copy2/made.txt").is_file() and not (shop.root / "made.txt").exists()
 
 
-def test_batch_keeps_what_is_done_when_time_runs_out(shop):
-    out = shop("batch", "echo quick", "sleep 30", "3: exit 3", "--deadline", "3", code=1)
-    assert "quick" in out and "2/3 FAILED, exit 124" in out and "3/3 ok" in out
+def test_a_job_ends_when_it_ends_and_never_by_the_clock(shop):
+    out = shop("batch", "echo quick", "echo begun; sleep 4; echo suite passed", "3: exit 3", "echo after", "--at-once", "2", "--deadline", "2", code=3)
+    assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out                       # a place is free as soon as its job ends
+    assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
+    at = out.split('--more "')[1].split('"')[0]
+    rest = shop("batch", "--more", at)
+    assert "2/4 ok" in rest and "suite passed" in rest and "4 passed" in rest and "quick" not in rest and not Path(at).exists()
+    assert "1/1 FAILED, exit 124" in shop("batch", "sleep 30", "--timeout", "1", code=1)      # only when it was asked for
+    at = shop("batch", "--steps", "sleep 30", "echo never", "--deadline", "1", code=3).split('--more "')[1].split('"')[0]
+    out = shop("batch", "--stop", at, code=1)
+    assert "stopped, as asked" in out and "never" not in out and not Path(at).exists()
+
+
+def test_a_call_that_is_cut_off_takes_its_jobs_with_it(shop):
+    p = subprocess.Popen([sys.executable, str(SCRIPTS["batch"]), "sleep 3; echo late > late.txt"], cwd=shop.root, env=shop.env, stdout=subprocess.DEVNULL)
+    time.sleep(1.2)
+    p.kill()
+    p.wait()
+    time.sleep(3)
+    assert not (shop.root / "late.txt").exists()
+
+
+def test_batch_keeps_to_its_list(shop):
     assert "beside" in shop("batch", "sleep 20 &" if os.name != "nt" else "echo x", "echo beside", "--read", "gone.py") and "tax" in shop("batch", "--read", "gone.py", "tax.py")
     assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
 
@@ -252,6 +273,25 @@ def test_the_hooks_fetch_and_never_get_in_the_way(shop):
     shop("hook", "off")
     assert hook("message", prompt="late_fee charges too much on day one") == ""
     shop("hook", "on")
+
+
+def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatch):
+    monkeypatch.setenv("HOME", str(shop.tmp))
+    monkeypatch.setenv("USERPROFILE", str(shop.tmp))
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import lane
+    (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 2\n")
+    held, looks = lane.Held(shop.root, None), []
+    monkeypatch.setattr(held, "refresh", lambda: looks.append(1))
+    held.gap, held.checked = 3, 0                                   # too big to look over each time, and last seen long ago
+    (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 3 + 0\n")
+    found = held.near("late_fee charges too much on day one")
+    assert looks == [] and held.late and "days * 3" in found[0][2] and found[0][1] == 1        # from memory, and still true
+    (shop.root / "fees.py").unlink()
+    assert held.near("late_fee charges too much on day one") == []
+    held.gap = 0
+    held.near("late_fee charges too much on day one")
+    assert looks == [1] and not held.late                           # a small one is looked over first, as before
 
 
 def test_batch_in_waves(shop):

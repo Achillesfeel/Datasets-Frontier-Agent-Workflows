@@ -108,7 +108,7 @@ class Model:
 class Held:
     def __init__(self, root, model, step=lambda x: None, ready=lambda x: None):
         import sqlite3
-        self.step, self.ready, self.vecs, self.busy = step, ready, [], True
+        self.step, self.ready, self.vecs, self.busy, self.late = step, ready, [], True, False
         step("getting the search model ready")
         self.root, self.dir, self.models, self.why = Path(root).resolve(), home(root), [], "words only"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -172,7 +172,7 @@ class Held:
                 if time.time() - saved > 30:            # stopped half way, it goes on from here next time
                     self.db.backup(self.disk)
                     saved = time.time()
-        if wrote or now != old:
+        if wrote or now != old and not self.busy:       # the first load was saved above. Saving it twice kept the first questions waiting
             self.db.backup(self.disk)
         if self.models and (wrote or now != old or not self.vecs):
             np, self.ids = self.models[0].np, [r[0] for r in self.db.execute("select id from chunks order by id")]
@@ -219,9 +219,12 @@ class Held:
         return out[:n]
 
     def near(self, said, n=3):
-        """The places a message is about: those that share two or more of its uncommon words, or a name. Often none. By words only, so it never waits for the graphics card."""
-        if not self.busy and time.time() - self.checked > self.gap:
+        """The places a message is about: those that share two or more of its uncommon words, or a name. Often none. By words only, so it never waits for the graphics card.
+        A hook asks this and cannot wait, so a huge project is answered from memory first and looked over again afterwards."""
+        self.late = not self.busy and time.time() - self.checked > self.gap
+        if self.late and not self.gap:
             self.refresh()
+            self.late = False
         weight = {}
         for w in list(dict.fromkeys(re.findall(r"[A-Za-z_]\w{2,}", said)))[:60]:
             part = " ".join(w.replace("_", " ").split())
@@ -241,6 +244,9 @@ class Held:
             at = max(range(len(lines)), key=lambda i: sum(v for w, v in weight.items() if w in "\n".join(lines[max(0, i - 2):i + 3]).lower()))
             top = max(0, at - 6)
             out.append((p, f + top, "\n".join(lines[top:top + 14])))
+        if self.late:                   # a file changed since the last look is shown as it is now, straight off the drive
+            fresh = [(p, self.read(f"{p}:{f}-{f + 13}")) for p, f, _ in out]
+            out = [(p, rows[0][1], "\n".join(r[2] for r in rows)) for p, rows in fresh if rows and rows[0][1]]
         return out
 
     def find(self, text):
@@ -317,6 +323,12 @@ def hold(a):
     server.timeout = 10
     while not server.stop and time.time() - last[0] < 2700:         # 45 quiet minutes and it goes home
         server.handle_request()
+        if held and held[0].late:                   # the answer has gone, so now there is time to look over the project
+            held[0].late = False
+            try:
+                held[0].refresh()
+            except Exception as e:
+                print(f"{type(e).__name__}: {e}", flush=True)
         for m in held[0].models if held and not held[0].busy else []:
             m.rest()
         if not live.is_file() or key not in live.read_text():       # another holder took over, so this one goes home

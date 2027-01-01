@@ -40,7 +40,7 @@ TOOLS = {
     "burst": (f"Run several shell commands and read several files in one call, side by side, and get every result back together. Use it in place of Bash and Read whenever you already know "
               f"two or more commands or files: git status, the log, tests, lint, searches. Free. Commands run in {KIND}. Anything that deletes, pushes, merges or publishes is refused: run that by itself in Bash.",
               {"commands": some("Shell commands"), "read": some("Files to show with line numbers"), "steps": {"type": "boolean", "description": "One after another, stopping at the first failure"},
-               "seconds": {"type": "number", "description": "Time for the whole list (default 110)"}, "project": PROJECT}, []),
+               "seconds": {"type": "number", "description": "How long to wait here (default 110). What is not through by then carries on, and the answer says how to get the rest"}, "project": PROJECT}, []),
     "find": ("Find code by what it does, or everything about a place, before you use Grep or open files. Gives the whole function, what it relies on, who uses it, its tests, docs and last changes, "
              "from a copy of the project held in memory. Free.",
              {"about": some("What it does in plain words, or names and places such as late_fee or src/billing.py:120"), "exact": some("Exact text: every line it stands on"), "wide": {"type": "boolean", "description": "Up to 25,000 characters, not 12,000"}, "project": PROJECT}, []),
