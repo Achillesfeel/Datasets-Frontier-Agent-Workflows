@@ -32,12 +32,12 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: clearing out the folder of a list nobody came back for.
 - You would see: `batch-` folders left in the computer's temporary folder.
 
-## `wave.py` › `Reader`
+## `wave.py` › `Clock.time_for`
 
-- Would add: a closer guess at how long a big file takes. It reads about twice too long, because wave 1 brings the history as well.
-- You would see: "about 15s" on a file that lands in 7.
+- Would add: a good first guess on a new computer. Until a few files of a size have landed it goes by the KB, which reads too long.
+- You would see: "about 5s" on a file that lands in one.
 
 ## `wave.py` › `fetch`
 
-- Would add: going on from where a big file stopped, and files over the size GitHub's API hands out.
-- You would see: a file of hundreds of MB start from nothing after a break, or end as NOT RIGHT.
+- Would add: waiting as long as GitHub asks, if it ever says too many requests.
+- You would see: big files end as NOT RIGHT after five goes with nothing new.

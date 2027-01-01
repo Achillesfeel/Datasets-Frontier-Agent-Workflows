@@ -314,24 +314,47 @@ def test_a_tool_call_comes_home_before_the_chat_walks_off():
     assert wait < 120 and json.loads((at / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["mcpServers"]["loadout"]["timeout"] > 1000 * wait
 
 
-def test_a_project_comes_in_waves_and_what_came_short_goes_again(shop):
+def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     git = lambda *x, at=shop.root: subprocess.run(["git", "-C", str(at), *x], capture_output=True, text=True, check=True).stdout  # noqa: E731
-    (shop.root / "big.bin").write_bytes(bytes(range(256)) * 1200)
+    data, asked = bytes(range(256)) * 1200, []
+    (shop.root / "big.bin").write_bytes(data)
     git("add", "-A")
     git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", "big")
     git("config", "uploadpack.allowFilter", "true")
     rows = [dict(mode=m, type=t, sha=h, size=int(n), path=p) for line in git("ls-tree", "-r", "-l", "HEAD").splitlines() for (m, t, h, n), p in [(line.split("\t")[0].split(), line.split("\t")[1])]]
-    (shop.tmp / "bin" / "hub.py").write_text("import json, os, subprocess, sys\nwhat = sys.argv[-1]\n"
-        f"if 'trees' in what: print({json.dumps(json.dumps(dict(tree=rows)))})\nelse:\n"
-        f"    d = subprocess.run(['git', '-C', {str(shop.root)!r}, 'cat-file', 'blob', what.split('/')[-1]], capture_output=True).stdout\n"
-        f"    again = os.path.exists({str(shop.tmp / 'once')!r}); open({str(shop.tmp / 'once')!r}, 'w').close()\n    sys.stdout.buffer.write(d if again else d[:5000])\n")
-    hub = shop.tmp / "bin" / ("gh.cmd" if os.name == "nt" else "gh")
-    hub.write_text(f'@echo off\n"{sys.executable}" "{shop.tmp / "bin" / "hub.py"}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{shop.tmp / "bin" / "hub.py"}" "$@"\n')
-    hub.chmod(0o755)
-    shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git")
+
+    class Raw(BaseHTTPRequestHandler):
+        def do_GET(self):
+            r = self.headers.get("Range")
+            asked.append(r)
+            at, _, last = r[6:].partition("-") if r else ("0", "", "")
+            part = data[int(at):int(last) + 1 if last else None]
+            self.send_response(206 if r else 200)
+            self.send_header("Content-Length", str(len(part)))
+            self.end_headers()
+            if r:
+                return self.wfile.write(part)
+            self.wfile.write(part[:5000])           # the first go stands still part way
+            self.wfile.flush()
+            time.sleep(4)
+
+        def log_message(self, *_):
+            pass
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Raw)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    hub = shop.tmp / "bin" / "hub.py"
+    hub.write_text(f"print({json.dumps(json.dumps(dict(tree=rows)))})\n")
+    gh = shop.tmp / "bin" / ("gh.cmd" if os.name == "nt" else "gh")
+    gh.write_text(f'@echo off\n"{sys.executable}" "{hub}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{hub}" "$@"\n')
+    gh.chmod(0o755)
+    shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git",
+                    FRONTIER_RAW=f"http://127.0.0.1:{server.server_port}", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
     out = shop("wave", "me/shop", "--to", shop.tmp / "copy")
-    assert out.index("small files are here") < out.index("read-back: 1") < out.index(f"{len(rows)} of {len(rows)} files are here")
-    assert (shop.tmp / "copy" / "big.bin").read_bytes() == (shop.root / "big.bin").read_bytes() and not git("status", "--porcelain", at=shop.tmp / "copy")
+    assert out.index("small files are here") < out.index("1 of 1 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
+    assert asked == ["bytes=0-0", None, "bytes=5000-"]                                       # the second go did not start again
+    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data and not git("status", "--porcelain", at=shop.tmp / "copy")
     (shop.tmp / "mine").mkdir()
     (shop.tmp / "mine" / "work.txt").write_text("x")
     shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
