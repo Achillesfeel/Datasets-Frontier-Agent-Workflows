@@ -13,6 +13,7 @@ NAME.task beside NAME.md is that file's own question, with a bare agent to itsel
 import argparse
 import asyncio
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -82,7 +83,7 @@ async def run(a):
             got = await asyncio.gather(*map(one, left), return_exceptions=True)
     finally:
         crew.close()
-        crew.empty.rmdir()
+        shutil.rmtree(crew.empty, ignore_errors=True)
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
     for f in out.glob("*.unread.txt") if n == len(todo) else []:          # the second go brought them all

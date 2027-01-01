@@ -44,6 +44,12 @@ def quiet(gently=False):
     return {"preexec_fn": lambda: os.nice(15)} if gently else {}
 
 
+def off(p):
+    """Takes a program off, and what it started. On Windows claude can be a launcher, and the real one would live on."""
+    if p.returncode is None:
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, **quiet()) if os.name == "nt" else p.kill()
+
+
 class Crew:
     """Loaded bare agents. One answers, is wiped and takes the next job, so nobody waits for a start twice."""
 
@@ -52,7 +58,7 @@ class Crew:
         self.exe = shutil.which("claude") or sys.exit("loop: Claude Code (claude) is not on PATH")
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
         self.empty = out / "empty"
-        self.empty.mkdir()
+        self.empty.mkdir(exist_ok=True)
         self.room, self.jobs, self.limit, self.stuck = asyncio.Semaphore(a.at_once), set(), [], []
 
     async def start(self, kind):
@@ -132,16 +138,15 @@ class Crew:
             except (OSError, ValueError, asyncio.TimeoutError) as e:
                 if isinstance(e, asyncio.TimeoutError) and not got.done():
                     self.stuck.append(tier)           # what it cost is not known: the price comes with the answer
-                p.kill()                              # it still holds that job, so it goes
+                off(p)                              # it still holds that job, so it goes
             except asyncio.CancelledError:
-                p.kill()
+                off(p)
                 raise
             return said
 
     def close(self):
         for p in self.all:
-            if p.returncode is None:
-                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, **quiet()) if os.name == "nt" else p.kill()
+            off(p)
 
 
 def remember(ask, script, seconds, usd, ended, stats):

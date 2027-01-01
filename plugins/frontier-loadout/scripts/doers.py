@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import KEEP_ENV, LIMIT, quiet, remember
+from crew import KEEP_ENV, LIMIT, quiet, remember, off
 
 LEAN = "You work alone in one folder with a few tools. Do the task you are given, prove it works, and report plainly what is true. No preamble."
 TRIPS = """Work in as few round trips as you can. Reading: send every Read, Grep and Glob you need together in one message, never one file per turn, or read several
@@ -68,8 +68,7 @@ async def run(a):
                     if b'"result"' in line and line.startswith(b"{") and (got := json.loads(line)).get("type") == "result":
                         row = got
             except (asyncio.TimeoutError, ValueError, OSError) as e:
-                if p.returncode is None:
-                    p.kill()
+                off(p)
                 return folder, False, f"it went quiet for {a.timeout:g} s and was taken off. Its work so far is in the folder" if isinstance(e, asyncio.TimeoutError) else "it did not finish"
             if not row:
                 return folder, False, "it ended without an answer"
