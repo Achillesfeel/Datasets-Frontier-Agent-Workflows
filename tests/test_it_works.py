@@ -333,11 +333,12 @@ def test_the_hooks_fetch_and_never_get_in_the_way(shop):
         r = subprocess.run([sys.executable, str(SCRIPTS["hook"]), what], input=json.dumps({"cwd": str(shop.root), **given}), env=shop.env, capture_output=True, text=True, encoding="utf-8")
         assert r.returncode == 0 and not r.stderr
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
-    assert hook("message", prompt="the total and the tax_rate are wrong") == ""            # nothing is held yet, so it says nothing
     assert "first" in hook("opened") and hook("opened", cwd=str(shop.tmp)) == ""
     (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 2\n")
     shop("lane", "open", shop.root)
     assert "fees.py:1" in hook("message", prompt="late_fee charges too much on day one")
+    shop("lane", "close", shop.root)                                # as after a quiet spell
+    assert "fees.py:1" in hook("message", prompt="late_fee charges too much on day one")       # it is back, in time for this message
     assert hook("message", prompt="cheers that worked, talk later") == "" and hook("message", prompt="/clear late_fee late_fee") == ""
     shop("hook", "off")
     assert hook("message", prompt="late_fee charges too much on day one") == ""
@@ -448,6 +449,63 @@ def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatc
     held.gap = 0
     held.near("late_fee charges too much on day one")
     assert looks == [1] and not held.late                           # a small one is looked over first, as before
+
+
+def test_a_holder_that_is_only_slow_is_left_alone(shop, monkeypatch):
+    import socket
+    monkeypatch.setenv("HOME", str(shop.tmp))
+    monkeypatch.setenv("USERPROFILE", str(shop.tmp))
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import hook
+    import lane
+    started, ask = [], {"cwd": str(shop.root), "prompt": "the total and the tax_rate are wrong"}
+    monkeypatch.setattr(hook, "hold", started.append)
+    with socket.create_server(("127.0.0.1", 0)) as quiet:           # somebody is there, and does not answer
+        lane.home(shop.root).mkdir(parents=True)
+        (lane.home(shop.root) / "live.json").write_text(json.dumps({"port": quiet.getsockname()[1], "key": "k", "pid": 1}))
+        assert hook.message(ask) == "" and started == []
+    (lane.home(shop.root) / "live.json").unlink()
+    assert hook.message(ask) == "" and len(started) == 1            # nobody is there
+
+
+def test_words_answer_while_the_model_is_still_loading(shop, monkeypatch):
+    monkeypatch.setenv("HOME", str(shop.tmp))
+    monkeypatch.setenv("USERPROFILE", str(shop.tmp))
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import lane
+    up, early = [], []
+
+    class Slow:
+        def __init__(self, folder):                                 # here the model has not loaded yet
+            early.extend(up and up[0].ask("tax_rate", 3))
+            raise RuntimeError("left out")
+    monkeypatch.setattr(lane, "Model", Slow)
+    held = lane.Held(shop.root, shop.tmp, ready=up.append)
+    assert early and not held.busy and "left out" in held.why
+
+
+def test_a_busy_card_is_looked_at_again(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import lane
+
+    class Kit:
+        def get_available_providers(self):
+            return ["DmlExecutionProvider", "CPUExecutionProvider"]
+
+        def InferenceSession(self, file, providers):
+            name = providers[0] if isinstance(providers[0], str) else providers[0][0]
+            return type("Session", (), {"get_providers": lambda s: [name]})()
+    m, at_work = lane.Model.__new__(lane.Model), [True]
+    monkeypatch.setattr(lane, "busy", lambda: at_work[0])
+    m.ort, m.file, m.embed = Kit(), "model.onnx", lambda texts: time.sleep(0.03 if m.run.get_providers()[0].startswith("CPU") else 0)
+    m.pick()
+    assert m.device == "cpu" and m.passed
+    at_work[0] = False
+    m.again()
+    assert m.device == "cpu"                                        # not every time it is asked
+    m.passed -= 61
+    m.again()
+    assert m.device.startswith("dml") and not m.passed
 
 
 def test_a_tool_call_comes_home_before_the_chat_walks_off():
