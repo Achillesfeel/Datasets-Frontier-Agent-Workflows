@@ -16,7 +16,7 @@ from pathlib import Path
 
 TIERS = ("haiku", "sonnet", "opus", "fable")
 PACKET = 60_000                   # characters each reader gets with --read. More when that keeps it to one wave
-WAIT = {"haiku": 90, "sonnet": 180, "opus": 600, "fable": 900}      # seconds for one answer. 99 in 100 come well inside these
+SILENT = 180                      # seconds without a word before a bare agent counts as stuck. However long it works, a working one is never quiet for more than a few
 KEEP_ENV = {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMDATA", "TEMP", "TMP", "COMSPEC", "PATHEXT", "LANG", "LC_ALL",
             "USER", "USERNAME", "LOGNAME", "SHELL", "TERM", "XDG_CONFIG_HOME", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "CLAUDE_CONFIG_DIR",
             "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"}      # and ANTHROPIC_*
@@ -53,7 +53,7 @@ class Crew:
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
         self.empty = out / "empty"
         self.empty.mkdir()
-        self.room, self.jobs, self.limit = asyncio.Semaphore(a.at_once), set(), []
+        self.room, self.jobs, self.limit, self.stuck = asyncio.Semaphore(a.at_once), set(), [], []
 
     async def start(self, kind):
         """kind is a model, or "haiku once" for one that answers once and goes: without the cache it costs half."""
@@ -61,7 +61,7 @@ class Crew:
         effort = [] if tier in ("opus", "fable") else ["--effort", "low"]
         p = await asyncio.create_subprocess_exec(
             self.exe, "-p", "--system-prompt", "Do exactly what is asked. No preamble.", "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--setting-sources", "",
-            "--no-session-persistence", "--model", tier, *effort, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", stdin=asyncio.subprocess.PIPE,
+            "--no-session-persistence", "--model", tier, *effort, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, env=self.env | ({"DISABLE_PROMPT_CACHING": "1"} if once else {}), cwd=self.empty, limit=1 << 26, **quiet())
         self.all.append(p)
         return p
@@ -71,11 +71,12 @@ class Crew:
             self.idle[tier].append(await self.start(tier))
 
     @staticmethod
-    async def turn(p, text):
+    async def turn(p, text, silent):
+        """It has as long as it needs. Every word it writes shows that it is still at work."""
         p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
         await p.stdin.drain()
-        while line := await p.stdout.readline():
-            if line.startswith(b"{") and (row := json.loads(line)).get("type") == "result":
+        while line := await asyncio.wait_for(p.stdout.readline(), silent):
+            if b'"result"' in line and line.startswith(b"{") and (row := json.loads(line)).get("type") == "result":
                 return row
         raise OSError("the bare agent ended")
 
@@ -107,7 +108,7 @@ class Crew:
             s["workers"] += 1
             try:
                 for left in range(self.a.turns if look else 0, -1, -1):
-                    row = await asyncio.wait_for(self.turn(p, text), min(self.a.timeout, WAIT[tier]))
+                    row = await self.turn(p, text, min(self.a.timeout, SILENT))
                     use, total = row.get("usage") or {}, float(row.get("total_cost_usd") or 0)
                     self.spent += max(0, total - paid)
                     s["usd"] += max(0, total - paid)
@@ -125,10 +126,12 @@ class Crew:
                     if text is None:
                         break
                 got.set_result(said)
-                if (await asyncio.wait_for(self.turn(p, "/clear"), 5)).get("result"):
+                if (await asyncio.wait_for(self.turn(p, "/clear", 5), 5)).get("result"):
                     raise OSError("not wiped")
                 self.idle[kind].append(p)
-            except (OSError, ValueError, asyncio.TimeoutError):
+            except (OSError, ValueError, asyncio.TimeoutError) as e:
+                if isinstance(e, asyncio.TimeoutError) and not got.done():
+                    self.stuck.append(tier)           # what it cost is not known: the price comes with the answer
                 p.kill()                              # it still holds that job, so it goes
             except asyncio.CancelledError:
                 p.kill()

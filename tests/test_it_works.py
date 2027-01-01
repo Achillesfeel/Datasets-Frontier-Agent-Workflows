@@ -11,12 +11,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/frontier-loadout/scripts/*.py") if p.stem != "crew"}
 CLAUDE = r'''
-import json, sys
+import json, sys, time
 held = 0
 if "--input-format" not in sys.argv:
     sys.stdin.read()
     open("made.txt", "w").write("made")
-    print(json.dumps({"is_error": False, "result": "Made it.", "total_cost_usd": 0.01, "usage": {}, "num_turns": 2}))
+    print(json.dumps({"type": "result", "is_error": False, "result": "Made it.", "total_cost_usd": 0.01, "usage": {}, "num_turns": 2}))
     sys.exit()
 for line in sys.stdin:
     ask = json.loads(line)["message"]["content"]
@@ -37,6 +37,10 @@ for line in sys.stdin:
     elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
     elif "half of this" in ask: text = "=== FILE 1\nanswered\n=== FILE nine\nwhat nobody asked for"
     elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
+    elif "slow but at work" in ask:
+        for _ in range(6): time.sleep(0.5); print('{"type": "stream_event"}', flush=True)
+        text = "answered late"
+    elif "stuck for good" in ask: time.sleep(30)
     else: text = "answered"
     print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 * held, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
 '''
@@ -175,6 +179,15 @@ def test_an_answer_that_was_paid_for_is_kept(shop):
         (shop.tmp / f"in/{n}.md").write_text("half of this")
     shop("send", "say it", "--packets", shop.tmp / "in", "--out", shop.tmp / "ans", code=1)
     assert (shop.tmp / "ans/a.md").is_file() and "nobody asked" in next((shop.tmp / "ans").glob("*.unread.txt")).read_text()
+
+
+def test_slow_is_not_stuck(shop):
+    (shop.root / "p").mkdir()
+    (shop.root / "p" / "a.md").write_text("one")
+    out = shop("send", "slow but at work", "--packets", "p", "--out", "o", "--timeout", "2")         # three seconds of work, never quiet for more than half
+    assert "1 of 1 answered" in out and "late" in (shop.root / "o" / "a.md").read_text()
+    out = shop("send", "stuck for good", "--packets", "p", "--out", "o2", "--timeout", "1", code=1)
+    assert "0 of 1" in out and "2 went quiet for 1 s" in out and "not in the total" in out
 
 
 def test_one_bare_agent_for_a_small_job(shop):

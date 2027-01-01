@@ -55,17 +55,24 @@ async def run(a):
             spent[0] += a.budget_usd                    # held while it works
             p = await asyncio.create_subprocess_exec(
                 shutil.which("claude"), "-p", "--model", a.model, "--tools", tools, "--allowedTools", tools, *extra, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--mcp-config",
-                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "json", cwd=folder, env=env,
-                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **quiet())
+                '{"mcpServers":{}}', "--setting-sources", "", "--no-session-persistence", "--system-prompt", LEAN, "--effort", a.effort, "--max-budget-usd", str(a.budget_usd), "--output-format", "stream-json", "--verbose", "--include-partial-messages", cwd=folder, env=env,
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=1 << 26, **quiet())
             known = "\n\n# Already looked up for you\n" + Path(a.packet).read_text(encoding="utf-8") if a.packet else ""
             ask = f"{first}{task}{known}\n\n{TRIPS}\n\nWork only inside this folder: {folder}. Finish with a short report: what you did, how you know it works, what is left."
             try:
-                out, err = await asyncio.wait_for(p.communicate(ask.encode()), a.timeout)
-                row = json.loads(out)
-            except (asyncio.TimeoutError, ValueError):
+                p.stdin.write(ask.encode())
+                await p.stdin.drain()
+                p.stdin.close()
+                row = {}
+                while line := await asyncio.wait_for(p.stdout.readline(), a.timeout):       # it has as long as it needs, while it shows it is at work
+                    if b'"result"' in line and line.startswith(b"{") and (got := json.loads(line)).get("type") == "result":
+                        row = got
+            except (asyncio.TimeoutError, ValueError, OSError) as e:
                 if p.returncode is None:
                     p.kill()
-                return folder, False, "it did not finish"
+                return folder, False, f"it went quiet for {a.timeout:g} s and was taken off. Its work so far is in the folder" if isinstance(e, asyncio.TimeoutError) else "it did not finish"
+            if not row:
+                return folder, False, "it ended without an answer"
             if row.get("is_error") and LIMIT.search(str(row.get("result"))):
                 stopped.append(str(row.get("result"))[:120])
             usd, use = float(row.get("total_cost_usd") or 0), row.get("usage") or {}
@@ -101,7 +108,7 @@ def main():
     ap.add_argument("--budget-usd", type=float, default=2.0, help="for each bare agent (default 2)")
     ap.add_argument("--cap-usd", type=float, default=10.0, help="for all of them (default 10)")
     ap.add_argument("--at-once", type=int, default=8)
-    ap.add_argument("--timeout", type=float, default=1800)
+    ap.add_argument("--timeout", type=float, default=900, help="seconds without a word before one counts as stuck (default 900). --budget-usd is what ends one that goes on and on")
     a = ap.parse_args()
     if not a.folders and not a.copies:
         ap.error("give --folders or --copies")

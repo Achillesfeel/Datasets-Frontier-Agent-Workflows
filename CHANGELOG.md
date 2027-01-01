@@ -3,6 +3,7 @@
 ## Not released yet
 
 - **A job in `burst` ends when it ends, never because the clock ran out.** A test suite that needed more than 110 seconds used to be killed and marked FAILED. Now the call comes back with what is ready, the rest carries on, and `--more` brings it. `--stop` ends it, and so does stopping the call itself.
+- **A bare agent has as long as it needs.** A Haiku used to be killed at 90 seconds, a Sonnet at 180 and an Opus at 600, then sent again with the same limit, and the cost was left out. A working agent keeps talking: a Sonnet at work for 245 seconds was never quiet for more than 1.8. So now only 180 quiet seconds ends one, and the run says so. For agents with tools it is 900, and their money cap ends one that goes on and on.
 - **The message hook answers straight after a big project has loaded.** The first load was saved to disk twice, and questions waited behind the second save. On 69,504 files the hook gave up 3 times out of 3. Now it answers 3 out of 3.
 - A huge project is looked over after the hook's question, not before it. A slow `git status` no longer costs the whole opening note.
 
