@@ -7,6 +7,7 @@
 - `db.py --script NAME` looks up the live script, current or earlier skill names, a command and linked evidence.
 - Windows worker shutdown waits for subprocess cleanup. The helper checks that auto-detected Git Bash can start before picking it.
 - Codex packets reject changed source while reading a checkout. Worker launchers preserve returned work and report a failed receipt to both CLI and MCP callers.
+- Long MCP repair replies retain the saved result path and receipt error when the answer is shortened.
 
 ## Frontier Loadout 1.2.1, 1 January 2027
 

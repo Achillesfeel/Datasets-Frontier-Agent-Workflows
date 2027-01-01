@@ -121,14 +121,23 @@ def paid(call, most, script, *args):
         code, said = run(call, script, *args, "--cap-usd", f"{most:.2f}")
         found = re.findall(r"US\$(\d+\.\d+)", said)
         was = float(found[-1]) if found else 0
-        return code, short(said)
+        return code, short(said, keep_end=script == "loop" or code != 0)
     finally:
         with lock:
             spent[0] += was - most
 
 
-def short(text, most=FITS):
-    return text if len(text) <= most else text[:most].rpartition("\n")[0] + "\n(cut here to fit one call. Ask for less at a time)"
+def short(text, most=FITS, *, keep_end=False):
+    if len(text) <= most:
+        return text
+    notice = "\n(cut here to fit one call. Ask for less at a time)"
+    ending = ""
+    if keep_end:
+        # Paid scripts can report the saved folder and receipt status after the answer.
+        tail = text[-(most // 4):]
+        ending = "\n" + (tail.partition("\n")[2] or tail)
+    head = text[:most - len(notice) - len(ending)]
+    return (head.rpartition("\n")[0] or head) + notice + ending
 
 
 def work(call, name, a):

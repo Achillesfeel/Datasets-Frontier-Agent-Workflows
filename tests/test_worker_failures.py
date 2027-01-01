@@ -115,13 +115,8 @@ def test_trace_lost_terminal_status_does_not_warm_an_empty_request(tmp_path, mon
         trace.main()
 
 
-@pytest.mark.parametrize("child_code", [0, 1])
-def test_mcp_returns_child_error_and_preserves_its_text(tmp_path, monkeypatch, capsys, child_code):
-    serve = load("serve", monkeypatch)
-    message = "Receipt saved" if child_code == 0 else "send: receipt failed: unable to open database file"
-    request = {"id": 1, "method": "tools/call", "params": {
-        "name": "write", "arguments": {"what": "Fixture", "places": ["fees.py:1"], "project": str(tmp_path)},
-    }}
+def call_mcp(serve, monkeypatch, capsys, name, arguments, child_code, message):
+    request = {"id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
     stdin, stdout = io.StringIO(json.dumps(request) + "\n"), io.StringIO()
     stdin.reconfigure = stdout.reconfigure = lambda **kwargs: None
     monkeypatch.setattr(serve, "sys", SimpleNamespace(argv=["serve.py"], stdin=stdin, stdout=stdout))
@@ -132,9 +127,40 @@ def test_mcp_returns_child_error_and_preserves_its_text(tmp_path, monkeypatch, c
 
     serve.main()
 
-    response = json.loads(capsys.readouterr().out)["result"]
+    return json.loads(capsys.readouterr().out)["result"]
+
+
+@pytest.mark.parametrize("child_code", [0, 1])
+def test_mcp_returns_child_error_and_preserves_its_text(tmp_path, monkeypatch, capsys, child_code):
+    serve = load("serve", monkeypatch)
+    message = "Receipt saved" if child_code == 0 else "send: receipt failed: unable to open database file"
+    args = {"what": "Fixture", "places": ["fees.py:1"], "project": str(tmp_path)}
+
+    response = call_mcp(serve, monkeypatch, capsys, "write", args, child_code, message)
+
     assert response["isError"] is bool(child_code)
     assert response["content"][0]["text"] == message
+
+
+@pytest.mark.parametrize("child_code", [0, 1])
+def test_mcp_long_fix_keeps_its_saved_path_and_receipt_status(tmp_path, monkeypatch, capsys, child_code):
+    serve = load("serve", monkeypatch)
+    out = tmp_path / "saved result"
+    answer = "Original repair result\n" * 1500
+    summary = f"Passed after 1 round(s), 5 s, US$0.20. {out}"
+    failure = f"loop: receipt failed: unable to open database file. Results folder: {out}"
+    message = answer + summary + ("\n" + failure if child_code else "")
+    args = {"what": "Fixture", "check": "check fixture", "project": str(tmp_path)}
+
+    response = call_mcp(serve, monkeypatch, capsys, "fix", args, child_code, message)
+
+    returned = response["content"][0]["text"]
+    assert response["isError"] is bool(child_code)
+    assert returned.startswith("Original repair result\n")
+    assert "cut here" in returned
+    assert summary in returned
+    assert (failure in returned) is bool(child_code)
+    assert len(returned) <= serve.FITS
 
 
 def test_send_keeps_answer_and_receipt_if_worker_folder_is_locked(tmp_path, monkeypatch, capsys):
