@@ -4,7 +4,7 @@ Read back on 1 January 2027. Change a line when the thing changes.
 
 ## Working checkout
 
-- **Windows test suite passes.** On Python 3.12.10, all 38 tests passed, including the four prior subprocess and helper failures. The suite uses a model stand-in.
+- **Windows test suite passes.** The reviewed checkout passed all 51 tests. The suite uses a model stand-in and includes the packet, receipt, pipe cleanup and index freshness regression cases.
 - **Script and evidence lookup works locally.** The shipped catalogue lists 15 scripts and resolves current and earlier worker names. It includes the three checked route comparisons. [Evidence](research/EVIDENCE.md#local-script-and-handoff-checks)
 - **Named index coverage works locally.** Prefetch showed one file above the size limit. The indexed search missed it, and both the exact line read and packet returned the required marker.
 - **Real Loadout worker handoff works from this Codex checkout.** The local status and exact payload agreed on the revision. Three bare workers using Loadout's Claude transport returned the checked answers, and `db.py` read back the completed run from an isolated local receipt database.

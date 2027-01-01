@@ -32,7 +32,7 @@ The Claude Code helper and hooks are additional entry points. A chat can use one
 | `build.py` | A brief for a multi-piece job and an optional check | A staged build, its files, review and progress records | `bare-worker-build` |
 | `doers.py` | A task, assigned folders or project copies and an optional skill | Tool-enabled worker returns and any edits in their assigned folders | `skilled-worker` |
 | `crew.py` | A model, brief and optional project lookups from its caller | The worker answer, usage and any reported limits | Worker launcher and shared code for `trace.py`, `loop.py`, `send.py`, `doers.py` and `build.py` |
-| `db.py` | A current or earlier script or skill name, search terms, SQL or a request for recent runs | Live script details with evidence, research rows or local receipts when available | Reads shipped `frontier.db` and optionally the local runs database |
+| `db.py` | A current script name, a current or earlier skill name, search terms, SQL or a request for recent runs | Live script details with evidence, research rows or local receipts when available | Reads shipped `frontier.db` and optionally the local runs database |
 
 - **Skills** hold the moment and the commands. **Scripts** hold the work. The standalone commands describe their arguments with `--help`.
 - **`frontier.db`** ships with the script list, skill names, evidence links and historical findings. `db.py --script NAME` uses those links. Your runs are in the separate local `~/.frontier/runs.db`. [Look up the evidence](../research/EVIDENCE.md#look-up-the-evidence-for-a-part)

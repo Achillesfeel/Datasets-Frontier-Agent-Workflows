@@ -3,9 +3,10 @@
 ## In development
 
 - Codex project skills and Claude skill guidance use short requests and standalone script results to choose the next step.
-- `lane.py coverage PROJECT PATH ...` reports named index coverage. Prefetch reports the number of files excluded by size.
+- `lane.py coverage PROJECT PATH ...` reports named index coverage. Prefetch labels excluded files by the last scan, and an explicit exact-text search refreshes the index.
 - `db.py --script NAME` looks up the live script, current or earlier skill names, a command and linked evidence.
 - Windows worker shutdown waits for subprocess cleanup. The helper checks that auto-detected Git Bash can start before picking it.
+- Codex packets reject changed source while reading a checkout. Worker launchers preserve returned work and report a failed receipt to both CLI and MCP callers.
 
 ## Frontier Loadout 1.2.1, 1 January 2027
 

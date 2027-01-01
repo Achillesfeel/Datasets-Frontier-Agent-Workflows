@@ -121,7 +121,7 @@ def paid(call, most, script, *args):
         code, said = run(call, script, *args, "--cap-usd", f"{most:.2f}")
         found = re.findall(r"US\$(\d+\.\d+)", said)
         was = float(found[-1]) if found else 0
-        return said
+        return code, short(said)
     finally:
         with lock:
             spent[0] += was - most
@@ -136,28 +136,31 @@ def work(call, name, a):
         todo, read = a.get("commands") or [], a.get("read") or []
         if not todo and not read:
             raise ValueError("give commands or files to read")
-        return run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", a.get("seconds") or 110, "--cwd", project(a), "--", *todo)[1]
+        return run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", a.get("seconds") or 110, "--cwd", project(a), "--", *todo)
     if name == "find":
         at, about, exact, out = held(a), a.get("about") or [], a.get("exact") or [], []
         if not about and not exact:
             raise ValueError("say what to find, in about or exact")
         run(call, "lane", "open", at, "--wait", 30)
+        code = 0
         if exact:
-            out.append(run(call, "lane", "find", at, *exact)[1])
+            code, said = run(call, "lane", "find", at, *exact)
+            out.append(said)
         if about:
             with tempfile.TemporaryDirectory() as d:
-                code, said = run(call, "pack", at, *about, "--max", FITS - 1000 if a.get("wide") else 12_000, "--out", Path(d) / "p.md")
-                out.append((Path(d) / "p.md").read_text(encoding="utf-8") if code == 0 else said)
-        return short("\n\n".join(out), FITS if a.get("wide") else 13_000)
+                status, said = run(call, "pack", at, *about, "--max", FITS - 1000 if a.get("wide") else 12_000, "--out", Path(d) / "p.md")
+                out.append((Path(d) / "p.md").read_text(encoding="utf-8") if status == 0 else said)
+                code = code or status
+        return code, short("\n\n".join(out), FITS if a.get("wide") else 13_000)
     if name == "ask":
         q = [x.lstrip("- ") for x in a["questions"] if x.strip()]
         if a.get("files"):
-            return short(paid(call, 2, "send", "Answer from the supplied files. Give the file and line for relevant facts, and say if a question needs context these files do not provide.\n" + "\n".join(q), "--model", "sonnet", "--read", held(a), *a["files"]))
-        return short(paid(call, 0.5, "trace", held(a), *q, *(["--sure"] if a.get("sure") else [])))
+            return paid(call, 2, "send", "Answer from the supplied files. Give the file and line for relevant facts, and say if a question needs context these files do not provide.\n" + "\n".join(q), "--model", "sonnet", "--read", held(a), *a["files"])
+        return paid(call, 0.5, "trace", held(a), *q, *(["--sure"] if a.get("sure") else []))
     if name == "write":
-        return short(paid(call, 1, "send", a["what"].lstrip("- "), "--model", "sonnet", "--about", held(a), *a["places"]))
+        return paid(call, 1, "send", a["what"].lstrip("- "), "--model", "sonnet", "--about", held(a), *a["places"])
     if name == "fix":
-        return short(paid(call, 1, "loop", a["what"].lstrip("- "), "--root", held(a), f"--check={a['check']}"))
+        return paid(call, 1, "loop", a["what"].lstrip("- "), "--root", held(a), f"--check={a['check']}")
     raise ValueError(f"no tool called {name}")
 
 
@@ -173,7 +176,8 @@ def main():
 
     def serve(i, name, a):
         try:
-            text, bad = work(i, name, a), False
+            code, text = work(i, name, a)
+            bad = code != 0
         except Exception as e:
             text, bad = f"{e}" if isinstance(e, ValueError) else f"{type(e).__name__}: {e}", True
         with lock:

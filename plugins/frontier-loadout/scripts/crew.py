@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from contextlib import closing
 from pathlib import Path
 
@@ -26,6 +27,7 @@ KEEP_ENV = {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "APPDATA
 LIMIT = re.compile(r"(?i)usage limit|rate.?limit|too many requests|hit your .{0,20}limit|\b429\b")
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$")
 PLACE = re.compile(r"([\w./\\-]+\.\w+):(\d+)")
+RECEIPT_ERRORS = (OSError, ValueError, sqlite3.Error)
 
 LANE = """You can go anywhere in the project. To look, answer with only these lines, up to 6 at a time, and wait:
 LOOK words for what you are after        the places nearest to it
@@ -54,8 +56,7 @@ class Crew:
         self.a, self.idle, self.all, self.spent, self.stats = a, {t + k: [] for t in TIERS for k in ("", " once")}, [], 0.0, {}
         self.exe = shutil.which("claude") or sys.exit("loop: Claude Code (claude) is not on PATH")
         self.env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV or k.upper().startswith("ANTHROPIC_")} | {"DISABLE_AUTOUPDATER": "1", "BARE_AGENTS_WORKER": "1"}
-        self.empty = out / "empty"
-        self.empty.mkdir()
+        self.empty = Path(tempfile.mkdtemp(prefix="empty-", dir=out))
         self.room, self.jobs, self.limit = asyncio.Semaphore(a.at_once), set(), []
 
     async def start(self, kind):
@@ -143,30 +144,49 @@ class Crew:
             return said
 
     async def stop(self, p):
-        """Close stdin and reap the worker and its pipes before removing its working folder."""
+        """Reap the worker and release our pipe handles even if a helper inherited them."""
         try:
             await asyncio.wait_for(p.communicate(), 2)
-        except asyncio.TimeoutError:
-            if os.name == "nt" and p.returncode is None:
+        except (OSError, asyncio.TimeoutError):
+            await self.finish_stop(p)
+        if p in self.all:
+            self.all.remove(p)
+
+    async def finish_stop(self, p):
+        if p.returncode is None:
+            if os.name == "nt":
                 try:
                     await asyncio.to_thread(subprocess.run, ["taskkill", "/PID", str(p.pid), "/T", "/F"],
                                             capture_output=True, timeout=2, **quiet())
                 except (OSError, subprocess.TimeoutExpired):
                     pass
-            if p.returncode is None:
-                try:
-                    p.kill()
-                except ProcessLookupError:
-                    pass
-            await asyncio.wait_for(p.communicate(), 2)
-        self.all.remove(p)
+            try:
+                p.kill()
+            except ProcessLookupError:
+                pass
+            try:
+                await asyncio.wait_for(p.communicate(), 2)
+                return
+            except (OSError, asyncio.TimeoutError):
+                pass
+        # A helper can keep stdout open after the worker exits. asyncio's
+        # Process has no public pipe-close method for this case.
+        p._transport.close()
+        try:
+            await asyncio.wait_for(p.wait(), 2)
+        except asyncio.TimeoutError:
+            print(f"worker {p.pid}: could not confirm exit after closing its pipes", file=sys.stderr)
 
     async def close(self):
         jobs = tuple(self.jobs)
         for task in jobs:
             task.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
-        await asyncio.gather(*(self.stop(p) for p in tuple(self.all)))
+        workers = tuple(self.all)
+        stops = await asyncio.gather(*(self.stop(p) for p in workers), return_exceptions=True)
+        for worker, stopped in zip(workers, stops):
+            if isinstance(stopped, Exception):
+                print(f"worker {worker.pid}: cleanup failed: {stopped}", file=sys.stderr)
 
 
 def remember(ask, script, seconds, usd, ended, stats):

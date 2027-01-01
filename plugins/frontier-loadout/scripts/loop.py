@@ -35,7 +35,7 @@ import sys
 import time
 from pathlib import Path
 
-from crew import LANE, PLACE, Crew, Lane, Stop, quiet, remember
+from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -466,14 +466,18 @@ def main():
     loop, code = asyncio.run(go())
     end = loop.out / "run.json"
     end.write_text(json.dumps((json.loads(end.read_text(encoding="utf-8")) if end.is_file() else {}) | dict(code=code, stopped=loop.stopped, usd=round(loop.crew.spent, 4)), indent=1), encoding="utf-8")
-    remember(a.ask, "loop", time.time() - loop.t0, loop.crew.spent, "passed" if code == 0 else "not passed", loop.crew.stats)
     if loop.best:
         print((loop.out / "RESULT.md").read_text(encoding="utf-8") if (loop.out / "RESULT.md").is_file() else "")
     if code == 0 and a.root and (loop.out / "files").is_dir():
         print(f"next: look at {loop.out / 'files'}, then put them in with  python {__file__} --apply {loop.out}")
     elif code == 1:
         print(f'next: python {__file__} --again {loop.out} "what is still not right"')
-    print(f"{'Passed' if code == 0 else 'Not passed'} after {len(loop.rounds)} round(s), {time.time() - loop.t0:.0f} s, US${loop.crew.spent:.2f}. {loop.out}")
+    print(f"{'Passed' if code == 0 else 'Not passed'} after {len(loop.rounds)} round(s), {time.time() - loop.t0:.0f} s, US${loop.crew.spent:.2f}. {loop.out}", flush=True)
+    try:
+        remember(a.ask, "loop", time.time() - loop.t0, loop.crew.spent, "passed" if code == 0 else "not passed", loop.crew.stats)
+    except RECEIPT_ERRORS as e:
+        print(f"loop: receipt failed: {e}. Results folder: {loop.out}", file=sys.stderr)
+        return code or 1
     return code
 
 

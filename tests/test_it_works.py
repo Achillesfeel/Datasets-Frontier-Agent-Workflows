@@ -1,8 +1,11 @@
 """Runs the real scripts on a small project. Only the Claude command is a stand-in, so it costs nothing."""
 import json
 import os
+import sqlite3
 import subprocess
 import sys
+import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -123,7 +126,8 @@ def test_named_coverage_and_large_file_handoff(shop):
     large.write_bytes(marker + b"a" * (limit - len(marker)) + b"\n")
     (shop.root / "binary.bin").write_bytes(b"\0data")
 
-    assert "Files above the size limit: 1." in shop("prefetch", shop.root)
+    label = "Files above the size limit in the last index scan:"
+    assert f"{label} 1." in shop("prefetch", shop.root)
     assert json.loads(shop("lane", "coverage", shop.root, "tax.py", "large.txt", "binary.bin", "missing.txt")) == [
         {"path": "tax.py", "state": "indexed"},
         {"path": "large.txt", "state": "excluded-by-size", "bytes": limit + 1, "limit_bytes": limit},
@@ -140,11 +144,30 @@ def test_named_coverage_and_large_file_handoff(shop):
     assert "## large.txt:1-1\n1  required_large_file_marker" in packet.read_text(encoding="utf-8")
 
     large.write_bytes(marker)
+    assert f"{label} 1." in shop("prefetch", shop.root)
     assert json.loads(shop("lane", "coverage", shop.root, "large.txt")) == [
         {"path": "large.txt", "state": "indexed"},
     ]
     assert json.loads(shop("lane", "status", shop.root))["skipped_large"] == 0
+    assert f"{label} 0." in shop("prefetch", shop.root)
     assert "large.txt:1" in shop("lane", "find", shop.root, "required_large_file_marker")
+
+
+def test_exact_find_refreshes_during_a_slow_scan_cooldown(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    from lane import Held
+
+    held = object.__new__(Held)
+    held.busy = False
+    held.checked, held.gap = time.time(), 5
+    with closing(sqlite3.connect(":memory:")) as held.db:
+        held.db.execute("create table chunks (path, first, text)")
+
+        def refresh():
+            held.db.execute("insert into chunks values ('fresh.txt', 1, 'new line')")
+
+        held.refresh = refresh
+        assert held.find("new line") == [("fresh.txt", 1, "new line")]
 
 
 def test_the_loop_goes_round_until_it_is_right(shop):

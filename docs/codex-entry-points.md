@@ -15,7 +15,7 @@ The four Codex project skills are in `.agents/skills/`. Use the [short request e
 | Skilled worker | Use the tool-enabled route in the assigned checkout, with the chosen skill supplied when needed. |
 | Bare worker build | Keep a single plan with the actual outcome, owners and acceptance evidence. Use one writer per file set. |
 
-The local helper runs immediately on a named checkout. Packet inputs use exact tracked paths and a byte limit. Both commands report the revision and whether working files differ. An index start or worker run uses a separate route.
+The local helper reads a named checkout. Packet inputs use exact tracked paths and a byte limit. Both commands report the revision and whether working files differ. If the checkout or selected text changes during collection, build the packet again from the intended revision. An index start or worker run uses a separate route.
 
 ```powershell
 python -B tools/codex_local.py status .
@@ -23,7 +23,7 @@ python -B tools/codex_local.py payload . plugins/frontier-loadout/scripts/prefet
 python -B plugins/frontier-loadout/scripts/db.py --script prefetch.py
 ```
 
-For a named file omitted from search, read the needed lines directly. When a lane is open, `lane.py coverage PROJECT PATH` shows the reason when the size limit excluded it. Use the named range with `pack.py` if the next part needs those lines. [Local comparison](../research/EVIDENCE.md#checking-a-large-file)
+For a named file omitted from search, read the needed lines directly. Prefetch's size count comes from the last index scan. When a lane is open, `lane.py coverage PROJECT PATH` checks the named file and shows the reason when the size limit excludes it. Use the named range with `pack.py` if the next part needs those lines. [Local comparison](../research/EVIDENCE.md#checking-a-large-file)
 
 The [working-checkout record](../STATUS.md#working-checkout) says what was proved in Codex, what used Loadout's Claude transport and what still needs runtime evidence.
 
@@ -38,11 +38,12 @@ Before a move or cleanup where work could be lost, use the host's read-only Git 
 ```powershell
 git --no-optional-locks -C CHECKOUT status --short --branch
 git --no-optional-locks -C CHECKOUT rev-list --count '@{upstream}..HEAD'
+git --no-optional-locks -C CHECKOUT rev-list --count --all --not --remotes
 git --no-optional-locks -C CHECKOUT stash list '--format=%gd'
 git --no-optional-locks -C CHECKOUT worktree list --porcelain
 ```
 
-The upstream comparison uses locally stored refs. Record when the upstream is missing, and name the source and time of any live remote readback. Check for ignored inputs the work needs and for jobs that still run from the folder when that matters to a move or cleanup.
+The upstream command checks the current branch. For a whole clone, also inspect the all-local-ref comparison and check each listed worktree for dirty files and detached work. Both commit comparisons use locally stored remote refs. Record when an upstream is missing, and name the source and time of any live remote readback. Check for ignored inputs the work needs and for jobs that still run from the folder when that matters to a move or cleanup.
 
 ## Host setup and hooks
 

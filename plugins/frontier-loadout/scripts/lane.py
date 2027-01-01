@@ -249,7 +249,7 @@ class Held:
 
     def find(self, text):
         """Every line that holds this text."""
-        if not self.busy and time.time() - self.checked > self.gap:
+        if not self.busy:
             self.refresh()
         low = text.lower()
         return [(p, f + i, t[:300]) for p, f, x in self.db.execute("select path, first, text from chunks where instr(lower(text), ?) order by path, first", (low,)) for i, t in enumerate(x.split("\n")) if low in t.lower()]

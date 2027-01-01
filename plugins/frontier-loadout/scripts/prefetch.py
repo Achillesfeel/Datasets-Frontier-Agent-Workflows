@@ -48,12 +48,12 @@ def main():
         batch = pool.submit(tool, "batch", *first, *a.run, "--cwd", root, "--deadline", a.deadline, *(["--read", *a.read] if a.read else [])) if first or a.run or a.read else None
         cards = pool.submit(lane.card)
         opened.result()
-        at = lane.post(root) or {}
         near = ""
         if a.about:
             spot = lane.home(root) / "packet.md"
             got = tool("pack", root, *a.about, "--out", spot)
             near = spot.read_text(encoding="utf-8") if got.returncode == 0 else got.stderr.strip()
+        at = lane.post(root) or {}
         done = batch.result() if batch else None
         cards = cards.result()
     on, slow = str(at.get("search", "")), at.get("loading")
@@ -65,7 +65,7 @@ def main():
         ram = f"{at.get('files', 0)} files held, {at.get('ram_mb', 0)} MB"
     coverage = "coverage   Search uses the files included in the index."
     if "skipped_large" in at:
-        coverage += f" Files above the size limit: {at['skipped_large']}."
+        coverage += f" Files above the size limit in the last index scan: {at['skipped_large']}."
     head = "\n".join([
         "# Preload", f"RAM    {ram}", f"GPU    {gpu}", f"search {on or 'none'}",
         coverage + " Check a named file with lane.py coverage PROJECT PATH.",

@@ -25,7 +25,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import LANE, Crew, Lane, Stop, remember
+from crew import LANE, RECEIPT_ERRORS, Crew, Lane, Stop, remember
 from db import runs_db_path
 
 ASK = """# Find this out
@@ -85,10 +85,17 @@ async def answer(a, crew, lane, tell):
         await tell(f"## {q}\n{kept[q] or 'nothing came back'}\n")
     got = await asyncio.gather(*map(one, a.questions), return_exceptions=True)
     n = sum(map(bool, kept.values()))
-    remember(" | ".join(a.questions), "trace", time.time() - t0, crew.spent, f"{n} of {len(a.questions)}", crew.stats)
     text = f"{n} of {len(a.questions)} answered, {time.time() - t0:.0f} s, US${crew.spent:.3f}, {lane.state}"
     stop = next((g for g in got if isinstance(g, Stop)), None)
-    return text + (f"\nstopped: {stop}" if stop else ""), stop.code if stop else 0 if n == len(a.questions) else 1
+    code = stop.code if stop else 0 if n == len(a.questions) else 1
+    if stop:
+        text += f"\nstopped: {stop}"
+    try:
+        remember(" | ".join(a.questions), "trace", time.time() - t0, crew.spent, f"{n} of {len(a.questions)}", crew.stats)
+    except RECEIPT_ERRORS as e:
+        text += f"\ntrace: receipt failed: {e}"
+        code = code or 1
+    return text, code
 
 
 def note():
@@ -215,8 +222,11 @@ def main():
     if not Path(a.project).is_dir():
         ap.error(f"no such folder: {a.project}")
     body = dict(project=str(Path(a.project).resolve()), questions=a.questions, sure=a.sure, tracers=a.tracers, turns=a.turns, cap_usd=a.cap_usd, at_once=40, timeout=120)
+    answering = bool(body["questions"])
     got = call(body)
     if got is None:
+        if answering and not body["questions"]:
+            sys.exit("trace: streamed answers arrived without a completion status. Check the receipt before retrying.")
         how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         env = os.environ | {"FRONTIER_RUNS_DB": str(runs_db_path())} if os.environ.get("FRONTIER_RUNS_DB") else None
         note().parent.mkdir(exist_ok=True)

@@ -1,15 +1,20 @@
 """Read a named checkout or pack explicitly chosen tracked text for a Codex handoff."""
 import argparse
 import json
+import os
 from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 
 
+CHECKOUT_ENV = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR"}
+
+
 def git(root, *args):
+    env = {key: value for key, value in os.environ.items() if key not in CHECKOUT_ENV}
     return subprocess.check_output(
         ["git", "--no-optional-locks", "-C", str(root), *args],
-        stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15,
+        stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15, env=env,
     )
 
 
@@ -21,16 +26,44 @@ def checkout(raw):
     return root
 
 
-def status(root):
-    revision = git(root, "rev-parse", "HEAD").decode().strip()
-    entries = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+def checkout_state(root):
+    raw = git(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all")
+    head, _, rest = raw.partition(b"\0")
+    prefix = b"# branch.oid "
+    if not head.startswith(prefix) or head == prefix + b"(initial)":
+        raise ValueError("The checkout has no committed revision.")
+    entries = tuple(row for row in rest.split(b"\0") if row and not row.startswith(b"# "))
+    return head[len(prefix):].decode("ascii"), entries
+
+
+def describe_status(state):
+    revision, entries = state
     return {"revision": revision, "working_tree_clean": not entries}
 
 
+def status(root):
+    return describe_status(checkout_state(root))
+
+
+def source_bytes(file, limit):
+    if file.resolve(strict=True) != file or not file.is_file():
+        raise ValueError("A selected path is indirect or is not a regular file.")
+    size = file.stat().st_size
+    if size > limit:
+        raise ValueError("The selected files exceed the packet size.")
+    with file.open("rb") as stream:
+        data = stream.read(size + 1)
+    if len(data) != size or b"\0" in data:
+        raise ValueError("A selected file is binary or changed during the read.")
+    return data
+
+
 def payload(root, names, limit):
+    before = checkout_state(root)
     tracked = set(git(root, "ls-files", "-z", "--", *names).decode("utf-8").split("\0"))
     remaining = limit
     collected = []
+    observed = []
     for name in names:
         relative = Path(name)
         windows = PureWindowsPath(name)
@@ -38,17 +71,20 @@ def payload(root, names, limit):
                 or ".." in relative.parts or "\\" in name or ":" in name):
             raise ValueError("Use exact tracked paths with forward slashes.")
         file = root / relative
-        if file.resolve(strict=True) != file or not file.is_file():
-            raise ValueError("A selected path is indirect or is not a regular file.")
-        size = file.stat().st_size
-        if size > remaining:
-            raise ValueError("The selected files exceed the packet size.")
-        data = file.read_bytes()
-        if len(data) != size or b"\0" in data:
-            raise ValueError("A selected file is binary or changed during the read.")
+        data = source_bytes(file, remaining)
+        observed.append((file, data))
         collected.append({"path": name, "text": data.decode("utf-8-sig")})
-        remaining -= size
-    return {"checkout": status(root), "files": collected}
+        remaining -= len(data)
+    for file, data in observed:
+        try:
+            unchanged = source_bytes(file, len(data)) == data
+        except (OSError, ValueError):
+            unchanged = False
+        if not unchanged:
+            raise ValueError("A selected file changed while the packet was read.")
+    if checkout_state(root) != before:
+        raise ValueError("The checkout changed while the packet was read.")
+    return {"checkout": describe_status(before), "files": collected}
 
 
 def main():

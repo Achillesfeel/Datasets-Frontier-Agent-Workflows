@@ -31,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-from crew import LANE, Crew, Lane, Stop, quiet, remember
+from crew import LANE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember
 
 HERE = Path(__file__).resolve().parent
 PLAN = """Plan this job so that different makers can build it at the same time without talking to each other.
@@ -302,8 +302,12 @@ def main():
         b.save()
         print(f"stopped: {e}")
         code = e.code
-    remember(b.s["ask"], "build", b.s["seconds"], b.s["usd"], "finished" if code == 0 else f"exit {code}", {})
-    print(b.out)
+    print(b.out, flush=True)
+    try:
+        remember(b.s["ask"], "build", b.s["seconds"], b.s["usd"], "finished" if code == 0 else f"exit {code}", {})
+    except RECEIPT_ERRORS as e:
+        print(f"build: receipt failed: {e}. Results folder: {b.out}", file=sys.stderr)
+        return code or 1
     return code
 
 
