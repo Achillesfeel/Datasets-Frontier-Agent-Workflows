@@ -37,8 +37,8 @@ def git(root, *a):
 def where(ask):
     """The project that was pushed, or None when this was no push."""
     said = str((ask.get("tool_input") or {}).get("command") or "")
-    said = re.sub(r"(?s)<<-?\s*['\"]?(\w+)['\"]?.*?\n\s*\1\b", "", said)             # words in a message are no command
-    said = re.sub(r"(?s)(?<!-C )(?<!cd )(?<!Location )(\"(?:[^\"\\]|\\.)*\"|'[^']*')", "''", said)
+    said = re.sub(r"(?s)<<-?\s*['\"]?(\w+)['\"]?([^\n]*)\n.*?\n\s*\1\b", r"\2", said)              # words in a message are no command
+    said = re.sub(r"(?s)((?:-C|\bcd|Set-Location)\s+)?(\"(?:[^\"\\]|\\.)*\"|'[^']*')", lambda m: m[0] if m[1] else "''", said)      # a folder's name stays
     if not (m := PUSH.search(said)):
         return None
     at = Path(ask.get("cwd") or ".")
