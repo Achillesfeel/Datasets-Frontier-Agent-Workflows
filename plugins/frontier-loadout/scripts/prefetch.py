@@ -83,8 +83,11 @@ def main():
         cards = pool.submit(lane.card)
         warm = opened.result()
         near, packet_status = read_packet(tool, root, a.about) if a.about else ("", "")
-        # Open already reports startup progress when its wait ends. A second probe could wait again.
-        at = json.loads(warm.stdout) if warm.returncode == 3 else lane.post(root) or {}
+        # Open already reports the lane state. A second probe can start another wait.
+        try:
+            at = json.loads(warm.stdout)
+        except json.JSONDecodeError:
+            at = {}
         context = context.result() if context else None
         requested = requested.result() if requested else None
         cards = cards.result()

@@ -156,11 +156,13 @@ def prefetch_with_stubbed_pack(monkeypatch, tmp_path, write):
     monkeypatch.setattr(argparse.ArgumentParser, "parse_intermixed_args",
                         lambda parser: parse(parser, args.value))
     monkeypatch.setattr(prefetch.lane, "home", lambda root: tmp_path)
-    monkeypatch.setattr(prefetch.lane, "post", lambda root: {"files": 2})
     monkeypatch.setattr(prefetch.lane, "card", lambda: [])
 
     def run(command, **_):
-        if Path(command[2]).stem == "pack":
+        script = Path(command[2]).stem
+        if script == "lane":
+            return subprocess.CompletedProcess(command, 0, stdout='{"files": 2}', stderr="")
+        if script == "pack":
             spot = Path(command[command.index("--out") + 1])
             write(command[4], spot)
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
