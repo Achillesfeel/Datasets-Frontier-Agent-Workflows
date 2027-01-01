@@ -69,6 +69,7 @@ def test_pack_ordinary_preview_keeps_its_short_line_limit(wide_source, tmp_path)
     ("selector", "error"),
     [
         ("missing.txt:1-1", "no project file named"),
+        ("source files/missing sample.txt:1-1", "no project file named"),
         ("example.py:0-1", "invalid line range"),
         ("example.py:2-1", "invalid line range"),
         ("example.py:1-", "invalid line range"),
@@ -114,10 +115,11 @@ def test_prefetch_reports_a_missing_range_and_searches_colon_number_query(shop):
     out = shop("prefetch", shop.root, "how the tax is worked out for localhost:8080")
     assert "# The code" in out and "return x // 10" in out
     saved = shop.tmp / "mixed-request.md"
-    out = shop("prefetch", shop.root, "tax.py:1-1", "missing.txt:1-1", "--out", saved, code=1)
+    missing = "source files/missing sample.txt:1-1"
+    out = shop("prefetch", shop.root, "tax.py:1-1", missing, "--out", saved, code=1)
     assert "packet  FAILED" in out
     packet = saved.read_text(encoding="utf-8")
-    assert "no project file named" in packet and "missing.txt:1-1" in packet
+    assert "no project file named" in packet and missing in packet
     assert "## tax.py:1-1" not in packet
 
 

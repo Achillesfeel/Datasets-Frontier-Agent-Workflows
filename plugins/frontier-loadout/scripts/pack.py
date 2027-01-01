@@ -102,6 +102,7 @@ def build(a, about, out, root, names):
         # A matching filename can contain spaces. An unmatched phrase about a port is still a query.
         path_like = (
             path.is_absolute() or target.startswith(("./", ".\\"))
+            or "/" in name and (path.suffix or "-" in bounds)
             or not any(c.isspace() for c in target) and (path.suffix or "/" in name or "-" in bounds)
         )
         if selector and (hit or path_like):
