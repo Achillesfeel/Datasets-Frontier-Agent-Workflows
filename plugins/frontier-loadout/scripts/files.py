@@ -2,15 +2,19 @@
 """What is in a folder: how much, where, and which files are the same.
 
   files.py FOLDER                    size by folder and by kind, and identical files
+  files.py FOLDER --page             one page on what is in it: the folders, the kinds, and the top of each file
   files.py FOLDER --against OTHER    which files of FOLDER are also in OTHER, whatever they are called, and which exist only here
 """
 import argparse
 import collections
 import hashlib
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import lane
 
 
 def walk(root):
@@ -33,12 +37,36 @@ def digest(p):
         return None
 
 
+def page(root):
+    """What someone who has never seen it needs, in at most 20,000 characters. The top of a file is shown for those nearest the front."""
+    rows = sorted((os.path.relpath(p, root).replace(os.sep, "/"), s) for p, s in walk(root) if not lane.SKIP.search(os.path.relpath(p, root).replace(os.sep, "/")))
+    kinds, folders = collections.Counter(Path(n).suffix.lower() or "none" for n, _ in rows), collections.Counter("/".join(n.split("/")[:-1][:2]) or "." for n, _ in rows)
+    print(f"# {Path(root).resolve().name}: {len(rows):,} files, {sum(s for _, s in rows) / 1e6:,.1f} MB\nkinds    " + ", ".join(f"{k} {n}" for k, n in kinds.most_common(12)))
+    print("folders  " + ", ".join(f"{k} {n}" for k, n in folders.most_common(40)) + "\n")
+    left = 16_000
+    for n, size in sorted(rows, key=lambda r: (not r[0].lower().startswith("readme"), r[0].count("/"), bool(lane.BESIDE.search(r[0])), r[0])):
+        try:
+            with open(Path(root) / n, "rb") as f:
+                top = f.read(1500)
+        except OSError:
+            continue
+        said = [] if b"\0" in top else [x.strip()[:160] for x in top.decode("utf-8", "replace").split("\n") if re.search(r"\w{3}", x) and not re.match(r"\s*(import|from|use|#!|//\s*@|<!)", x)][:3]
+        piece = f"{n}  {size:,}\n" + "".join(f"    {x}\n" for x in said)
+        if len(piece) > left:
+            return print("(there is more: read on with files.py on one of its folders)")
+        left -= len(piece)
+        print(piece, end="")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder")
     ap.add_argument("--against", metavar="OTHER")
+    ap.add_argument("--page", action="store_true")
     a = ap.parse_args()
+    if a.page:
+        return page(Path(a.folder))
     mine, other = list(walk(a.folder)), list(walk(a.against)) if a.against else []
     sizes = collections.Counter(s for _, s in mine)
     theirs = {s for _, s in other}

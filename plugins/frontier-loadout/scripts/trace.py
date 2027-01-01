@@ -3,7 +3,7 @@
 
   trace.py PROJECT "where is the late fee worked out, and who calls it"
   trace.py PROJECT "is old_export still used?" "which settings does the login read?" "what breaks if Page.size is 0?"
-  trace.py PROJECT --sure "..."        two haikus on each, and a sonnet settles it from the real lines
+  trace.py PROJECT --sure "..."        two haikus on each, and a sonnet settles it from the real lines. It also settles any answer that says it did not see everything
   trace.py PROJECT                     no question: load a crew and open the lane, so that everything after it is quick
 
 Each question goes to its own haiku tracer in the warm lane, all at once, and a script checks that every line it names is real. Nothing is changed. The first call loads a crew that then stands by, so the
@@ -76,7 +76,7 @@ async def answer(a, crew, lane, tell):
             raise limit
         said = [s for s in said if isinstance(s, str) and s.strip()]
         kept[q] = "\n\n".join(said)
-        if said and a.sure:
+        if said and (a.sure or lazy.search(kept[q])):          # one that did not see it all is settled too, without being asked
             lines = lane.cited(kept[q])
             kept[q] = await crew.ask("sonnet", SETTLE.format(q=q, said="\n\n---\n".join(said), lines=lines or "none", rules=rules), lane.look) or kept[q]
         wrong = [k for k in re.findall(r"[\w./\\-]+\.\w+:\d+", kept[q]) if lane.real(k.rpartition(":")[0]) and not lane.real(k.rpartition(":")[0], int(k.rpartition(":")[2]))]

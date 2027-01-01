@@ -52,10 +52,10 @@ TOOLS = {
     "write": ("Have a fresh agent write something that stands by itself: missing tests, a doc page, docstrings, a changelog entry, a second opinion on a function. It gets the whole packet about each place, so you "
               "need not open them first. A few cents and some seconds each, side by side. It has not run anything: put it in and run it.",
               {"what": {"type": "string", "description": "Exactly what to bring back, in what style, and nothing else"}, "places": some("Functions, classes or path:line. Each gets its own agent"), "project": PROJECT}, ["what", "places"]),
-    "fix": ("Fix something a command can prove: a failing test, a broken build, a reported bug. The cheapest model tries first and better ones only if the command still fails, in a copy, so the project is not touched. "
-            "It prints the line that puts the fix in. Start one for each fault, together. Use it before you edit the code yourself, unless the fix is one line you can already see.",
-            {"what": {"type": "string", "description": "What is wrong, what done looks like and what to leave alone, in the person's own words"}, "check": {"type": "string", "description": "The command that fails now and passes when it is fixed"},
-             "project": PROJECT}, ["what", "check"]),
+    "fix": ("Fix a fault: a failing test, a broken build, a bug somebody reported, with or without a test for it. The cheapest model tries first and better ones only if it does not hold up, in a copy, so the project is not touched. "
+            "It prints the line that puts the fix in. Start one for each fault, together. It took 21 to 29 seconds and about 7 cents on two reported bugs. Use it before you edit the code yourself, unless the fix is one line you can already see.",
+            {"what": {"type": "string", "description": "What is wrong, what done looks like and what to leave alone, in the person's own words"}, "check": {"type": "string", "description": "The command that fails now and passes when it is fixed. Leave it out when there is none: a strong model writes one first"},
+             "project": PROJECT}, ["what"]),
 }
 
 
@@ -73,6 +73,16 @@ def held(a):
     if top in (None, Path.home()) and (not a.get("project") or at in (Path.home(), Path(at.anchor))):
         raise ValueError(f"{at} is not a project. Name one with project")
     return at
+
+
+def warm():
+    """The project this chat opened in is read into memory now, so the first question does not wait for it. The hook does it too, where hooks are on."""
+    try:
+        at = str(held({}))
+    except ValueError:
+        return                      # no project here
+    how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    subprocess.Popen([sys.executable, "-B", str(HERE / "lane.py"), "open", at, "--wait", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=Path.home(), **how)
 
 
 def end(p):
@@ -113,8 +123,9 @@ def paid(call, most, script, *args):
     said, was = "", most
     try:
         code, said = run(call, script, *args, "--cap-usd", f"{most:.2f}")
-        found = re.findall(r"US\$(\d+\.\d+)", said)
-        was = float(found[-1]) if found else 0
+        found = re.findall(r"US\$(\d+\.\d+)", said)            # send.py says it first, before the answers. The others say it last
+        if going.get(call) != "stopped":                        # one that was stopped has spent some of it, and cannot say how much
+            was = float(found[0 if script == "send" else -1]) if found else 0
         return said
     finally:
         with lock:
@@ -151,7 +162,7 @@ def work(call, name, a):
     if name == "write":
         return short(paid(call, 1, "send", a["what"].lstrip("- "), "--model", "sonnet", "--about", held(a), *a["places"]))
     if name == "fix":
-        return short(paid(call, 1, "loop", a["what"].lstrip("- "), "--root", held(a), f"--check={a['check']}"))
+        return short(paid(call, 1, "loop", a["what"].lstrip("- "), "--root", held(a), f"--check={a['check']}" if a.get("check") else "--draft-check"))
     raise ValueError(f"no tool called {name}")
 
 
@@ -175,6 +186,18 @@ def main():
         if not stopped:
             tell(i, result={"content": [{"type": "text", "text": text or "nothing came back"}], "isError": bad})
 
+    for name in ("SIGINT", "SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
+    try:
+        listen(tell, serve)
+    finally:                                            # the chat is over, however it ended
+        for p in list(going.values()):
+            if isinstance(p, subprocess.Popen) and p.poll() is None:
+                end(p)
+
+
+def listen(tell, serve):
     for line in sys.stdin:
         try:
             m = json.loads(line)
@@ -182,8 +205,9 @@ def main():
             continue
         i, what, given = m.get("id"), m.get("method"), m.get("params") or {}
         if what == "initialize":
+            warm()
             tell(i, result={"protocolVersion": given.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "loadout", "version": "1"},
-                            "instructions": "Reach for these before Bash, Read and Grep. burst: two or more commands or files. find: code by what it does. ask: questions about the code. write: a piece that stands by itself. fix: a fault a command can prove."})
+                            "instructions": "Reach for these before Bash, Read and Grep. burst: two or more commands or files. find: code by what it does. ask: questions about the code. write: a piece that stands by itself. fix: a fault, with or without a test for it."})
         elif what == "tools/list":
             tell(i, result={"tools": [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}, "annotations": {"readOnlyHint": n in ("find", "ask")}} for n, (d, p, r) in TOOLS.items()]})
         elif what == "tools/call":
@@ -195,9 +219,6 @@ def main():
                 end(p)
         elif i is not None:
             tell(i, result={}) if what == "ping" else tell(i, error={"code": -32601, "message": f"no {what} here"})
-    for p in list(going.values()):                      # the chat is over
-        if isinstance(p, subprocess.Popen) and p.poll() is None:
-            end(p)
 
 
 if __name__ == "__main__":

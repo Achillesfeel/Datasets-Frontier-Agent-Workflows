@@ -7,13 +7,19 @@
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 
 def get(path, *more):
-    r = subprocess.run(["gh", "api", "--method", "GET", path, *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    for wait in (20, 0):
+        r = subprocess.run(["gh", "api", "--method", "GET", path, *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0 or not wait or not re.search(r"(?i)secondary rate|too many requests|\b(429|502|503|504)\b", r.stderr):
+            break
+        time.sleep(wait)                # once. An hour's limit is not waited out, and says so
     if "--jq" in more and r.returncode == 0:
         return r.stdout.strip()
     try:
