@@ -133,6 +133,16 @@ def test_pack_keeps_a_named_root_file_and_never_substitutes_a_qualified_path(tmp
         assert result.returncode == 1 and "no project file named" in result.stderr
         assert "1  root marker" in packet.read_text(encoding="utf-8")
     assert "1  nested marker" in pack(root, packet, "a/src/fees.py:1-1")
+    source.unlink()
+    ambiguous = subprocess.run(
+        [sys.executable, "-B", str(SCRIPTS / "pack.py"), str(root), "fees.py:1-1",
+         "--out", str(packet)],
+        capture_output=True, text=True, timeout=20,
+    )
+    assert ambiguous.returncode == 1 and "is ambiguous" in ambiguous.stderr
+    assert "a/fees.py" in ambiguous.stderr and "a/src/fees.py" in ambiguous.stderr
+    (nested.parent / "fees.py").unlink()
+    assert "1  nested marker" in pack(root, packet, "fees.py:1-1")
 
 
 def test_pack_prefers_a_matching_file_over_an_address(tmp_path):

@@ -119,7 +119,7 @@ A separate `pack.py --each` run requested two files whose names shared a long pr
 
 At `ca9d4cf` an explicitly requested failing command, missing file read or out-of-range packet could return success through Prefetch while its lane was held. With `--out`, the displayed summary could omit the failure. In the same synthetic Windows cases the summary now names the failed part, keeps available output, and returns a nonzero result. The batch refusal and continuation statuses remain visible. An ordinary search miss reports `NO MATCH` and otherwise successful work can still pass. Standalone batch reads keep their previous default unless `--require-reads` is used.
 
-The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior. A separate path collision test checks that Pack uses the requested root file and rejects a missing qualified path, even with a matching suffix elsewhere.
+The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior. A separate path collision test checks that Pack uses the requested root file and rejects a missing qualified path, even with a matching suffix elsewhere. An unqualified name that matches two nested files now asks for a project-relative path. A unique nested match still works.
 
 ### Exact ranges with wide lines
 

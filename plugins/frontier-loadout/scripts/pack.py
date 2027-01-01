@@ -138,6 +138,9 @@ def build(a, about, out, root, names):
                 sys.exit(f"pack: invalid line range {x}. Use positive, ascending line numbers.")
             if not hit:
                 sys.exit(f"pack: no project file named {target} for {x}")
+            if len(hit) > 1:
+                choices = ", ".join(hit[:8])
+                sys.exit(f"pack: {target} is ambiguous. Use a project-relative path, such as {choices}.")
             rows = text(hit[0])
             lines = len(rows) - (rows[-1] == "")
             if end > lines:
