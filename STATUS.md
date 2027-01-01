@@ -11,6 +11,11 @@ Read back on 1 January 2027. Change a line when the thing changes.
 - **Earlier real Loadout worker handoff.** The initial draft proof recorded at `8ae172d` used the local status and exact payload commands. Three bare workers using Loadout's Claude transport returned the checked answers, and `db.py` read back the completed run from an isolated local receipt database.
 - **Skills discovered in a fresh Codex prompt preview.** `codex debug prompt-input` listed all four project skills. The nine Claude plugin skills passed metadata and local path checks. [Handover](docs/plan/2027-01-01-front-door-and-evidence.md)
 
+## 1.6 and 1.7
+
+- **1.7.0 is merged, and not installed anywhere yet.** All 69 tests pass on a fresh copy, and on GitHub's Linux and Windows runs. In a live chat on Linux, a message brought back a project that had been let go, in 1.3 s. Its quicker start has not been timed with a real graphics card.
+- **The hook behind a push** was read back from four Windows logins in 1.6.1. In three live chats there it saw every broken push, and all three told the person.
+
 ## Earlier release evidence
 
 - **All seventeen scripts** pass their tests on Linux and Windows, with Python 3.10 and 3.13. The tests use a stand-in for the models.
