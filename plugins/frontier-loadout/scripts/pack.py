@@ -99,13 +99,18 @@ def build(a, about, out, root, names):
         name = (path.relative_to(root) if within else path).as_posix()
         hit = [n for n in names if n == name or n.endswith("/" + name)]
         bounds = selector[2] if selector else ""
-        # A matching filename can contain spaces. An unmatched phrase about a port is still a query.
+        explicit_span = "-" in bounds
+        network_address = "://" in target or (
+            not explicit_span and re.fullmatch(r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}", target)
+        )
+        # A matching filename wins. Unmatched network addresses and prose can still go to search.
         path_like = (
             path.is_absolute() or target.startswith(("./", ".\\"))
-            or "/" in name and (path.suffix or "-" in bounds)
-            or not any(c.isspace() for c in target) and (path.suffix or "/" in name or "-" in bounds)
+            or "/" in name and (path.suffix or explicit_span)
+            or path.suffix and explicit_span
+            or not any(c.isspace() for c in target) and (path.suffix or "/" in name or explicit_span)
         )
-        if selector and (hit or path_like):
+        if selector and (hit or path_like and not network_address):
             span = re.fullmatch(r"(-?\d+)(?:-(-?\d+))?", bounds)
             if not span:
                 sys.exit(f"pack: invalid line range {x}. Use PATH:LINE or PATH:FIRST-LAST.")

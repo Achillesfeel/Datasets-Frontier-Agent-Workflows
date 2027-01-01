@@ -70,6 +70,7 @@ def test_pack_ordinary_preview_keeps_its_short_line_limit(wide_source, tmp_path)
     [
         ("missing.txt:1-1", "no project file named"),
         ("source files/missing sample.txt:1-1", "no project file named"),
+        ("missing sample.txt:1-2", "no project file named"),
         ("example.py:0-1", "invalid line range"),
         ("example.py:2-1", "invalid line range"),
         ("example.py:1-", "invalid line range"),
@@ -111,9 +112,19 @@ def test_pack_resolves_native_paths_with_spaces(tmp_path):
         assert "1  selected marker" in packet
 
 
+def test_pack_prefers_a_matching_file_over_an_address(tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "127.0.0.1").write_text("def address():\n    return 'address file marker'\n", encoding="utf-8")
+    packet = pack(root, tmp_path / "selected.md", "127.0.0.1:2")
+    assert "2      return 'address file marker'" in packet
+
+
 def test_prefetch_reports_a_missing_range_and_searches_colon_number_query(shop):
     out = shop("prefetch", shop.root, "how the tax is worked out for localhost:8080")
     assert "# The code" in out and "return x // 10" in out
+    for query in ("127.0.0.1:8080", "http://localhost:8080", "where is https://example.test:8080"):
+        assert "packet  FAILED" not in shop("prefetch", shop.root, query), query
     saved = shop.tmp / "mixed-request.md"
     missing = "source files/missing sample.txt:1-1"
     out = shop("prefetch", shop.root, "tax.py:1-1", missing, "--out", saved, code=1)
