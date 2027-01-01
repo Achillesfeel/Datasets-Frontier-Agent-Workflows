@@ -2,7 +2,7 @@
 
 Written on 1 January 2027 by the chat that gathered the pipeline. It has stopped.
 
-**Your job:** the hooks. Start at [research/pipeline/README.md](research/pipeline/README.md), read what it lists first, in order, then open [the plan](docs/plan/2027-01-01-hooks.md) and do stage 1: talk it through with the owner. Build nothing before that.
+**Your job:** the hooks. Start at [research/pipeline/README.md](research/pipeline/README.md), read what it lists first, in order, then open [the wiring plan](docs/plan/2027-01-01-wiring.md). It waits for the owner's go. Build nothing before that.
 
 ## How the owner wants it
 
