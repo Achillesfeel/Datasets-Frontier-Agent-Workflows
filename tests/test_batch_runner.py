@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 BATCH = Path(__file__).resolve().parents[1] / "plugins/frontier-loadout/scripts/batch.py"
 SHELL = "cmd" if os.name == "nt" else "sh"
@@ -77,7 +79,8 @@ def test_batch_handoff_keeps_running_and_more_collects_the_result(tmp_path):
 
 
 
-def test_batch_collects_results_that_finish_during_handoff(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("empty_acknowledgement", [False, True])
+def test_batch_collects_results_that_finish_during_handoff(tmp_path, monkeypatch, capsys, empty_acknowledgement):
     monkeypatch.syspath_prepend(str(BATCH.parent))
     from batch import watch
 
@@ -86,14 +89,25 @@ def test_batch_collects_results_that_finish_during_handoff(tmp_path, monkeypatch
     class Runner:
         def __init__(self):
             self.stdin = self
+            self.handing_off = self.checked_handoff = False
 
         def poll(self):
+            if self.checked_handoff:
+                self.finish()
+            self.checked_handoff = self.handing_off
             return None
 
         def write(self, message):
             assert message == b"go on"
 
         def flush(self):
+            if empty_acknowledgement:
+                (tmp_path / "now").write_bytes(b'{"going": {}, "waiting": 0}')
+                self.handing_off = True
+            else:
+                self.finish()
+
+        def finish(self):
             (tmp_path / "said").write_bytes(b"finished during handoff\n")
             (tmp_path / "exit").write_text("0", encoding="utf-8")
 

@@ -660,8 +660,14 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     git = lambda *x, at=shop.root: subprocess.run(["git", "-C", str(at), *x], capture_output=True, text=True, check=True).stdout  # noqa: E731
-    data, asked = bytes(range(256)) * 1200, []
+    data, second = bytes(range(256)) * 1200, bytes(range(255, -1, -1)) * 400
+    asked = []
+    release, stall_finished = threading.Event(), threading.Event()
     (shop.root / "big.bin").write_bytes(data)
+    (shop.root / "second.bin").write_bytes(second)
+    clock = shop.tmp / ".frontier/line.json"
+    clock.parent.mkdir(exist_ok=True)
+    clock.write_text(json.dumps({len(data).bit_length(): [[len(data), 1.0]] * 4}), encoding="utf-8")
     git("add", "-A")
     git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", "big")
     git("config", "uploadpack.allowFilter", "true")
@@ -670,17 +676,19 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     class Raw(BaseHTTPRequestHandler):
         def do_GET(self):
             r = self.headers.get("Range")
-            asked.append(r)
+            name = self.path.rsplit("/", 1)[-1]
+            asked.append((name, r))
             at, _, last = r[6:].partition("-") if r else ("0", "", "")
-            part = data[int(at):int(last) + 1 if last else None]
+            part = (data if name == "big.bin" else second)[int(at):int(last) + 1 if last else None]
             self.send_response(206 if r else 200)
             self.send_header("Content-Length", str(len(part)))
             self.end_headers()
-            if r:
+            if r or name == "second.bin":
                 return self.wfile.write(part)
-            self.wfile.write(part[:5000])           # the first go stands still part way
+            self.wfile.write(part[:5000])
             self.wfile.flush()
-            time.sleep(4)
+            release.wait(12)
+            stall_finished.set()
 
         def log_message(self, *_):
             pass
@@ -693,10 +701,17 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     gh.chmod(0o755)
     shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git",
                     FRONTIER_RAW=f"http://127.0.0.1:{server.server_port}", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
-    out = shop("wave", "me/shop", "--to", shop.tmp / "copy")
-    assert out.index("small files are here") < out.index("1 of 1 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
-    assert asked == ["bytes=0-0", None, "bytes=5000-"]                                       # the second go did not start again
-    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data and not git("status", "--porcelain", at=shop.tmp / "copy")
+    try:
+        out = shop("wave", "me/shop", "--to", shop.tmp / "copy", "--at-once", "1")
+        assert not stall_finished.is_set(), "the stalled response held the only slot until the server closed it"
+    finally:
+        release.set()
+    assert out.index("small files are here") < out.index("2 of 2 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
+    assert asked == [("second.bin", "bytes=0-0"), ("big.bin", None),
+                     ("second.bin", None), ("big.bin", "bytes=5000-")]
+    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data
+    assert (shop.tmp / "copy" / "second.bin").read_bytes() == second
+    assert not git("status", "--porcelain", at=shop.tmp / "copy")
     (shop.tmp / "mine").mkdir()
     (shop.tmp / "mine" / "work.txt").write_text("x")
     shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)

@@ -87,6 +87,7 @@ def watch(at, wait, runner=None):
             time.sleep(0.02)
         return code
     note(f"{at}/shown", str(said))
+    now = {}
     if runner:
         try:
             runner.stdin.write(b"go on")
@@ -96,10 +97,13 @@ def watch(at, wait, runner=None):
         for _ in range(500):
             if os.path.exists(f"{at}/exit") or runner.poll() is not None:
                 return watch(at, 0, runner)
-            if os.path.exists(f"{at}/now"):
+            now = json.loads(read(f"{at}/now") or "{}")
+            # An empty status can arrive just before the final output is flushed.
+            if now.get("going") or now.get("waiting"):
                 break
             time.sleep(0.01)
-    now = json.loads(read(f"{at}/now") or "{}")
+    else:
+        now = json.loads(read(f"{at}/now") or "{}")
     for i, (c, t) in now.get("going", {}).items():
         log = f"{at}/{i}.log"
         rows = [x for x in open(log, encoding="utf-8", errors="replace").read()[-2000:].split("\n") if x.strip()] if os.path.exists(log) else []

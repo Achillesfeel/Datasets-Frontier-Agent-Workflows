@@ -26,3 +26,11 @@ The public PR #14 tree preserves the eight stage figures as Markdown text. The o
 The current work adds measured lane-startup, packet-read and Windows quick-batch evidence. It also protects later work from undo, a data-loss case found while checking the Build stage. The public evidence page links the tested behavior, and the catalogue exposes the measured routes by script name.
 
 The adversarial review reproduced failures in Pack, Batch, Wave and Apply, including the late comparison used by Repair and Build. It checked how the useful first result, completed follow-up and file sizes are reported. The specific fixtures and their limits live in [the evidence](../../research/EVIDENCE.md#local-script-and-handoff-checks).
+
+## Timing and public document review
+
+Cameron asked for 30 reviewers on script speed and handoff timing, and 20 on the public front door and its documentation. This pass stays on the Loadout draft.
+
+1. **Runtime.** Exercise short reads, warm and follow-up scans, worker exits, staged downloads and each script's normal route. Reproduce a failure or compare equivalent output before proposing a change. Tune the transition at fault and repeat the same input.
+2. **Public pages.** Match short asks, commands, diagrams, script rows and evidence to the routes people use. A page has one editor, with separate readers checking its claims and examples.
+3. **Draft readback.** Run the focused reproductions, catalogue and links, then the Windows suite and GitHub checks. Keep the proof on draft #21.
