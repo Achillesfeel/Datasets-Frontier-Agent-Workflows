@@ -1,6 +1,6 @@
 # Changes
 
-## In development
+## Frontier Loadout 1.5.0, 1 January 2027
 
 - Codex project skills and Claude skill guidance use short requests and standalone script results to choose the next step.
 - `lane.py coverage PROJECT PATH ...` reports named index coverage. Prefetch labels excluded files by the last scan, and an explicit exact-text search refreshes the index.
