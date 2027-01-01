@@ -70,6 +70,18 @@ def test_it_starts(name):
     assert "usage" in subprocess.run([sys.executable, "-B", str(SCRIPTS[name]), "--help"], capture_output=True, text=True, encoding="utf-8").stdout
 
 
+def test_nothing_opens_a_window():
+    """Run with no console, a program started without this flag opens a terminal window on the person's screen."""
+    import ast
+    for path in SCRIPTS.values():
+        text = path.read_text(encoding="utf-8")
+        for call in (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call)):
+            name, said = ast.unparse(call.func), ast.unparse(call)
+            if name in ("subprocess.run", "subprocess.Popen", "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell") and "pip" not in said:
+                assert any(k.arg in (None, "creationflags") for k in call.keywords), f"{path.name}: {said[:90]}"
+        assert "DETACHED_PROCESS" not in text, path.name
+
+
 def test_batch(shop):
     out = shop("batch", "git log --oneline", "exit 3", "echo hello", "--read", "tax.py", code=1)
     assert "first" in out and "hello" in out and "failed: 2" in out and "2      return x // 10" in out

@@ -138,7 +138,7 @@ class Crew:
     def close(self):
         for p in self.all:
             if p.returncode is None:
-                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else p.kill()
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, **quiet()) if os.name == "nt" else p.kill()
 
 
 def remember(ask, script, seconds, usd, ended, stats):

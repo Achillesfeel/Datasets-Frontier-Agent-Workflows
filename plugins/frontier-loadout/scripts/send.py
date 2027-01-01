@@ -18,7 +18,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import Crew, Stop, remember
+from crew import Crew, Stop, quiet, remember
 
 
 def split(text, n):
@@ -32,7 +32,7 @@ async def run(a):
     if a.about:
         a.packets, a.fill = tempfile.mkdtemp(prefix="packets-"), 1
         a.out = a.out or tempfile.mkdtemp(prefix="answers-")
-        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.about[0], "--each", *a.about[1:], "--out", a.packets], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.about[0], "--each", *a.about[1:], "--out", a.packets], capture_output=True, text=True, encoding="utf-8", errors="replace", **quiet())
         if got.returncode:
             raise SystemExit(got.stdout + got.stderr)
     out = Path(a.out)

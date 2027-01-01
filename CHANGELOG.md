@@ -1,6 +1,8 @@
 # Changes
 
-## Not released yet
+## Frontier Loadout 1.1.2, 1 January 2027
+
+Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.
 
 The descriptions of the eight skills say what a chat loses by doing the job itself, and when to load each one. The pages are shorter, and escalate has the check written by Opus.
 

@@ -27,6 +27,7 @@ from pathlib import Path
 LINES, BIGGEST = 40, 1_000_000
 FITS = 26_000                   # characters one tool call shows. More than that and the chat sees almost nothing of it
 BESIDE = re.compile(r"(^|/)(tests?|__tests__|spec|evals|docs?|examples?|benchmarks?)/|(^|/)test_|[._](test|spec)\.|\.(md|rst|txt|ya?ml|toml|ini|cfg|json|lock|svg|csv)$", re.I)
+HIDE = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}        # started from a run with no console, each program would open a window of its own
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$", re.I)
 
 
@@ -35,7 +36,7 @@ def home(root):
 
 
 def listing(root):
-    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True)
+    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, **HIDE)
     names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(root).as_posix() for p in Path(root).rglob("*") if p.is_file()]
     return [n for n in names if n and not SKIP.search(n)]
 
@@ -310,7 +311,7 @@ def card():
     """The graphics cards here, by name."""
     ask = ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController).Name"] if os.name == "nt" else ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"]
     try:
-        return [x.strip() for x in subprocess.run(ask, capture_output=True, text=True, timeout=30).stdout.splitlines() if x.strip()]
+        return [x.strip() for x in subprocess.run(ask, capture_output=True, text=True, timeout=30, **HIDE).stdout.splitlines() if x.strip()]
     except (OSError, subprocess.TimeoutExpired):
         return []
 
@@ -380,7 +381,7 @@ def main():
             d = home(a.project)
             d.mkdir(parents=True, exist_ok=True)
             with open(d / "log.txt", "w") as log:
-                how = {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+                how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
                 p = subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "hold", str(Path(a.project).resolve()), *(["--model", a.model] if a.model else [])], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=d, **how)         # not from the project: Windows would not let that folder go
             while not post(a.project) and p.poll() is None:
                 time.sleep(0.05)
