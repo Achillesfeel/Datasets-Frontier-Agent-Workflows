@@ -30,6 +30,11 @@ BESIDE = re.compile(r"(^|/)(tests?|__tests__|spec|evals|docs?|examples?|benchmar
 HIDE = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}        # started from a run with no console, each program would open a window of its own
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$", re.I)
 
+PLAIN = set("""all and any app are ask bad big bit but can cant did does dont for fix get got had has her him his how its isnt job let lot man mate may new not now off old one our out put run say broken email mail message please send see set she the too try two use was way who why yes yet you about after again also always another anything back because been before being best better both call change check code come could current does doing done down each else even every everything file files
+fine first from function getting give going good have having here into issue just keep kind know last like line little look looking made make many maybe might more most much name need never next nothing only other over
+part place please point problem project really right same seems should show some something start still stop stuff such sure take tell test than that their them then there these they thing things think this those though
+through time told tried trying turn under until used using very want wants were what when where which while whole will with work working works would write wrong your""".split())
+
 
 def home(root):
     return Path.home() / ".frontier" / "lanes" / hashlib.sha256(str(Path(root).resolve()).encode()).hexdigest()[:12]
@@ -213,6 +218,31 @@ class Held:
                 out.append(row[i][:3])
         return out[:n]
 
+    def near(self, said, n=3):
+        """The places a message is about: those that share two or more of its uncommon words, or a name. Often none. By words only, so it never waits for the graphics card."""
+        if not self.busy and time.time() - self.checked > self.gap:
+            self.refresh()
+        weight = {}
+        for w in list(dict.fromkeys(re.findall(r"[A-Za-z_]\w{2,}", said)))[:60]:
+            part = " ".join(w.replace("_", " ").split())
+            hits = self.db.execute("select count(*) from words where words match ?", (f'"{part}"',)).fetchone()[0] if part else 0
+            if 0 < hits <= max(4, self.count // 20) and w.lower() not in PLAIN:
+                name = "_" in w.strip("_") or re.search(r"[a-z][A-Z]", w)
+                name = name or len(w) > 5 and self.db.execute("select 1 from words where words match ? limit 1", (f'"def {w}" OR "function {w}" OR "class {w}"',)).fetchone()
+                weight[w.lower()[:-1] if w.endswith("s") and not name else w.lower()] = 2 if name else 1
+        if sum(weight.values()) < 2:
+            return []
+        rows = self.db.execute("select c.path, c.first, c.text from words join chunks c on c.id = words.rowid where words match ? order by rank limit 60",
+                               (" OR ".join('"' + " ".join(w.replace("_", " ").split()) + '"' for w in weight),)).fetchall()
+        score = lambda r: sum(v + (v > 1 and bool(re.search(rf"(?i)\b(def|class|function)\s+{w}\b", r[2]))) for w, v in weight.items() if w in f"{r[0]}\n{r[2]}".lower())  # noqa: E731
+        code, out = not re.search(r"(?i)\b(tests?|docs?|readme|changelog)\b", said), []
+        for p, f, t in sorted((r for r in rows if score(r) >= 2), key=lambda r: (code and bool(BESIDE.search(r[0])), -score(r)))[:n]:
+            lines = t.split("\n")
+            at = max(range(len(lines)), key=lambda i: sum(v for w, v in weight.items() if w in "\n".join(lines[max(0, i - 2):i + 3]).lower()))
+            top = max(0, at - 6)
+            out.append((p, f + top, "\n".join(lines[top:top + 14])))
+        return out
+
     def find(self, text):
         """Every line that holds this text."""
         if not self.busy and time.time() - self.checked > self.gap:
@@ -267,7 +297,7 @@ def hold(a):
             if h is None:
                 out = dict(broken=broke[0]) if broke else dict(loading=said[0], seconds=round(time.time() - began))
             else:
-                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else dict(
+                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.near(b["near"]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else dict(
                     root=str(h.root), files=h.files, chunks=h.count, ram_mb=round(h.ram, 1), search=f"words now. {said[0]}" if h.busy and h.models else h.why, up=round(time.time() - began))
             data = json.dumps(out).encode()
             self.send_response(200)

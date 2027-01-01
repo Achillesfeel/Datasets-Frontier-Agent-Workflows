@@ -1,8 +1,14 @@
 # Changes
 
-## Frontier Loadout 1.1.2, 1 January 2027
+## Frontier Loadout 1.2.1, 1 January 2027
 
 Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.
+
+## Frontier Loadout 1.2.0, 1 January 2027
+
+- **A helper starts with every chat** and puts five tools beside Bash: `burst`, `find`, `ask`, `write` and `fix`. The paid ones stop at US$2 a chat.
+- **Two hooks that fetch.** A project is held in memory when a chat opens in it, and a message brings the code it is about. `hook.py off` switches both off.
+- `send.py --read PROJECT GLOB` reads every line of many files in one command.
 
 The descriptions of the eight skills say what a chat loses by doing the job itself, and when to load each one. The pages are shorter, and escalate has the check written by Opus.
 

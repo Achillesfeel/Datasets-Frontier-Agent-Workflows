@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""The two hooks. They fetch, and never ask, block or remind. When one is slow or fails, the message goes through without it.
+
+  hook.py opened      a chat opens in a project: hold it in memory, and say where things stand
+  hook.py message     a message about that project: add the places in the code it is about, if some fit well
+  hook.py off         switch both off on this computer. hook.py on switches them back
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import lane
+
+OFF = Path.home() / ".frontier" / "hooks.off"
+MOST = 3_000                    # characters added to a message
+
+
+def top(cwd):
+    at = Path(cwd or ".").resolve()
+    found = next((d for d in (at, *at.parents) if (d / ".git").exists()), None)
+    return None if found == Path.home() else found
+
+
+def opened(ask):
+    root = top(ask.get("cwd"))
+    if not root:
+        return ""
+    how = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    subprocess.Popen([sys.executable, "-B", lane.__file__, "open", str(root), "--wait", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=Path.home(), **how)
+    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=4,
+                          **({"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {})).stdout.strip()  # noqa: E731
+    now = git("status", "-sb").split("\n")
+    return "\n".join([f"Frontier Loadout holds {root} in memory. Where it stands:", *now[:15], *([f"... {len(now) - 15} more"] if len(now) > 15 else []), "", git("log", "-5", "--date=short", "--format=%h %ad %s")])
+
+
+def message(ask):
+    said, root = (ask.get("prompt") or "").strip(), top(ask.get("cwd"))
+    if not root or len(said) < 12 or said[0] in "/!<":
+        return ""
+    found, out = lane.post(root, timeout=1.5, near=said[:3000]), ""
+    for path, first, text in found if isinstance(found, list) else []:
+        piece = f"== {path}:{first}\n" + "\n".join(f"{first + i}  {t[:200]}" for i, t in enumerate(text.split("\n"))) + "\n"
+        if len(out) + len(piece) <= MOST:
+            out += piece
+    return "The places in this project nearest to that message, looked up before you start. They may not be what is meant:\n" + out if out else ""
+
+
+def main():
+    what = sys.argv[1] if len(sys.argv) > 1 else ""
+    if what in ("on", "off"):
+        OFF.parent.mkdir(exist_ok=True)
+        OFF.touch() if what == "off" else OFF.unlink(missing_ok=True)
+        return print(f"the two hooks are {what}")
+    if what not in ("opened", "message"):
+        return print("usage:" + __doc__)
+    if OFF.is_file() or os.environ.get("BARE_AGENTS_WORKER"):
+        return
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        ask = json.loads(sys.stdin.read() or "{}")
+        if text := (opened if what == "opened" else message)(ask):
+            print(json.dumps({"suppressOutput": True, "hookSpecificOutput": {"hookEventName": "SessionStart" if what == "opened" else "UserPromptSubmit", "additionalContext": text}}))
+    except Exception:           # it is only a help: nothing it does may stand in the way
+        pass
+
+
+if __name__ == "__main__":
+    main()

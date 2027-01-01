@@ -1,0 +1,7 @@
+{
+  "description": "Two hooks that fetch: a project is held in memory when a chat opens in it, and a message brings the code it is about. Neither one blocks. scripts/hook.py off switches both off.",
+  "hooks": {
+    "SessionStart": [{ "matcher": "startup|resume|clear", "hooks": [{ "type": "command", "timeout": 10, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" opened" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "timeout": 5, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" message" }] }]
+  }
+}

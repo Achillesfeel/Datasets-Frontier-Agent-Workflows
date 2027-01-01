@@ -1,7 +1,7 @@
 {
   "name": "frontier-loadout",
   "displayName": "Frontier Loadout",
-  "version": "1.1.2",
+  "version": "1.2.1",
   "description": "Cheap models get real work right when the ask is exact and something checks the answer. This packs what they need, sends them out, and brings one finished thing back.",
   "author": {
     "name": "Datasets Frontier"
@@ -9,5 +9,15 @@
   "repository": "https://github.com/Achillesfeel/Frontier-Loadout",
   "homepage": "https://github.com/Achillesfeel/Frontier-Loadout",
   "license": "MIT",
-  "icon": ".claude-plugin/icon.png"
+  "icon": ".claude-plugin/icon.png",
+  "mcpServers": {
+    "loadout": {
+      "command": "${FRONTIER_PYTHON:-python}",
+      "args": [
+        "-B",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/serve.py"
+      ],
+      "alwaysLoad": true
+    }
+  }
 }

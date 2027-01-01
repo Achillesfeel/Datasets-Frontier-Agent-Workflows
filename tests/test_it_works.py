@@ -209,6 +209,51 @@ def test_what_comes_back_fits_one_call(shop):
     assert "x // 10" in out
 
 
+def test_the_helper_gives_a_chat_its_five_tools(shop):
+    p = subprocess.Popen([sys.executable, str(SCRIPTS["serve"])], cwd=shop.root, env={**shop.env, "FRONTIER_CAP_USD": "1"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+
+    def ask(method, **params):
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": method, "method": method, "params": params}) + "\n")
+        p.stdin.flush()
+        return json.loads(p.stdout.readline())["result"]
+
+    def use(tool, **given):
+        got = ask("tools/call", name=tool, arguments=given)
+        return got["content"][0]["text"], got["isError"]
+    try:
+        assert ask("initialize", protocolVersion="2025-06-18")["serverInfo"]["name"] == "loadout"
+        assert [t["name"] for t in ask("tools/list")["tools"]] == ["burst", "find", "ask", "write", "fix"]
+        text = use("burst", commands=["git log --oneline", "echo hello"], read=["tax.py"])[0]
+        assert "first" in text and "hello" in text and "2      return x // 10" in text
+        assert "by itself" in use("burst", commands=["git push origin main"])[0]
+        assert "return x // 10" in use("find", about=["how the tax is worked out"])[0] and "tax.py:2" in use("find", exact=["x // 10"])[0]
+        assert "1 of 1 answered" in use("ask", questions=["where is the tax set"])[0] and "answered" in use("ask", questions=["what is the rate"], files=["*.py"])[0]
+        assert "1 of 1 answered" in use("write", what="a test for it", places=["tax.py:1"])[0]
+        text = use("fix", what="the tax is a fifth", check=f'"{sys.executable}" check.py')[0]
+        assert "Passed" in text and "--apply" in text and "x // 10" in (shop.root / "tax.py").read_text()
+        assert use("find", about=["x"], project=str(shop.tmp / "nowhere"))[1]
+    finally:
+        p.stdin.close()
+        shop("trace", "--stop")
+    assert p.wait(20) == 0
+
+
+def test_the_hooks_fetch_and_never_get_in_the_way(shop):
+    def hook(what, **given):
+        r = subprocess.run([sys.executable, str(SCRIPTS["hook"]), what], input=json.dumps({"cwd": str(shop.root), **given}), env=shop.env, capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0 and not r.stderr
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
+    assert hook("message", prompt="the total and the tax_rate are wrong") == ""            # nothing is held yet, so it says nothing
+    assert "first" in hook("opened") and hook("opened", cwd=str(shop.tmp)) == ""
+    (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 2\n")
+    shop("lane", "open", shop.root)
+    assert "fees.py:1" in hook("message", prompt="late_fee charges too much on day one")
+    assert hook("message", prompt="cheers that worked, talk later") == "" and hook("message", prompt="/clear late_fee late_fee") == ""
+    shop("hook", "off")
+    assert hook("message", prompt="late_fee charges too much on day one") == ""
+    shop("hook", "on")
+
+
 def test_batch_in_waves(shop):
     out = shop("batch", "sleep 1; echo built > made.txt", "echo beside", "--then", "cat made.txt", "--then", "echo last")
     assert out.index("beside") < out.index("built\n\n==") < out.index("4/4 ok") and "4 passed" in out

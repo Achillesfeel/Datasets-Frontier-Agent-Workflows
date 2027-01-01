@@ -6,6 +6,8 @@ allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 
 # Tracers
 
+**If this chat has the loadout's `ask` tool, use that.** It is the same work with less to type. This page is for what the tool leaves out, and for when it is not there.
+
 !`(python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here || python3 "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here) >/dev/null 2>&1 & echo "A crew is warming up behind this page. Ask away."`
 
 ```sh
