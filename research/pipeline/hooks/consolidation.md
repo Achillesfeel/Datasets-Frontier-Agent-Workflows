@@ -1,0 +1,3 @@
+# consolidation: not a hook, but the installer (`install_consolidation.py`) for the SessionStart reminder `consolidation-due.py` (number 4037 first, number 3725 last)
+It copied the reminder and `consolidate.py`, added a `startup|resume|clear` entry to each login, and had `--check`, `--remove` and a `consolidation-due` off switch (number 3725); later versions changed only the login names, home folder and login list (number 3936, number 3881, number 3725).
+The reminder was retired on 28 Dec 2026, the owner agreeing to retire the old one because the new one is simpler and better; its gather "never ran to the end".

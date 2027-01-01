@@ -1,0 +1,4 @@
+# apply_settings
+**apply_settings is not a hook:** it is an installer script, run by hand (`--check` previews), that edits hook matchers in `settings.json` and backs the file up first (number 1699) (number 3920).
+**What it did:** it first widened scratch-guard to a third-party desktop tool's file and process tools and made PreCompact fire on a typed `/compact` (number 1699), later also routed shell guards through `guards.ps1` (number 4076), and ended handling PreCompact only (number 4020) (number 3920); auto mode's classifier refused Claude's own write to settings, so it was left for the owner, with no proof they ran it, and a BOM once crashed it.
+**State at the end:** removed on 8 Dec 2026 on the owner's word, which was to remove the dead list too; do not bring it back, though it remains in git history; first number 1699, last number 3920, best number 3920 (my judgement: keeps BOM, swaps the file in whole, accepts a missing PreCompact entry).

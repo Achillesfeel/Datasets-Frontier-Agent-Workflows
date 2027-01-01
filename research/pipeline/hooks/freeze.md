@@ -1,0 +1,4 @@
+# freeze
+**freeze: not a hook but the installer, `install_freeze.py`, for the skill-freeze hook (PreToolUse on Write|Edit|NotebookEdit, refuses edits under skills folders); first number 4047, last number 3943, which only renames two logins; the hook's own code and message are not in the packet.**
+It copies `skill_freeze.py` to the shared hooks folder as `skill-freeze.py` and adds the entry to four logins' `settings.json`, with a backup, `--check`, `--remove` and a `"skill-freeze": "off"` switch (number 3943); built and passed 49 checks, it cannot catch shell writes, links, short path names or edits outside Claude Code.
+It went live at 3:54 pm and the owner had it removed by 4:28 pm (date not given); the lesson is "No skill freeze, no self-editing skills". Its sources were removed as a retired hook on 2026-12-11 (commit 68b3d0c2).

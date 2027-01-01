@@ -1,0 +1,4 @@
+# live_filters
+**live_filters: not a hook, but a live test** of what starts the bus gate's Claude Code `"if"` filters (`live_filters.py`, first, best and last: number 3710); run by hand after a Claude Code update, on Haiku, about 1 cent, not part of check.py (number 3710).
+Result: 12/12 cases as written on 2.1.346, 13 Dec 2026 (d41570fc): Bash filters mind letter case and PowerShell's don't; a Bash redirect target and a quoted heredoc's text aren't seen; `$(...)`, `{ ...; }` and a heredoc with a `$VARIABLE` start every filter (number 3710; CLAUDE-CODE-FACTS.md).
+Keep it: it led to correcting the gate's cost from 7% to 18.5% of Bash calls (12,745 commands, 5 days, 3 logins; earlier filters 13.1%) (d41570fc; README), though `cat FILE >> X-BUS.md` and other spellings such as `Bus.md` remain unchecked (README).

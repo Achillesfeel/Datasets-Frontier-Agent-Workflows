@@ -1,0 +1,4 @@
+# guess
+**Not a hook: `guess.py` is a helper that the `route.py` UserPromptSubmit hook uses to guess up to two skills from a message, typos included, using a small trained word list (number 1523).**
+It first appeared 4 Dec (number 1523), was unhooked and moved out around 5 Dec, came back 7–8 Dec when the owner said yes to restoring it (ADR-0010), then gained folded and dead skill handling (number 4347) and long-text and quiet-name fixes (number 4467); removal was later proposed, and the packet shows no removal after the restore.
+Last version is number 4460 (24 Dec, only a comment changed); it never offers `send`, `mail-desk:mail`, `merge` or `flywheel`, and its own accuracy was not measured (the router's unprompted skill loads were 16.2 per 100 of the owner's messages while it ran, 9.3 after unhooking) (commit e888f6d8).
