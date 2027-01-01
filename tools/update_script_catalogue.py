@@ -121,7 +121,7 @@ LOCAL_FINDINGS = (
         "A failed small-file checkout printed 5 of 5 files and returned exit 0.",
         "The checkout error returns exit 1. A separate successful run resumed a big file at byte 5,000.",
         "Local Git and HTTP stand-in with a 307,200-byte file and a deliberately unavailable small path.",
-        "1 January 2027",
+        "2 January 2027",
         "Checks checkout accuracy and resume. The 15% is transfer headroom, independent of measured speed.",
         "thin",
         "research/EVIDENCE.md#staged-checkout-and-transfer-timing",
