@@ -154,12 +154,25 @@ An older script with the same idea was collected in November and never used here
 - 22 and 23 December: `prefetch.py` kept retrying when the limit was already spent, and lost finished results when it was interrupted. Both fixed, and both fixes went when `gh.py` replaced it.
 - 1 January 2027, still open: in `gh.py --prs`, a repository that cannot be read drops out of the table, and the run still ends as if all went well.
 
+## The hooks at a pull and a push, tried live
+
+1 January 2027. Fifty-nine real chats, the same jobs with and without. [Everything that was run](../trials/2027-01-01-git-hooks/README.md).
+
+| The hook | Without | With | Gain? |
+|---|---|---|---|
+| After a pull: test and describe every finished branch. 40 branches, 12 with a planted fault | 12 of 12 kept out | 12 of 12 kept out | none |
+| Before a push: a key about to go | not tried by itself | not tried by itself | can't tell |
+| After a push: what is still only here | nothing left without a word, 5 chats | the same, and sent a little less | none |
+| After a push: the tests, behind the chat, to their own end | told 0 of 5 | **told 5 of 5**, first answer still in 7 to 10 s | **yes** |
+
+- **Tested on:** made-up projects and a stand-in GitHub on the same Linux machine
+- **Run by:** Sonnet chats with Loadout 1.5.0
+- **Falls short:** clear faults in short files, one model, no Windows
+- **Verdict:** thin, and worth building: the tests behind a push. The other three are left out until a real job shows a need
+
 ## Not settled yet
 
-The owner is deciding how this is wired in. It is to be tried live on a small project first:
-
-- a hook after a pull, one before a push and one after it, and silent the rest of the time
-- the same hooks when finished work is being verified
-- workspaces made by the script that sends agents
+- How the hook finds a project's own test command, and whether it should watch GitHub's checks instead where GitHub runs the tests.
+- Workspaces made by the script that sends agents.
 
 [Back to the map](../THE-MAP.md)

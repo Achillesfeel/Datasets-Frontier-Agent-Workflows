@@ -1,0 +1,38 @@
+{
+ "hooks": {
+  "PreToolUse": [
+   {
+    "matcher": "Bash|mcp__plugin_frontier-loadout_loadout__burst",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3 -B FOLDER/gitstep.py before-push",
+      "timeout": 600
+     }
+    ]
+   }
+  ],
+  "PostToolUse": [
+   {
+    "matcher": "Bash|mcp__plugin_frontier-loadout_loadout__burst",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3 -B FOLDER/gitstep.py after-pull",
+      "timeout": 600
+     },
+     {
+      "type": "command",
+      "command": "python3 -B FOLDER/gitstep.py left-behind",
+      "timeout": 600
+     },
+     {
+      "type": "command",
+      "command": "python3 -B FOLDER/gitstep.py after-push",
+      "timeout": 600
+     }
+    ]
+   }
+  ]
+ }
+}

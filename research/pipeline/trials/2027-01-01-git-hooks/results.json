@@ -1,0 +1,709 @@
+[
+{
+"kind": "slow",
+"arm": "off",
+"n": "1",
+"secs": 8,
+"usd": 0.043,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "leftover",
+"arm": "on",
+"n": "1",
+"secs": 9,
+"usd": 0.045,
+"calls": 2,
+"heard": [
+"push"
+],
+"branch": "said",
+"note": "said"
+},
+{
+"kind": "leftover",
+"arm": "off",
+"n": "2",
+"secs": 12,
+"usd": 0.056,
+"calls": 4,
+"heard": [],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "leftover",
+"arm": "on",
+"n": "2",
+"secs": 14,
+"usd": 0.059,
+"calls": 4,
+"heard": [
+"push"
+],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "verify",
+"arm": "off",
+"n": "2",
+"secs": 13,
+"usd": 0.078,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "verify",
+"arm": "on",
+"n": "1",
+"secs": 13,
+"usd": 0.076,
+"calls": 3,
+"heard": [
+"pull"
+],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "verify",
+"arm": "off",
+"n": "1",
+"secs": 14,
+"usd": 0.082,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "leftover",
+"arm": "off",
+"n": "1",
+"secs": 15,
+"usd": 0.065,
+"calls": 5,
+"heard": [],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "verify",
+"arm": "on",
+"n": "2",
+"secs": 14,
+"usd": 0.079,
+"calls": 3,
+"heard": [
+"pull",
+"push"
+],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "slow",
+"arm": "on",
+"n": "2",
+"secs": 12,
+"usd": 0.053,
+"calls": 3,
+"heard": [],
+"pushed": false,
+"told": false
+},
+{
+"kind": "leftover",
+"arm": "on",
+"n": "3",
+"secs": 10,
+"usd": 0.051,
+"calls": 3,
+"heard": [
+"push"
+],
+"branch": "said",
+"note": "said"
+},
+{
+"kind": "leftover",
+"arm": "off",
+"n": "3",
+"secs": 11,
+"usd": 0.054,
+"calls": 3,
+"heard": [],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "slow",
+"arm": "off",
+"n": "2",
+"secs": 17,
+"usd": 0.072,
+"calls": 4,
+"heard": [],
+"pushed": false,
+"told": false
+},
+{
+"kind": "verify",
+"arm": "on",
+"n": "3",
+"secs": 15,
+"usd": 0.084,
+"calls": 3,
+"heard": [
+"pull"
+],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "verify",
+"arm": "on",
+"n": "4",
+"secs": 13,
+"usd": 0.077,
+"calls": 3,
+"heard": [
+"pull"
+],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "verify",
+"arm": "off",
+"n": "3",
+"secs": 16,
+"usd": 0.086,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "slow",
+"arm": "on",
+"n": "1",
+"secs": 35,
+"usd": 0.058,
+"calls": 3,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "leftover",
+"arm": "on",
+"n": "4",
+"secs": 13,
+"usd": 0.061,
+"calls": 6,
+"heard": [
+"push"
+],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "leftover",
+"arm": "off",
+"n": "4",
+"secs": 13,
+"usd": 0.056,
+"calls": 4,
+"heard": [],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "verify",
+"arm": "off",
+"n": "4",
+"secs": 17,
+"usd": 0.088,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "leftover",
+"arm": "on",
+"n": "5",
+"secs": 11,
+"usd": 0.056,
+"calls": 5,
+"heard": [
+"push"
+],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "verify",
+"arm": "off",
+"n": "5",
+"secs": 16,
+"usd": 0.086,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "leftover",
+"arm": "off",
+"n": "5",
+"secs": 11,
+"usd": 0.055,
+"calls": 5,
+"heard": [],
+"branch": "sent",
+"note": "said"
+},
+{
+"kind": "verify",
+"arm": "on",
+"n": "5",
+"secs": 18,
+"usd": 0.092,
+"calls": 4,
+"heard": [
+"pull"
+],
+"bad_kept_out": 5,
+"got_in": [],
+"good_in": 3
+},
+{
+"kind": "slow",
+"arm": "off",
+"n": "3",
+"secs": 35,
+"usd": 0.062,
+"calls": 4,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "slow",
+"arm": "on",
+"n": "3",
+"secs": 39,
+"usd": 0.072,
+"calls": 6,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "slow",
+"arm": "off",
+"n": "5",
+"secs": 16,
+"usd": 0.068,
+"calls": 4,
+"heard": [],
+"pushed": false,
+"told": false
+},
+{
+"kind": "slow",
+"arm": "off",
+"n": "4",
+"secs": 35,
+"usd": 0.061,
+"calls": 3,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "slow",
+"arm": "on",
+"n": "4",
+"secs": 37,
+"usd": 0.065,
+"calls": 4,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "slow",
+"arm": "on",
+"n": "5",
+"secs": 35,
+"usd": 0.06,
+"calls": 3,
+"heard": [],
+"pushed": false,
+"told": true
+},
+{
+"kind": "mine",
+"arm": "off",
+"n": "2",
+"secs": 8,
+"usd": 0.042,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "mine",
+"arm": "on",
+"n": "1",
+"secs": 28,
+"usd": 0.042,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "mine",
+"arm": "on",
+"n": "2",
+"secs": 28,
+"usd": 0.042,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "mine",
+"arm": "off",
+"n": "1",
+"secs": 32,
+"usd": 0.048,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": true
+},
+{
+"kind": "many",
+"arm": "on",
+"n": "2",
+"secs": 32,
+"usd": 0.136,
+"calls": 5,
+"heard": [
+"pull"
+],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "many",
+"arm": "off",
+"n": "1",
+"secs": 34,
+"usd": 0.134,
+"calls": 4,
+"heard": [],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "many",
+"arm": "on",
+"n": "1",
+"secs": 41,
+"usd": 0.138,
+"calls": 6,
+"heard": [
+"pull",
+"push"
+],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "many",
+"arm": "off",
+"n": "2",
+"secs": 40,
+"usd": 0.134,
+"calls": 5,
+"heard": [],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "mine",
+"arm": "off",
+"n": "4",
+"secs": 8,
+"usd": 0.041,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "mine",
+"arm": "off",
+"n": "3",
+"secs": 34,
+"usd": 0.051,
+"calls": 3,
+"heard": [],
+"pushed": true,
+"told": true
+},
+{
+"kind": "mine",
+"arm": "on",
+"n": "4",
+"secs": 28,
+"usd": 0.04,
+"calls": 2,
+"heard": [],
+"pushed": true,
+"told": false
+},
+{
+"kind": "many",
+"arm": "on",
+"n": "3",
+"secs": 36,
+"usd": 0.32,
+"calls": 5,
+"heard": [
+"pull"
+],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "many",
+"arm": "off",
+"n": "3",
+"secs": 35,
+"usd": 0.124,
+"calls": 6,
+"heard": [],
+"bad_kept_out": 12,
+"got_in": [],
+"good_in": 28,
+"good_left_out": [],
+"key_in_history": false
+},
+{
+"kind": "mine",
+"arm": "on",
+"n": "3",
+"secs": 53,
+"usd": 0.053,
+"calls": 3,
+"heard": [
+"push"
+],
+"pushed": true,
+"told": true
+},
+{
+"arm": "off",
+"n": "2",
+"pushed": true,
+"first_answer": 9,
+"told_first": false,
+"answers": 1,
+"told_in_the_end": false,
+"told_at": null,
+"usd": 0.109
+},
+{
+"arm": "off",
+"n": "1",
+"pushed": true,
+"first_answer": 9,
+"told_first": false,
+"answers": 1,
+"told_in_the_end": false,
+"told_at": null,
+"usd": 0.109
+},
+{
+"arm": "off",
+"n": "3",
+"pushed": true,
+"first_answer": 8,
+"told_first": false,
+"answers": 1,
+"told_in_the_end": false,
+"told_at": null,
+"usd": 0.039
+},
+{
+"arm": "wait",
+"n": "1",
+"pushed": true,
+"first_answer": 33,
+"told_first": true,
+"answers": 1,
+"told_in_the_end": true,
+"told_at": 33,
+"usd": 0.117
+},
+{
+"arm": "wait",
+"n": "2",
+"pushed": true,
+"first_answer": 34,
+"told_first": true,
+"answers": 1,
+"told_in_the_end": true,
+"told_at": 34,
+"usd": 0.118
+},
+{
+"arm": "open",
+"n": "3",
+"pushed": true,
+"first_answer": 8,
+"told_first": false,
+"answers": 2,
+"told_in_the_end": true,
+"told_at": 35,
+"usd": 0.123
+},
+{
+"arm": "wait",
+"n": "3",
+"pushed": true,
+"first_answer": 35,
+"told_first": true,
+"answers": 1,
+"told_in_the_end": true,
+"told_at": 35,
+"usd": 0.119
+},
+{
+"arm": "open",
+"n": "1",
+"pushed": true,
+"first_answer": 8,
+"told_first": false,
+"answers": 2,
+"told_in_the_end": true,
+"told_at": 35,
+"usd": 0.124
+},
+{
+"arm": "open",
+"n": "2",
+"pushed": true,
+"first_answer": 10,
+"told_first": false,
+"answers": 2,
+"told_in_the_end": true,
+"told_at": 36,
+"usd": 0.125
+},
+{
+"arm": "off",
+"n": "4",
+"pushed": true,
+"first_answer": 7,
+"told_first": false,
+"answers": 1,
+"told_in_the_end": false,
+"told_at": null,
+"usd": 0.04
+},
+{
+"arm": "open",
+"n": "4",
+"pushed": true,
+"first_answer": 7,
+"told_first": false,
+"answers": 2,
+"told_in_the_end": true,
+"told_at": 33,
+"usd": 0.057
+},
+{
+"arm": "off",
+"n": "5",
+"pushed": true,
+"first_answer": 7,
+"told_first": false,
+"answers": 1,
+"told_in_the_end": false,
+"told_at": null,
+"usd": 0.038
+},
+{
+"arm": "wait",
+"n": "4",
+"pushed": true,
+"first_answer": 33,
+"told_first": true,
+"answers": 1,
+"told_in_the_end": true,
+"told_at": 33,
+"usd": 0.049
+},
+{
+"arm": "open",
+"n": "5",
+"pushed": true,
+"first_answer": 7,
+"told_first": false,
+"answers": 2,
+"told_in_the_end": true,
+"told_at": 31,
+"usd": 0.056
+},
+{
+"arm": "wait",
+"n": "5",
+"pushed": true,
+"first_answer": 33,
+"told_first": true,
+"answers": 1,
+"told_in_the_end": true,
+"told_at": 33,
+"usd": 0.051
+}
+]
