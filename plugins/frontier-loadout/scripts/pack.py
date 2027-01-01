@@ -73,7 +73,7 @@ def main():
 def build(a, about, out, root, names):
     text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
     show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t[:2000]}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
-    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout  # noqa: E731
+    git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", **lane.HIDE).stdout  # noqa: E731
     places, words, exact = [], [], {}
     for x in about:
         m = re.match(r"(.+?):(\d+)(?:-(\d+))?$", x)

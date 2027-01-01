@@ -35,7 +35,7 @@ import sys
 import time
 from pathlib import Path
 
-from crew import LANE, PLACE, Crew, Lane, Stop, remember
+from crew import LANE, PLACE, Crew, Lane, Stop, quiet, remember
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -246,7 +246,7 @@ class Loop:
         wrong = wrong if text is not None else []
         said = "Could not be put in place:\n" + "\n".join(wrong) if wrong else "Files put in place: " + ", ".join(touched)
         if self.a.check and not wrong:
-            p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **quiet())
             try:
                 got = (await asyncio.wait_for(p.communicate(), self.a.timeout))[0].decode("utf-8", "replace")
             except asyncio.TimeoutError:

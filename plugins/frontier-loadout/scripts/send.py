@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from crew import Crew, Stop, remember
+from crew import Crew, Stop, quiet, remember
 
 
 def split(text, n):
@@ -33,14 +33,14 @@ async def run(a):
     if a.read:                      # packed first, so the cheapest way to miss nothing is one command
         a.packets = str(Path(tempfile.mkdtemp(prefix="packets-")) / "p")
         a.out = a.out or tempfile.mkdtemp(prefix="answers-")
-        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.read[0], "--fill", str(a.fill), "--out", a.packets, *a.read[1:]], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.read[0], "--fill", str(a.fill), "--out", a.packets, *a.read[1:]], capture_output=True, text=True, encoding="utf-8", errors="replace", **quiet())
         if got.returncode or got.stdout.startswith("0 "):
             raise SystemExit(got.stderr or f"no text file there matches {' '.join(a.read[1:])}")
         a.fill = 1
     if a.about:
         a.packets, a.fill = tempfile.mkdtemp(prefix="packets-"), 1
         a.out = a.out or tempfile.mkdtemp(prefix="answers-")
-        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.about[0], "--each", *a.about[1:], "--out", a.packets], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        got = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("pack.py")), a.about[0], "--each", *a.about[1:], "--out", a.packets], capture_output=True, text=True, encoding="utf-8", errors="replace", **quiet())
         if got.returncode:
             raise SystemExit(got.stdout + got.stderr)
     out = Path(a.out)

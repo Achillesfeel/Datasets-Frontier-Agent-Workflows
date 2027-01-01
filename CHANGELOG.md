@@ -1,5 +1,9 @@
 # Changes
 
+## Frontier Loadout 1.2.1, 1 January 2027
+
+Nothing opens a window on Windows. Started from a run with no console, every `git` and every check opened a terminal window of its own, one every few seconds. They all run hidden now.
+
 ## Frontier Loadout 1.2.0, 1 January 2027
 
 - **A helper starts with every chat** and puts five tools beside Bash: `burst`, `find`, `ask`, `write` and `fix`. The paid ones stop at US$2 a chat.

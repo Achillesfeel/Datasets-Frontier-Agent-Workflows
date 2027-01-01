@@ -64,13 +64,13 @@ def main():
         c, t, left = c[want.end():] if want else c, time.time(), a.deadline - (time.time() - start)
         if left <= 0:
             return None, "not started, the time was up", 0
-        own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
         with tempfile.TemporaryFile() as told:       # a file, not a pipe: what a command leaves running cannot hold the batch up
             p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **own)
             try:
                 code, late = p.wait(min(a.timeout, left)), b""
             except subprocess.TimeoutExpired:       # it goes, and everything it started
-                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else os.killpg(p.pid, signal.SIGKILL)
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW) if os.name == "nt" else os.killpg(p.pid, signal.SIGKILL)
                 code, late = 124, f"\nstopped after {time.time() - t:.0f} s".encode()
                 p.wait()
             told.seek(0)

@@ -7,13 +7,15 @@
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 
 def get(path, *more):
-    r = subprocess.run(["gh", "api", "--method", "GET", path, *more], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(["gh", "api", "--method", "GET", path, *more], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       **({"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}))
     if "--jq" in more and r.returncode == 0:
         return r.stdout.strip()
     try:

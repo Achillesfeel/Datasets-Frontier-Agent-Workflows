@@ -78,9 +78,9 @@ def held(a):
 def end(p):
     """This one and everything it started."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
         return
-    rows = [r.split() for r in subprocess.run(["ps", "-eo", "pid=,ppid="], capture_output=True, text=True).stdout.splitlines()]
+    rows = [r.split() for r in subprocess.run(["ps", "-eo", "pid=,ppid="], capture_output=True, text=True, creationflags=0).stdout.splitlines()]
     todo, gone = [str(p.pid)], []
     while todo:
         gone.append(todo.pop())

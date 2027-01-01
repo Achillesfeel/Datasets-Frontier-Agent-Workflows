@@ -48,7 +48,7 @@ def main():
     t0, root = time.time(), Path(a.project).resolve()
     if not root.is_dir():
         sys.exit(f"prefetch: no such folder: {root}")
-    tool = lambda name, *x: subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py"), *map(str, x)], capture_output=True, text=True, encoding="utf-8", errors="replace")  # noqa: E731
+    tool = lambda name, *x: subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py"), *map(str, x)], capture_output=True, text=True, encoding="utf-8", errors="replace", **lane.HIDE)  # noqa: E731
     first = ["git status -sb", "git log -8 --date=short --format='%h %ad %s'"] if (root / ".git").exists() else []
     with ThreadPoolExecutor(3) as pool:
         opened = pool.submit(tool, "lane", "open", root, "--wait", 5 if a.here else 60)
