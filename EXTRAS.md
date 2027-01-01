@@ -67,6 +67,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: more kinds of project, such as .NET, Java, PHP or a Makefile.
 - You would see: `pushed.py PROJECT` say that no test command was found.
 
+## `hook.py` › Prompt context
+
+- **Would add:** use the bounded same-prompt retry when the first reply already reports a loading holder.
+- **We'd see:** a prompt can return without source while the holder is loading. A local fixture returned source on the next request.
+
 ## `hook.py` › `hold`
 
 - **Would add:** the search model somebody chose with `lane.py open --model DIR`, kept for when the project comes back by itself. It comes back with the usual one today.

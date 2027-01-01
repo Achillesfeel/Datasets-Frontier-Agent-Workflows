@@ -473,6 +473,9 @@ def apply_files(run, target, undo):
         return 1
 
     baseline = run / "was.json"
+    if not undo and not baseline.is_file() and (run / "state.json").is_file():
+        print(f"LEFT     this build has no starting baseline. Review its staged files in {outputs}.")
+        return 1
     was = json.loads(baseline.read_text(encoding="utf-8")) if not undo and baseline.is_file() else {}
     backups = run / "applied-before"
     left = 0

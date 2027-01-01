@@ -360,7 +360,8 @@ def test_the_builder_killed_after_every_step_still_finishes(shop):
             state.write_text(json.dumps(saved), encoding="utf-8")
             interrupted_swap = True
     p.wait()
-    assert interrupted_swap and seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
+    assert interrupted_swap and seen[-1] == ["sum"], seen
+    assert seen.count(["attack"]) == seen.count(["hand"]) == 1, seen
     assert (big / "files/one.txt").read_text(encoding="utf-8") == "mended\n"
     assert "LEFT" in shop("loop", "--apply", big, code=1)
     assert live.read_bytes() == b"edited after the build started\n"

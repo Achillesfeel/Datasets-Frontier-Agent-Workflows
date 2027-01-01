@@ -91,7 +91,7 @@ A local Trace fixture replaced a stale registration while a request was waiting,
 
 Build now takes a staged piece file directly when it joins the checkout. In a Windows integration fixture with six 4 MiB replacements and one unchanged file, the join used 13 copies where it previously used 19. It skipped 24 MiB of old bytes that would be overwritten. Five alternating pairs had medians of 155.7 and 136.2 ms, with ranges of 146.5–164.8 and 124.3–147.7 ms. The staged and joined bytes matched and the joined check passed in every run.
 
-An interruption between the two renames that accept a patched piece could leave it missing from integration. A resumed-build fixture restores that on-disk state and verifies that the patched piece is recovered and a live project edit remains protected.
+An interruption between the two renames that accept a patched piece could leave it missing from integration. A resumed-build fixture restores that on-disk state and verifies that the patched piece is recovered and a live project edit remains protected. Resuming after integration now prints the handoff once. A build started by an earlier version without a saved baseline can finish staging, and Apply reports the missing baseline before writing any files.
 
 ### Earlier route comparisons
 

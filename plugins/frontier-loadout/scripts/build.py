@@ -157,7 +157,7 @@ class Build:
         gate = asyncio.Semaphore(a.at_once)
         lane = Lane(s["root"], None) if s["root"] else None
         baseline = self.out / "was.json"
-        if not s["steps"] or not baseline.is_file():
+        if not s["steps"]:
             temporary = baseline.with_suffix(".new")
             temporary.write_text(json.dumps(lane.baseline() if lane else {}), encoding="utf-8")
             os.replace(temporary, baseline)
@@ -260,7 +260,14 @@ class Build:
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
             s["wired"] = wired
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT passed, see wire/RESULT.md"))
-            self.say(9, "hand over", f'python "{HERE / "loop.py"}" --apply "{self.out}"' if s["root"] else str(self.out / "files"))
+        if not any(row.startswith("9 hand over:") for row in s["steps"]):
+            handover = str(self.out / "files")
+            if s["root"]:
+                if baseline.is_file():
+                    handover = f'python "{HERE / "loop.py"}" --apply "{self.out}"'
+                else:
+                    handover += " (the earlier build has no starting baseline for Apply)"
+            self.say(9, "hand over", handover)
         self.say(10, "sum up", f"{'finished' if s['wired'] else 'finished, with something open'}, {s['seconds'] / 60:.1f} minutes, US${s['usd']:.2f}")
         (self.out / "JOB.md").write_text(f"# The job\n\n{s['ask']}\n\n# What happened\n\n" + "\n".join(f"- {x}" for x in s["steps"]) + "\n\n# Still open\n\n" +
                                          ("" if s["wired"] else "- The whole is not passed yet: wire/RESULT.md\n") + "".join(f"- {k}: nobody managed to attack it\n" for k in s["unseen"]) + ("\n".join(f"- {k}: {v}" for k, v in still.items()) or "Nothing that anyone found.") + "\n", encoding="utf-8")
