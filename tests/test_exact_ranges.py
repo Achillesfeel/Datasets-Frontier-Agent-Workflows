@@ -112,6 +112,29 @@ def test_pack_resolves_native_paths_with_spaces(tmp_path):
         assert "1  selected marker" in packet
 
 
+def test_pack_keeps_a_named_root_file_and_never_substitutes_a_qualified_path(tmp_path):
+    root = tmp_path / "project"
+    nested = root / "a" / "src"
+    nested.mkdir(parents=True)
+    (nested / "fees.py").write_text("nested marker\n", encoding="utf-8")
+    (nested.parent / "fees.py").write_text("other nested marker\n", encoding="utf-8")
+    source = root / "fees.py"
+    source.write_text("root marker\n", encoding="utf-8")
+    packet = tmp_path / "selected.md"
+    for path in ("fees.py", "./fees.py", source):
+        assert "1  root marker" in pack(root, packet, f"{path}:1-1")
+    missing = root / "src" / "fees.py"
+    for path in (missing, "src/fees.py", "./src/fees.py"):
+        result = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "pack.py"), str(root), f"{path}:1-1",
+             "--out", str(packet)],
+            capture_output=True, text=True, timeout=20,
+        )
+        assert result.returncode == 1 and "no project file named" in result.stderr
+        assert "1  root marker" in packet.read_text(encoding="utf-8")
+    assert "1  nested marker" in pack(root, packet, "a/src/fees.py:1-1")
+
+
 def test_pack_prefers_a_matching_file_over_an_address(tmp_path):
     root = tmp_path / "project"
     root.mkdir()

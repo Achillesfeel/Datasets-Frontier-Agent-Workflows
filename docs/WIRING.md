@@ -57,7 +57,7 @@ Choose a stage by the result you need. Run can end with command output, Hold wit
 
 ![A brief enters build.py, which splits work, checks pieces and joins what is ready. Review feeds open problems back into the build. The returned files and records can be reviewed before any apply or merge.](diagrams/build.png)
 
-- [build.py](../plugins/frontier-loadout/scripts/build.py) takes a brief for a multi-piece job and can use a check command. It returns staged files, review and progress records. A checked candidate can go through [loop.py](../plugins/frontier-loadout/scripts/loop.py). [Status and proof](../STATUS.md)
+- [build.py](../plugins/frontier-loadout/scripts/build.py) takes a brief for a multi-piece job and can use a check command. It returns staged files, review and progress records. It calls [loop.py](../plugins/frontier-loadout/scripts/loop.py) for checked rounds. Applying the result is a separate command. [Status and proof](../STATUS.md)
 
 ## Track
 

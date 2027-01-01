@@ -142,3 +142,21 @@ def test_undo_for_a_legacy_run_leaves_a_matching_file(tmp_path):
     undone = run_loop(run, "--undo")
     assert undone.returncode == 1 and "has no recorded application" in undone.stdout, undone
     assert (project / "old.txt").read_bytes() == b"applied"
+
+
+
+def test_apply_leaves_a_redirected_destination_outside_the_checkout(tmp_path):
+    project, run = make_run(tmp_path, **{"linked/new.txt": b"outside", "local.txt": b"inside"})
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = project / "linked"
+    if sys.platform == "win32":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+                       check=True, capture_output=True, timeout=15)
+    else:
+        link.symlink_to(outside, target_is_directory=True)
+
+    result = run_loop(run)
+    assert result.returncode == 1 and "points outside the project" in result.stdout, result
+    assert (project / "local.txt").read_bytes() == b"inside"
+    assert list(outside.iterdir()) == []

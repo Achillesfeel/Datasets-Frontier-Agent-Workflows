@@ -108,13 +108,24 @@ CATALOGUE = {
     ),
     "wave.py": (
         "Bring a GitHub project in waves: small files first, then the big ones, each checked against GitHub's fingerprint. "
-        "A plain git clone is quicker for a small project on a good line.",
+        "The first stage reports readiness after checkout. The second estimates a per-file transfer allowance.",
         "OWNER/REPO@BRANCH --to FOLDER",
-        ("burst",), (), (),
+        ("burst",), (), ("Wave reports actual small-file checkout before declaring readiness",),
     ),
 }
 
 LOCAL_FINDINGS = (
+    (
+        "Can a staged checkout announce that the files are usable before Git has checked them out?",
+        "Wave reports actual small-file checkout before declaring readiness",
+        "A failed small-file checkout printed 5 of 5 files and returned exit 0.",
+        "The checkout error returns exit 1. A separate successful run resumed a big file at byte 5,000.",
+        "Local Git and HTTP stand-in with a 307,200-byte file and a deliberately unavailable small path.",
+        "1 January 2027",
+        "Checks checkout accuracy and resume. The 15% is transfer headroom, independent of measured speed.",
+        "thin",
+        "research/EVIDENCE.md#staged-checkout-and-transfer-timing",
+    ),
     (
         "Does a quick Windows batch finish cleanly?",
         "Quick Windows batches exit cleanly",

@@ -55,9 +55,17 @@ These results cover the named-file and split cases on that fixture. They do not 
 
 ### Quick batch runner shutdown
 
-The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. These Windows results are separate from the earlier Linux trial in PR #15.
+The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. A controlled handoff also finished while the watcher was asking for a continuation. The older watcher waited five seconds and returned exit 3. It now collects the completed output and returns its exit code. These Windows results are separate from the earlier Linux trial in PR #15.
 
 The paired two-read case used the same Windows arrangement. It went from 1,200.9 ms to 168.3 ms, with both numbered lines checked on every run.
+
+### Staged checkout and transfer timing
+
+Wave 1 reports that the small files are usable after Git checks them out. Wave 2 reports the big files, and the final count describes the checkout. In a local Git and HTTP fixture, the 307,200-byte file stalled after 5,000 bytes, resumed at byte 5,000 and matched the original bytes. When the fixture listed a small file Git could not check out, Wave formerly reported 5 of 5 and exited 0. It now reports the Wave 1 failure and exits 1.
+
+Wave 2 uses a per-file time estimate from the same or neighbouring binary size bands. With at least four applicable samples it uses the slower end of recent first-attempt results, preferring this run's samples over saved ones. Otherwise it estimates from the partial clone's elapsed time and total small-file KiB. The default adds 15% to the estimate, with a one-second minimum. Each retry multiplies the allowance by another 1.10. The allowance sets the socket timeout and is checked between chunks. With a controlled 128 KiB input the clock gave 2.00 s from the fallback, then 4.00 s from supplied samples on the current and next run. The sampled estimate gives 4.60 s with the default buffer and 5.06 s on the first retry.
+
+The earlier [Linux stand-in in PR #15](https://github.com/Achillesfeel/Frontier-Loadout/pull/15) reported 10,000 small files ready at 3.2 s and all 10,500 ready at 23.7 s. A plain clone made files available at 24.4 s on that fixture. The current local fixture checks progress, resume and checkout accuracy. It provides no live GitHub speed comparison.
 
 ### Earlier route comparisons
 
@@ -73,7 +81,7 @@ The known file read returned `return days * 2` at `fees.py:2` in 0.001 s. For th
 
 ### Checking a large file
 
-`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. Prefetch also reported one file above the size limit in the independent CLI test. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
+`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. In the independent CLI test, the first completed scan reported one file above the limit. After the file shrank, Prefetch still showed one until a refresh completed. The second completed scan reported zero and search found the marker. The size count describes the last scan. Named coverage and a direct read answer whether a specific file is available for the job. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
 
 ### Keeping each Prefetch packet with its request
 
@@ -85,7 +93,7 @@ A separate `pack.py --each` run requested two files whose names shared a long pr
 
 At `ca9d4cf` an explicitly requested failing command, missing file read or out-of-range packet could return success through Prefetch while its lane was held. With `--out`, the displayed summary could omit the failure. In the same synthetic Windows cases the summary now names the failed part, keeps available output, and returns a nonzero result. The batch refusal and continuation statuses remain visible. An ordinary search miss reports `NO MATCH` and otherwise successful work can still pass. Standalone batch reads keep their previous default unless `--require-reads` is used.
 
-The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior.
+The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior. A separate path collision test checks that Pack uses the requested root file and rejects a missing qualified path, even with a matching suffix elsewhere.
 
 ### Exact ranges with wide lines
 
@@ -98,6 +106,8 @@ When two exact requests start on the same line, either input order keeps the lon
 The original undo command overwrote a file edited after the run, recreated a later-deleted file and removed an edited run-created file in a disposable fixture. The guarded command left all three in place or absent as found, reported their paths and returned 1. Untouched output still reverted. The new regression and the existing apply and undo checks passed.
 
 A later independent review reproduced two more cases. After a partial Apply, the old Undo could remove a same-byte file it had never written. Apply could also recreate a deliberately removed baseline file. The current command records completed writes by destination and verifies the applied bytes before reverting. The disposable tests passed for partial apply, normal restore, replay, destination isolation and legacy runs without a completed-write record.
+
+A redirected directory in the destination could also put an applied file outside the checkout. A Windows junction fixture reproduced that write. Apply now reports the path and leaves it alone while still writing the independent file inside the project. Undo uses the same destination check.
 
 ## Does it get more right?
 

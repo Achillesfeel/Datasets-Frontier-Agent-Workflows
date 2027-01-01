@@ -14,6 +14,7 @@ What to check when a command stops or returns less than you need. `S` in the tab
 | Old answers about a project | `python S/lane.py close PROJECT`, then open it again |
 | A lane is still opening | `python S/lane.py status PROJECT` shows progress. Exit 3 from `lane.py open` means it is still starting or loading |
 | Search missed a file the task needs | [Check search coverage](#check-search-coverage), then read or pack the named range |
+| Wave reports that it could not check out the small files | Read the Git error. Retry the same command after fixing the cause. [Staged checkout proof](../research/EVIDENCE.md#staged-checkout-and-transfer-timing) |
 | A batch or Prefetch says `STILL GOING`, `REFUSED` or `FAILED` | [Recover the requested results](#recover-a-partial-batch-or-prefetch) |
 | A packet is cut short or a handoff needs proof | [Check the saved packet](#check-a-packet-before-handoff) against the requested lines |
 | A current script name or a current or earlier skill name | `python S/db.py --script NAME` gives the current script, command and linked evidence. Full-text search can find earlier script names |
@@ -41,7 +42,7 @@ Prefetch's size count comes from the last index scan. `NO MATCH` reports the out
 
 | Result | What to read or run |
 |---|---|
-| Exit 3 or `STILL GOING` | Copy the printed `batch.py --more FOLDER` command to collect the next results from the running batch. Prefetch also prints that command when it saves to `--out`. The deadline ends the wait while the batch continues. |
+| Exit 3 or `STILL GOING` | Copy the printed `batch.py --more FOLDER` command to collect the next results from the running batch. Prefetch also prints that command when it saves to `--out`. If the batch finishes while handing off, the completed output and its exit code come back directly. |
 | Exit 2 or `REFUSED` | Read which command the batch refused. Any separately requested packet that succeeded is available in the output. |
 | Exit 1 or `FAILED` | Find the failed command, file read or exact range in the output. With Prefetch `--out`, open the saved file to see the details alongside available results. Fix the reported input and retry the affected step. |
 

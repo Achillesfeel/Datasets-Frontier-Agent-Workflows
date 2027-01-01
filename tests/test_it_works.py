@@ -674,6 +674,12 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
     assert (shop.tmp / "mine" / "work.txt").read_text() == "x"
 
+    unavailable = {**next(x for x in rows if x["size"] < 64 * 1024), "path": "missing.txt"}
+    hub.write_text(f"print({json.dumps(json.dumps(dict(tree=[*rows, unavailable])))})\n")
+    out = shop("wave", "me/shop", "--to", shop.tmp / "incomplete", code=1)
+    assert "could not check out the small files" in out
+    assert "small files are here" not in out
+
 
 def test_a_batch_still_going_is_not_an_error(shop, monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS["serve"].parent))

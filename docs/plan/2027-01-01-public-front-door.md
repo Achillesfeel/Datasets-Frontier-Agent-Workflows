@@ -19,18 +19,10 @@ Cameron asked for the public skill repo, its speed items, front-facing pages, do
 3. **Speed.** Reproduce the Hold wait overrun and measure packet reads. Verify normal entry and the actual answer or packet, then record measured changes and bounds. Check the PR #15 observations against the present paths so shipped work is carried forward once.
 4. **Proof and draft.** Run the normal CLI fixtures, tests, local link checks, the catalogue lookup, and a check for missing or unreadable drawings. Review the exact diff from the public reader's point of view. Keep #21 as a draft with the proof visible.
 
-The first wave is building the two speed checks, the front door and both groups of drawings. The next block reconciles those outputs against the source inventory and fills demonstrated gaps. The project scope is Frontier-Loadout.
-
-## Next five blocks
-
-1. Check the original drawing and speed sources for any missing product route.
-2. Validate quick-batch overhead on the current code and build a fix if the paired test shows a practical gain.
-3. Check the script catalogue, short-ask map and Codex entry points against their actual outputs.
-4. Reconcile the runbook and the active proof routes with the current product.
-5. Exercise the public helper with synthetic inputs and verify the finished drawing set when available.
-
 ## Source reconciliation
 
-The public PR #14 tree preserves the eight stage figures as Markdown text. The overview and eight stage images here are new renderings of those routes, checked against the current implementation. PR #15's long-job continuation and warm-index improvements are already on main. The separate [1.7.0 research draft #22](https://github.com/Achillesfeel/Frontier-Loadout/pull/22) covers same-prompt rewarming and GPU handling. Its tests, behavior and release numbers belong to that draft.
+The public PR #14 tree preserves the eight stage figures as Markdown text. The overview and eight stage images here are new renderings of those routes, checked against the current implementation. PR #15's long-job continuation and warm-index improvements are already on main. [1.7.0 #22](https://github.com/Achillesfeel/Frontier-Loadout/pull/22) is on main and included in this draft's base. It covers same-prompt rewarming and GPU handling.
 
 The current work adds measured lane-startup, packet-read and Windows quick-batch evidence. It also protects later work from undo, a data-loss case found while checking the Build stage. The public evidence page links the tested behavior, and the catalogue exposes the measured routes by script name.
+
+The adversarial review reproduced four failures through Pack, Batch, Wave and Apply. It checked how the useful first result, completed follow-up and file sizes are reported. The specific fixtures and their limits live in [the evidence](../../research/EVIDENCE.md#local-script-and-handoff-checks).

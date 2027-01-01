@@ -440,7 +440,12 @@ def apply_files(run, target, undo):
         """)
         for source in files:
             relative = source.relative_to(outputs)
-            destination = (target / relative).resolve()
+            path = target / relative
+            destination = path.resolve()
+            if target not in destination.parents:
+                print(f"LEFT     {path} points outside the project")
+                left = 1
+                continue
             key = (project, os.path.normcase(str(destination)))
             with ledger:
                 ledger.execute("BEGIN IMMEDIATE")

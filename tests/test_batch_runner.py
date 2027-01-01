@@ -74,3 +74,28 @@ def test_batch_handoff_keeps_running_and_more_collects_the_result(tmp_path):
     assert later.returncode == 0, later.stdout + later.stderr
     assert "\ncollected\n" in later.stdout and "1 passed" in later.stdout
     assert not batch_dir.exists()
+
+
+
+def test_batch_collects_results_that_finish_during_handoff(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(BATCH.parent))
+    from batch import watch
+
+    (tmp_path / "said").touch()
+
+    class Runner:
+        def __init__(self):
+            self.stdin = self
+
+        def poll(self):
+            return None
+
+        def write(self, message):
+            assert message == b"go on"
+
+        def flush(self):
+            (tmp_path / "said").write_bytes(b"finished during handoff\n")
+            (tmp_path / "exit").write_text("0", encoding="utf-8")
+
+    assert watch(str(tmp_path), 0, Runner()) == 0
+    assert capsys.readouterr().out == "finished during handoff\n"

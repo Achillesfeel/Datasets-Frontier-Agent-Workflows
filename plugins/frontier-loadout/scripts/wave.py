@@ -6,8 +6,8 @@
   the same again                                 goes on with a copy that was not finished
 
 Wave 1 is one git call that brings every file under --small KB, so work can start. The reader weighs the big ones, and wave 2 fires by itself, biggest
-first. How long each size takes is measured as the files land, and kept for next time. A file gets that time and 15% more. One that is late is let go, its
-place goes to the next, and it goes again later with 10% more time, on from the byte where it was. Each big file's size and fingerprint are held against
+first. First-attempt download times are kept by size band. Wave 2 adds 15% to the estimate by default, with a one-second minimum. A late file
+gives up its slot and can resume from the bytes it kept, with a further 10% multiplier for each retry. Each big file's size and fingerprint are held against
 GitHub's own. Exit code: 0 when every file is here and right, 1 when not.
 """
 import argparse
@@ -48,7 +48,7 @@ class Clock:
             self.now.setdefault(size.bit_length(), []).append([size, took])
 
     def time_for(self, size):
-        """From files of half to double the size: this run's, then the last run's. With none, by the KB."""
+        """Use this size-bit band and its neighbours: current samples, then saved ones, then a per-KiB estimate."""
         with self.lock:
             for rows in (self.now, self.old):
                 near = sorted(t * max(0.5, size / s) if s < size else t for k in (-1, 0, 1) for s, t in rows.get(size.bit_length() + k, [])[-30:])
@@ -152,6 +152,10 @@ def main():
         raise SystemExit(f"wave: outside the folder: {bad[0]}")
     names, size = {x["path"] for x in big}, sum(x["size"] for x in files if x["size"] < a.small * 1024)
     r = git("checkout-index", "-q", "-z", "--stdin", input="\0".join(x["path"] for x in files if x["path"] not in names).encode())
+    if r.returncode:
+        say("wave 1: could not check out the small files")
+        print(r.stderr.decode("utf-8", "replace").strip(), file=sys.stderr)
+        return 1
     say(f"wave 1: {len(files) - len(big)} small files are here, {size / 1e6:.2f} MB. Work can start")
     todo, clock = [x for x in big if right(to / x["path"], x)], Clock(size, took)
     if todo:

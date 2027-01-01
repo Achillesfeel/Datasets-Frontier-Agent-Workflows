@@ -114,7 +114,9 @@ def build(a, about, out, root, names):
         path = Path(target)
         within = path.is_absolute() and path.is_relative_to(root)
         name = (path.relative_to(root) if within else path).as_posix()
-        hit = [n for n in names if n == name or n.endswith("/" + name)]
+        hit = [name] if name in names else []
+        if not hit and not path.is_absolute() and "/" not in target and "\\" not in target:
+            hit = [n for n in names if n.endswith("/" + name)]
         bounds = selector[2] if selector else ""
         explicit_span = "-" in bounds
         network_address = "://" in target or (

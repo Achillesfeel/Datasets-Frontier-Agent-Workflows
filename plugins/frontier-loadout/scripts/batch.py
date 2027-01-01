@@ -88,9 +88,14 @@ def watch(at, wait, runner=None):
         return code
     note(f"{at}/shown", str(said))
     if runner:
-        runner.stdin.write(b"go on")
-        runner.stdin.flush()
-        for _ in range(500):                            # it says where it is up to
+        try:
+            runner.stdin.write(b"go on")
+            runner.stdin.flush()
+        except BrokenPipeError:
+            pass  # The runner can finish while the caller is handing it off.
+        for _ in range(500):
+            if os.path.exists(f"{at}/exit") or runner.poll() is not None:
+                return watch(at, 0, runner)
             if os.path.exists(f"{at}/now"):
                 break
             time.sleep(0.01)
