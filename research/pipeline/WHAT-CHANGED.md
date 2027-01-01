@@ -31,6 +31,38 @@ Draft pull request 15, 1 January 2027. Not merged and not installed. Every run w
 | 40 short questions to 40 Haikus | 10, 15, 11 s | 13, 10, 6 s | 3 each | can't tell |
 | Eight tiny commands in one call | 45 ms | 78 ms | 15 each, middle | **no, slower** |
 
+## Waves from GitHub, `wave.py`
+
+The owner's idea: a first wave brings the files, a reader measures the big ones, and a second wave goes out aimed at those.
+
+```text
+ WAVE 1   one git call: every file under 64 KB ──► work can start
+             │
+ READER   weighs the big ones, and times them per KB
+             │
+ WAVE 2   fires by itself, biggest first
+             │
+ READ-BACK   size and fingerprint against GitHub's own
+             └─► short, wrong or standing still ─► goes again by itself
+```
+
+Tried on this project: 205 files, 8.35 MB, four of them big. The slow and broken lines were made by slowing and breaking a real one.
+
+| The line | Plain `git clone` | Waves | Better? |
+|---|---|---|---|
+| Good | 0.75, 0.75, 0.77 s | 1.7, 1.7, 2.0 s | **no, slower** |
+| 400 KB a second: work can start | 24.2 to 24.4 s | 9.1 to 9.3 s | yes |
+| 400 KB a second: all of it here | 24.2 to 24.4 s | 26.4 to 26.9 s | no, slightly slower |
+| Cut partway, 3 places | nothing, 3 of 3 | whole, 3 of 3, 12.7 to 13.7 s | yes |
+| Frozen partway, 3 places | nothing after 45 s, 3 of 3 | whole, 3 of 3, 26.3 to 30.6 s | yes |
+
+- **Run by:** scripts, no model. One real Sonnet chat then used it from a plain request: 205 of 205 files, US$0.07
+- **First go:** 201 calls for 201 small files took 4.1 s. One git call replaced them
+- **Time per KB:** it sets what is told and it did not work as a limit. Twice the expected time left a frozen file hanging for over 30 s. What works is a look every 10 s: still growing, or not
+- **Falls short:** the guess reads about twice too long. A big file that breaks starts again from nothing. Not tried on a real poor line, on Windows with GitHub, or on a huge project
+
+**Tried and thrown away the same day:** handing a chat the big files in parts. Three chats each way all found 12 of 12 planted faults, and the parts took slightly longer and cost slightly more.
+
 ## What the live chats caught
 
 The change passed its tests and still did nothing in a real chat. It took three goes:
