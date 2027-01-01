@@ -1,7 +1,11 @@
 {
-  "description": "Two hooks that fetch: a project is held in memory when a chat opens in it, and a message brings the code it is about. Neither one blocks. scripts/hook.py off switches both off.",
+  "description": "Three hooks. A project is held in memory when a chat opens in it, a message brings the code it is about, and after a push the project's tests run behind the chat, which hears of it only when they fail. None of them blocks. scripts/hook.py off switches them all off.",
   "hooks": {
     "SessionStart": [{ "matcher": "startup|resume|clear", "hooks": [{ "type": "command", "timeout": 10, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" opened" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "timeout": 5, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" message" }] }]
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "timeout": 5, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.py\" message" }] }],
+    "PostToolUse": [
+      {"matcher": "Bash", "hooks": [{"type": "command", "if": "Bash(git *)", "async": true, "asyncRewake": true, "timeout": 86400, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/pushed.py\""}]},
+      {"matcher": "PowerShell", "hooks": [{"type": "command", "if": "PowerShell(git *)", "async": true, "asyncRewake": true, "timeout": 86400, "command": "\"$(command -v python || command -v python3)\" -B \"${CLAUDE_PLUGIN_ROOT}/scripts/pushed.py\""}]}
+    ]
   }
 }
