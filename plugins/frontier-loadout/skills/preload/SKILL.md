@@ -41,11 +41,11 @@ Load the one that fits now, before you start doing it by hand.
 | The job | Load |
 |---|---|
 | Several commands or reads | **burst** |
-| Questions about how it works or who uses what | **tracers** |
-| Something that stands by itself: tests, a page, a note | **one-shot** |
-| A fix a command can prove | **escalate** |
+| Questions about how it works or who uses what | **bare-worker-ask** |
+| Something that stands by itself: tests, a page, a note | **bare-worker** |
+| A fix a command can prove | **bare-worker-fix** |
 | It has to go to someone else | **payload** |
-| A pile to read, or a hard question about all of it | **pipeline** |
-| A whole thing to make | **builder** |
+| A pile to read, or a hard question about all of it | **bare-worker-swarm** |
+| A whole thing to make | **bare-worker-build** |
 
-**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten bare agents with tools at a time. Above 20, one reply in 40 went missing.
+**The sweet spot:** 24,000 characters in a packet to find a place, 60,000 to read for facts. Three to ten bare workers with tools at a time. Above 20, one reply in 40 went missing.

@@ -3,7 +3,7 @@
 Today's choices, why, and what would change them. The numbers are in [the evidence](../research/EVIDENCE.md).
 
 ## Who does the work?
-**Today:** a bare agent with no tools, given a full packet.
+**Today:** a bare worker with no tools, given a full packet.
 **Why:** it starts at about 650 tokens, against about 43,000 for a subagent, and did at least as well as one that searches for itself, for less.
 **Beat it with:** the same jobs done as well by something that starts lighter or needs no packet.
 
@@ -17,7 +17,7 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 **Why:** it found all 34 of 34 facts. Haiku found 26 to 33, at any size of packet.
 **Beat it with:** a cheaper reader that misses nothing on the same pile.
 
-## Does a bare agent get a skill?
+## Does a bare worker get a skill?
 **Today:** not unless you name one with `doers.py --skill`.
 **Why:** Haiku passed 24 of 48 without one and 15 of 48 with one, and it did not help Sonnet or Opus on plain repairs. It is there for jobs where the method is the point.
 **Beat it with:** a kind of job where a skill clearly gets more right.
