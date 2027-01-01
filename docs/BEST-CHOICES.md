@@ -17,7 +17,7 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 
 **Why** That route found 34 of 34 planted facts in the recorded set of 366 reports. Haiku found 26 to 33 in that comparison. [Evidence](../research/EVIDENCE.md)
 
-## Does a bare agent get a skill?
+## Does a bare worker get a skill?
 **Today:** not unless you name one with `doers.py --skill`.
 **Why:** Haiku passed 24 of 48 without one and 15 of 48 with one, and it did not help Sonnet or Opus on plain repairs. It is there for jobs where the method is the point.
 **Beat it with:** a kind of job where a skill clearly gets more right.

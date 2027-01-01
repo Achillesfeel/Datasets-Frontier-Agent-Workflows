@@ -10,6 +10,8 @@ allowed-tools: Bash(python *trace.py*) Bash(python3 *trace.py*)
 
 Use a source read or an open lane when it can settle the question. When independent questions or caller checks need a worker, send each with its own expected evidence through `frontier-codex-workers`. Ask for the path and lines that support the answer. The command below starts the Claude worker route.
 
+!`(python "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here || python3 "${CLAUDE_SKILL_DIR}/../../scripts/trace.py" --here) >/dev/null 2>&1 & echo "A crew is warming up behind this page. Ask away."`
+
 In Claude Code, the Loadout's `ask` tool can run this route. The script can warm the crew and lane as part of the same request:
 
 ```sh

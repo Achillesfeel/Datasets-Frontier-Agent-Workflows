@@ -12,6 +12,10 @@ From the Loadout checkout, use `python -B tools/codex_local.py status PROJECT` f
 
 ## In Claude Code
 
+Loading this page in a project runs the first step, so its status is already here:
+
+!`python "${CLAUDE_SKILL_DIR}/../../scripts/prefetch.py" --here 2>/dev/null || python3 "${CLAUDE_SKILL_DIR}/../../scripts/prefetch.py" --here 2>&1 || true`
+
 Prefetch can open the lane and return checkout status in one call. Add a question, commands or file reads when they belong in that same result:
 
 ```sh

@@ -4,13 +4,13 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 ## `crew.py` › `Crew.work`
 
-- **Would add:** the cost of the turn in which a bare agent ran out of time. That turn is not counted today.
+- **Would add:** the cost of the turn in which a bare worker ran out of time. That turn is not counted today.
 - **We'd see:** the bill is higher than the run said.
 
 ## `crew.py` › `Lane.refresh`
 
 - **Would add:** a check that can run in a copy without files Git ignores, such as `node_modules`.
-- **We'd see:** `escalate` fails on every model, and the check fails in the copy but passes in the project.
+- **We'd see:** `bare-worker-fix` fails on every model, and the check fails in the copy but passes in the project.
 
 ## `loop.py` › `--cap-usd`
 
@@ -20,9 +20,24 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 ## `doers.py` › `--skill`
 
 - **Would add:** hiding Claude Code's own bundled skills. They stay listed beside the one you gave.
-- **We'd see:** a bare agent uses one nobody asked for.
+- **We'd see:** a bare worker uses one nobody asked for.
 
 ## `trace.py` › `answer`
 
 - **Would add:** a mark for how sure an answer is.
 - **We'd see:** an answer that says it did not see the lines gets used as if it had.
+
+## `batch.py` › `watch`
+
+- Would add: clearing out the folder of a list nobody came back for.
+- You would see: `batch-` folders left in the computer's temporary folder.
+
+## `wave.py` › `Clock.time_for`
+
+- Would add: a good first guess on a new computer. Until a few files of a size have landed it goes by the KB, which reads too long.
+- You would see: "about 5s" on a file that lands in one.
+
+## `wave.py` › `fetch`
+
+- Would add: waiting as long as GitHub asks, if it ever says too many requests.
+- You would see: big files end as NOT RIGHT after five goes with nothing new.

@@ -13,12 +13,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {p.stem: p for p in ROOT.glob("plugins/frontier-loadout/scripts/*.py") if p.stem != "crew"}
 CLAUDE = r'''
-import json, sys
+import json, sys, time
 held = 0
 if "--input-format" not in sys.argv:
     sys.stdin.read()
     open("made.txt", "w").write("made")
-    print(json.dumps({"is_error": False, "result": "Made it.", "total_cost_usd": 0.01, "usage": {}, "num_turns": 2}))
+    print(json.dumps({"type": "result", "is_error": False, "result": "Made it.", "total_cost_usd": 0.01, "usage": {}, "num_turns": 2}))
     sys.exit()
 for line in sys.stdin:
     ask = json.loads(line)["message"]["content"]
@@ -39,6 +39,10 @@ for line in sys.stdin:
     elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
     elif "half of this" in ask: text = "=== FILE 1\nanswered\n=== FILE nine\nwhat nobody asked for"
     elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
+    elif "slow but at work" in ask:
+        for _ in range(6): time.sleep(0.5); print('{"type": "stream_event"}', flush=True)
+        text = "answered late"
+    elif "stuck for good" in ask: time.sleep(30)
     else: text = "answered"
     print(json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001 * held, "usage": {"input_tokens": 700, "output_tokens": 9}}), flush=True)
 '''
@@ -233,6 +237,15 @@ def test_an_answer_that_was_paid_for_is_kept(shop):
     assert (shop.tmp / "ans/a.md").is_file() and "nobody asked" in next((shop.tmp / "ans").glob("*.unread.txt")).read_text()
 
 
+def test_slow_is_not_stuck(shop):
+    (shop.root / "p").mkdir()
+    (shop.root / "p" / "a.md").write_text("one")
+    out = shop("send", "slow but at work", "--packets", "p", "--out", "o", "--timeout", "2")         # three seconds of work, never quiet for more than half
+    assert "1 of 1 answered" in out and "late" in (shop.root / "o" / "a.md").read_text()
+    out = shop("send", "stuck for good", "--packets", "p", "--out", "o2", "--timeout", "1", code=1)
+    assert "0 of 1" in out and "2 went quiet for 1 s" in out and "not in the total" in out
+
+
 def test_one_bare_agent_for_a_small_job(shop):
     out = shop("send", "say what it does", "--about", shop.root, "tax.py:1", "shop.py:1")
     assert "2 of 2 answered by 2 bare agents" in out and out.count("## ") == 2
@@ -250,9 +263,29 @@ def test_send_and_doers(shop):
     assert (shop.tmp / "work/copy2/made.txt").is_file() and not (shop.root / "made.txt").exists()
 
 
-def test_batch_keeps_what_is_done_when_time_runs_out(shop):
-    out = shop("batch", "echo quick", "sleep 30", "3: exit 3", "--deadline", "3", code=1)
-    assert "quick" in out and "2/3 FAILED, exit 124" in out and "3/3 ok" in out
+def test_a_job_ends_when_it_ends_and_never_by_the_clock(shop):
+    out = shop("batch", "echo quick", "echo begun; sleep 4; echo suite passed", "3: exit 3", "echo after", "--at-once", "2", "--deadline", "2", code=3)
+    assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out                       # a place is free as soon as its job ends
+    assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
+    at = out.split('--more "')[1].split('"')[0]
+    rest = shop("batch", "--more", at)
+    assert "2/4 ok" in rest and "suite passed" in rest and "4 passed" in rest and "quick" not in rest and not Path(at).exists()
+    assert "1/1 FAILED, exit 124" in shop("batch", "sleep 30", "--timeout", "1", code=1)      # only when it was asked for
+    at = shop("batch", "--steps", "sleep 30", "echo never", "--deadline", "1", code=3).split('--more "')[1].split('"')[0]
+    out = shop("batch", "--stop", at, code=1)
+    assert "stopped, as asked" in out and "never" not in out and not Path(at).exists()
+
+
+def test_a_call_that_is_cut_off_takes_its_jobs_with_it(shop):
+    p = subprocess.Popen([sys.executable, str(SCRIPTS["batch"]), "sleep 3; echo late > late.txt"], cwd=shop.root, env=shop.env, stdout=subprocess.DEVNULL)
+    time.sleep(1.2)
+    p.kill()
+    p.wait()
+    time.sleep(3)
+    assert not (shop.root / "late.txt").exists()
+
+
+def test_batch_keeps_to_its_list(shop):
     assert "beside" in shop("batch", "sleep 20 &" if os.name != "nt" else "echo x", "echo beside", "--read", "gone.py") and "tax" in shop("batch", "--read", "gone.py", "tax.py")
     assert "one" not in shop("batch", "--steps", "--from", "2", "echo one", "echo two")
 
@@ -309,6 +342,87 @@ def test_the_hooks_fetch_and_never_get_in_the_way(shop):
     shop("hook", "off")
     assert hook("message", prompt="late_fee charges too much on day one") == ""
     shop("hook", "on")
+
+
+def test_a_huge_project_is_answered_first_and_looked_over_after(shop, monkeypatch):
+    monkeypatch.setenv("HOME", str(shop.tmp))
+    monkeypatch.setenv("USERPROFILE", str(shop.tmp))
+    monkeypatch.syspath_prepend(str(SCRIPTS["lane"].parent))
+    import lane
+    (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 2\n")
+    held, looks = lane.Held(shop.root, None), []
+    monkeypatch.setattr(held, "refresh", lambda: looks.append(1))
+    held.gap, held.checked = 3, 0                                   # too big to look over each time, and last seen long ago
+    (shop.root / "fees.py").write_text("def late_fee(days):\n    return days * 3 + 0\n")
+    found = held.near("late_fee charges too much on day one")
+    assert looks == [] and held.late and "days * 3" in found[0][2] and found[0][1] == 1        # from memory, and still true
+    (shop.root / "fees.py").unlink()
+    assert held.near("late_fee charges too much on day one") == []
+    held.gap = 0
+    held.near("late_fee charges too much on day one")
+    assert looks == [1] and not held.late                           # a small one is looked over first, as before
+
+
+def test_a_tool_call_comes_home_before_the_chat_walks_off():
+    """Claude Code puts a call in the background at 120 seconds, and some chats end a tool call at 60 unless the plugin says otherwise."""
+    at = ROOT / "plugins/frontier-loadout"
+    wait = int((at / "scripts/serve.py").read_text(encoding="utf-8").split("\nWAIT = ")[1].split()[0])
+    assert wait < 120 and json.loads((at / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["mcpServers"]["loadout"]["timeout"] > 1000 * wait
+
+
+def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    git = lambda *x, at=shop.root: subprocess.run(["git", "-C", str(at), *x], capture_output=True, text=True, check=True).stdout  # noqa: E731
+    data, asked = bytes(range(256)) * 1200, []
+    (shop.root / "big.bin").write_bytes(data)
+    git("add", "-A")
+    git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", "big")
+    git("config", "uploadpack.allowFilter", "true")
+    rows = [dict(mode=m, type=t, sha=h, size=int(n), path=p) for line in git("ls-tree", "-r", "-l", "HEAD").splitlines() for (m, t, h, n), p in [(line.split("\t")[0].split(), line.split("\t")[1])]]
+
+    class Raw(BaseHTTPRequestHandler):
+        def do_GET(self):
+            r = self.headers.get("Range")
+            asked.append(r)
+            at, _, last = r[6:].partition("-") if r else ("0", "", "")
+            part = data[int(at):int(last) + 1 if last else None]
+            self.send_response(206 if r else 200)
+            self.send_header("Content-Length", str(len(part)))
+            self.end_headers()
+            if r:
+                return self.wfile.write(part)
+            self.wfile.write(part[:5000])           # the first go stands still part way
+            self.wfile.flush()
+            time.sleep(4)
+
+        def log_message(self, *_):
+            pass
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Raw)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    hub = shop.tmp / "bin" / "hub.py"
+    hub.write_text(f"print({json.dumps(json.dumps(dict(tree=rows)))})\n")
+    gh = shop.tmp / "bin" / ("gh.cmd" if os.name == "nt" else "gh")
+    gh.write_text(f'@echo off\n"{sys.executable}" "{hub}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{hub}" "$@"\n')
+    gh.chmod(0o755)
+    shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git",
+                    FRONTIER_RAW=f"http://127.0.0.1:{server.server_port}", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
+    out = shop("wave", "me/shop", "--to", shop.tmp / "copy")
+    assert out.index("small files are here") < out.index("1 of 1 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
+    assert asked == ["bytes=0-0", None, "bytes=5000-"]                                       # the second go did not start again
+    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data and not git("status", "--porcelain", at=shop.tmp / "copy")
+    (shop.tmp / "mine").mkdir()
+    (shop.tmp / "mine" / "work.txt").write_text("x")
+    shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
+    assert (shop.tmp / "mine" / "work.txt").read_text() == "x"
+
+
+def test_a_batch_still_going_is_not_an_error(shop, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS["serve"].parent))
+    import serve
+    for code, error in ((0, 0), (1, 1), (2, 2), (3, 0)):            # 3: some jobs carry on after the call has come home
+        monkeypatch.setattr(serve, "run", lambda *_, code=code: (code, "what it said"))
+        assert serve.work(1, "burst", {"commands": ["echo x"], "project": str(shop.root)}) == (error, "what it said")
 
 
 def test_batch_in_waves(shop):

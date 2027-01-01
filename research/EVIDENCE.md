@@ -17,7 +17,7 @@ python -B plugins/frontier-loadout/scripts/db.py --script prefetch.py
 python -B plugins/frontier-loadout/scripts/db.py --script tracers
 ```
 
-The [current script map](../docs/ARCHITECTURE.md) has the live entry points and handoffs. The shipped catalogue covers all 15 scripts, including the helper and hooks. Earlier skill names can locate a current entry. A missing finding leaves an evidence gap that can be investigated through source readback or a reproduced observation. [Catalogue and handoff plan](../docs/plan/2027-01-01-front-door-and-evidence.md)
+The [current script map](../docs/ARCHITECTURE.md) has the live entry points and handoffs. The shipped catalogue covers all 16 scripts, including the helper and hooks. Earlier skill names can locate a current entry. A missing finding leaves an evidence gap that can be investigated through source readback or a reproduced observation. [Catalogue and handoff plan](../docs/plan/2027-01-01-front-door-and-evidence.md)
 
 ## Local script and handoff checks
 

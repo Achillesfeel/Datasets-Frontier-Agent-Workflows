@@ -184,7 +184,7 @@ def call(body, wait=600):
             call({"stop": True})
             return None
         with socket.create_connection(("127.0.0.1", n["port"]), timeout=3) as s:
-            s.settimeout(wait)
+            s.settimeout(wait if body.get("ping") or body.get("stop") else None)        # a question has as long as it needs. If the crew dies, the line drops
             s.sendall(json.dumps({**body, "key": n["key"]}).encode() + b"\n")
             for line in s.makefile(encoding="utf-8"):
                 row = json.loads(line)

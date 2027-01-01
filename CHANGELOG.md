@@ -8,6 +8,31 @@
 - Windows worker shutdown waits for subprocess cleanup. The helper checks that auto-detected Git Bash can start before picking it.
 - Codex packets reject changed source while reading a checkout. Worker launchers preserve returned work and report a failed receipt to both CLI and MCP callers.
 - Long MCP repair replies retain the saved result path and receipt error when the answer is shortened.
+- Joined with 1.4.0: workers keep as long as they need, `wave.py` is in the catalogue, and a batch that is still going is no error to the helper. Worker shutdown ends finished workers at once.
+
+## Frontier Loadout 1.4.0, 1 January 2027
+
+**The workers have names that say what they do:**
+
+| Was | Now |
+|---|---|
+| `one-shot` | `bare-worker` |
+| `tracers` | `bare-worker-ask` |
+| `escalate` | `bare-worker-fix` |
+| `pipeline` | `bare-worker-swarm` |
+| `builder` | `bare-worker-build` |
+| a row inside `pipeline` | `skilled-worker`, with a page of its own |
+
+`preload`, `payload` and `burst` keep their names. A `CLAUDE.md` or a skill that names the old ones has to change with it.
+
+**Jobs end when they end, and projects come in waves:**
+
+- **A job in `burst` ends when it ends, never because the clock ran out.** A test suite that needed more than 110 seconds used to be killed and marked FAILED. Now the call comes back with what is ready, the rest carries on, and `--more` brings it. `--stop` ends it, and so does stopping the call itself.
+- **`wave.py` brings a project from GitHub in waves.** Small files first, so work can start, then the big ones. How long each size takes is measured as the files land. A file gets that and 15% more, and one that is late gives up its place and goes on later from the byte where it was. Each is checked against GitHub's fingerprint. A small project on a good line comes quicker with `git clone`.
+- **The five tools have their own time limit.** A cloud chat gives a tool 60 seconds, which cut `burst` off before it could answer, and the chat started the work again. In real chats with a suite of 130 seconds: 197, 197 and 329 seconds before, 133 to 134 after, and the suite ran once, not two or three times.
+- **A bare worker has as long as it needs.** A Haiku used to be killed at 90 seconds, a Sonnet at 180 and an Opus at 600, then sent again with the same limit, and the cost was left out. A working agent keeps talking: a Sonnet at work for 245 seconds was never quiet for more than 1.8. So now only 180 quiet seconds ends one, and the run says so. For agents with tools it is 900, and their money cap ends one that goes on and on.
+- **The message hook answers straight after a big project has loaded.** The first load was saved to disk twice, and questions waited behind the second save. On 69,504 files the hook gave up 3 times out of 3. Now it answers 3 out of 3.
+- A huge project is looked over after the hook's question, not before it. A slow `git status` no longer costs the whole opening note.
 
 ## Frontier Loadout 1.2.1, 1 January 2027
 

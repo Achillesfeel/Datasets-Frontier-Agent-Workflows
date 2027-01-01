@@ -1,7 +1,7 @@
 {
   "name": "frontier-loadout",
   "displayName": "Frontier Loadout",
-  "version": "1.2.1",
+  "version": "1.4.0",
   "description": "Cheap models get real work right when the ask is exact and something checks the answer. This packs what they need, sends them out, and brings one finished thing back.",
   "author": {
     "name": "Datasets Frontier"
@@ -17,7 +17,8 @@
         "-B",
         "${CLAUDE_PLUGIN_ROOT}/scripts/serve.py"
       ],
-      "alwaysLoad": true
+      "alwaysLoad": true,
+      "timeout": 3600000
     }
   }
 }

@@ -91,6 +91,12 @@ CATALOGUE = {
         ("bare-worker-ask",), ("tracers",),
         ("Many questions on a large project cost far less with tracers", "Bare agents quote real lines reliably"),
     ),
+    "wave.py": (
+        "Bring a GitHub project in waves: small files first, then the big ones, each checked against GitHub's fingerprint. "
+        "A plain git clone is quicker for a small project on a good line.",
+        "OWNER/REPO@BRANCH --to FOLDER",
+        ("burst",), (), (),
+    ),
 }
 
 

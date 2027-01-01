@@ -1,6 +1,6 @@
 ---
 name: bare-worker-swarm
-description: "Read and reconcile material across a set of files or independent questions. Fits 'review this pile', 'join these findings' or 'tell me where the reports disagree'. Use a file-by-file reader when individual readings are the result you need."
+description: "Send a swarm, a crew or lots of agents at one job. Load it when someone asks for that by name or gives agents a budget. It reads and reconciles material across a set of files or independent questions, and fits 'join these findings' or 'tell me where the reports disagree'. A pile a chat can read in a few calls is quicker read directly. Use a file-by-file reader when individual readings are the result you need."
 ---
 
 # Bare worker swarm
@@ -33,4 +33,4 @@ Keep the original request and the picture of the finished thing. The loop can op
 4. **Read `RESULT.md` and the supporting returns.** Verify claims that affect the outcome against the source, and report what was covered and what is open.
 5. **Use a skilled worker for tasks that need tools in a folder.** Separate copies let you compare independent attempts against the same useful outcome.
 
-Bare agents see parts of the project. If it is private, check that is all right.
+Bare workers see parts of the project. If it is private, check that is all right.

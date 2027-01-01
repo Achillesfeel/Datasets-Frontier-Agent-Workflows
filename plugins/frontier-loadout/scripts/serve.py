@@ -18,6 +18,7 @@ import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+WAIT = 100                      # at 120 seconds Claude Code puts a tool call in the background, and a chat can end before it is back
 CAP = float(os.environ.get("FRONTIER_CAP_USD") or 2)
 FITS = 26_000
 lock, spent, going = threading.Lock(), [0.0], {}
@@ -49,7 +50,7 @@ TOOLS = {
     "burst": (f"Run a batch of known commands or file reads and get their results together. Use steps for commands that depend on the previous result. "
               f"Commands run in {KIND}. Anything that deletes, pushes, merges or publishes is refused: run that by itself in Bash.",
               {"commands": some("Shell commands"), "read": some("Files to show with line numbers"), "steps": {"type": "boolean", "description": "One after another, stopping at the first failure"},
-               "seconds": {"type": "number", "description": "Time for the whole list (default 110)"}, "project": PROJECT}, []),
+               "seconds": {"type": "number", "description": "How long to wait here, 100 at most. What is not through by then carries on, and the answer says how to get the rest"}, "project": PROJECT}, []),
     "find": ("Find relevant code by what it does, by a named place, or by exact text. Returns matches from the project index or a packet with available callers, dependencies and tests. "
              "For a known file or missing index coverage, an exact source read can be enough.",
              {"about": some("What it does in plain words, or names and places such as late_fee or src/billing.py:120"), "exact": some("Exact text: every line it stands on"), "wide": {"type": "boolean", "description": "Up to 25,000 characters, not 12,000"}, "project": PROJECT}, []),
@@ -145,7 +146,8 @@ def work(call, name, a):
         todo, read = a.get("commands") or [], a.get("read") or []
         if not todo and not read:
             raise ValueError("give commands or files to read")
-        return run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", a.get("seconds") or 110, "--cwd", project(a), "--", *todo)
+        code, said = run(call, "batch", *(["--read", *read] if read else []), *(["--steps"] if a.get("steps") else []), *(["--shell", SHELL] if SHELL else []), "--deadline", min(a.get("seconds") or WAIT, WAIT), "--cwd", project(a), "--", *todo)
+        return 0 if code == 3 else code, said           # 3: some are still going, which is no fault
     if name == "find":
         at, about, exact, out = held(a), a.get("about") or [], a.get("exact") or [], []
         if not about and not exact:

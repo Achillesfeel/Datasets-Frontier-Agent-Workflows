@@ -75,7 +75,7 @@ Choose the next part from the result and what is still missing. A quick read can
 /plugin install frontier-loadout@frontier-loadout
 ```
 
-It needs Claude Code, Python 3.10 or later, and Git. Where Python is only called `python3`, set `FRONTIER_PYTHON=python3` for the helper. The bare agents run on your own Claude sign-in or key, and they are sent parts of your project. Every paid script has a cap, `--cap-usd`: US$1 for questions, 5 for most, 10 for agents with tools, 25 for the builder. It stops new agents, and answers already on their way can take it a little over.
+It needs Claude Code, Python 3.10 or later, and Git. Where Python is only called `python3`, set `FRONTIER_PYTHON=python3` for the helper. The bare workers run on your own Claude sign-in or key, and they are sent parts of your project. Every paid script has a cap, `--cap-usd`: US$1 for questions, 5 for most, 10 for agents with tools, 25 for the builder. It stops new agents, and answers already on their way can take it a little over.
 
 To search by meaning as well as by words, clone the repository and run this in it, once on each computer:
 

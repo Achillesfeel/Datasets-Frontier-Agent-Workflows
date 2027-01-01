@@ -22,6 +22,7 @@ The Claude Code helper and hooks are additional entry points. A chat can use one
 | `hook.py` | A Claude Code session-open or message event | A request to start indexing, checkout status or nearby source snippets | Claude plugin registration in `hooks/hooks.json`, with `lane.py` for the index |
 | `batch.py` | Commands, file reads and any step or wave order | Output from the batch and what failed or did not run | `burst`, `prefetch.py` |
 | `gh.py` | GitHub endpoints or a repository pull-request query | The requested GitHub data or a PR table | `burst` |
+| `wave.py` | `OWNER/REPO@BRANCH` and a folder | An ordinary git copy, with each big file checked against GitHub's fingerprint | `burst` |
 | `prefetch.py` | A project and optional question, reads or commands | Checkout status, index progress and optional code or command results | `preload`, `lane.py`, `batch.py`, `pack.py` |
 | `lane.py` | A named project and a search, exact path, coverage check or lifecycle command | Index status, matching snippets, named source lines or the search coverage of named files | Search and context for `prefetch.py`, `hook.py`, `pack.py` and workers |
 | `files.py` | A folder and optionally a second folder | Sizes and duplicate or comparison information | A folder inventory from `preload` |

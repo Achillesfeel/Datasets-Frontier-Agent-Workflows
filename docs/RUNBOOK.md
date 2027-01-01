@@ -7,7 +7,7 @@ What to do when it breaks, or to keep it running. `S` is `plugins/frontier-loado
 | Nothing for a while | A round takes 2 to 5 minutes and prints as it goes. Leave it: a second one costs twice |
 | `the cap of US$... is reached` | What was made so far is in the folder printed at the end. Go on with `loop.py --again FOLDER "what is still not right"`, or `build.py --go-on FOLDER --cap-usd MORE` |
 | Exit 11, a usage limit | Nothing new was started. Run the same command later: `send.py` with the same `--out` asks only for what is missing, and `build.py --go-on FOLDER` keeps what is done |
-| `NAME.unread.txt` in the answers | A bare agent answered in a form that could not be matched to a file. Its words are in there |
+| `NAME.unread.txt` in the answers | A bare worker answered in a form that could not be matched to a file. Its words are in there |
 | `receipt failed` after an answer or result path | Keep the printed answer or open the saved result. Check the local receipt destination before repeating the job |
 | `LEFT ... was changed since this run began` | Someone changed that file after the run started. Run it again on the project as it is now |
 | `GPU NOT IN USE` | `python S/lane.py setup .`, once for each computer: one package and a 130 MB model |

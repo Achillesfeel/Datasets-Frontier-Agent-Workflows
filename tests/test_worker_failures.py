@@ -174,7 +174,7 @@ def test_send_keeps_answer_and_receipt_if_worker_folder_is_locked(tmp_path, monk
 
     crew = SimpleNamespace(
         ask=AsyncMock(return_value="This is the answer"), close=AsyncMock(),
-        empty=SimpleNamespace(rmdir=locked), spent=0.0, stats={}, limit=[],
+        empty=SimpleNamespace(rmdir=locked), spent=0.0, stats={}, limit=[], stuck=[],
     )
     monkeypatch.setattr(send, "Crew", lambda *_: crew)
     monkeypatch.setenv("FRONTIER_RUNS_DB", str(db))

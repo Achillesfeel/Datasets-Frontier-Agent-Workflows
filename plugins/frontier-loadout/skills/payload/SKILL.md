@@ -1,6 +1,6 @@
 ---
 name: payload
-description: "Pack this for the next chat or worker. Put named source, exact lines, related code, callers and tests in a packet that can travel with the original request. Use the scope the recipient needs."
+description: "Pack this for the next chat, a worker, or someone who cannot open the project. Put named source, exact lines, related code, callers and tests in a packet that can travel with the original request. Use the scope the recipient needs."
 ---
 
 # Payload
