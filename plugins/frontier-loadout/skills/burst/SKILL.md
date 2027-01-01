@@ -17,6 +17,7 @@ List every command you already know the job needs, and send them in one go.
 | Waves: all of these, then all of those | `python "${CLAUDE_SKILL_DIR}/../../scripts/batch.py" "build a" "build b" --then "test a" "test b"` |
 | Something slow | Nothing extra. After 110 s the call comes back with what is ready and the rest carries on. Run the `--more` line it gives you for the rest. `--stop` ends it |
 | GitHub reads | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" repos/O/R/pulls/1 repos/O/R/commits/main --jq .title`, with `--all` for every page |
+| A whole project from GitHub, with big files or a poor line | `python "${CLAUDE_SKILL_DIR}/../../scripts/wave.py" O/R@BRANCH --to FOLDER`. Work can start once wave 1 is in. A small one on a good line: plain `git clone` is quicker |
 | Every open pull request, its checks, can it merge | `python "${CLAUDE_SKILL_DIR}/../../scripts/gh.py" --prs O/R OTHER_OWNER` |
 
 Use `python3` where there is no `python`.

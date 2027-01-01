@@ -21,6 +21,7 @@ The helper and the hooks sit in front of all this. They start with the chat and 
 | `hook.py` | The two hooks: hold a project when a chat opens in it, and add the code a message is about | every chat, through `hooks/hooks.json` |
 | `batch.py` | Many commands in one call, side by side, in steps or in waves | burst |
 | `gh.py` | Many GitHub reads at once, every open pull request in a table | burst |
+| `wave.py` | A project from GitHub: the small files at once, then the big ones, each checked against GitHub's own | burst |
 | `prefetch.py` | The first call on a job: warm the project, run the first commands, find the nearest code, say its size | preload |
 | `lane.py` | The project held in memory: words, meaning and exact lines. One holder for everyone | preload, and every script that looks at a project |
 | `files.py` | What fills a folder, what is there twice | preload |

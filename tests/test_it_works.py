@@ -314,6 +314,30 @@ def test_a_tool_call_comes_home_before_the_chat_walks_off():
     assert wait < 120 and json.loads((at / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["mcpServers"]["loadout"]["timeout"] > 1000 * wait
 
 
+def test_a_project_comes_in_waves_and_what_came_short_goes_again(shop):
+    git = lambda *x, at=shop.root: subprocess.run(["git", "-C", str(at), *x], capture_output=True, text=True, check=True).stdout  # noqa: E731
+    (shop.root / "big.bin").write_bytes(bytes(range(256)) * 1200)
+    git("add", "-A")
+    git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", "big")
+    git("config", "uploadpack.allowFilter", "true")
+    rows = [dict(mode=m, type=t, sha=h, size=int(n), path=p) for line in git("ls-tree", "-r", "-l", "HEAD").splitlines() for (m, t, h, n), p in [(line.split("\t")[0].split(), line.split("\t")[1])]]
+    (shop.tmp / "bin" / "hub.py").write_text("import json, os, subprocess, sys\nwhat = sys.argv[-1]\n"
+        f"if 'trees' in what: print({json.dumps(json.dumps(dict(tree=rows)))})\nelse:\n"
+        f"    d = subprocess.run(['git', '-C', {str(shop.root)!r}, 'cat-file', 'blob', what.split('/')[-1]], capture_output=True).stdout\n"
+        f"    again = os.path.exists({str(shop.tmp / 'once')!r}); open({str(shop.tmp / 'once')!r}, 'w').close()\n    sys.stdout.buffer.write(d if again else d[:5000])\n")
+    hub = shop.tmp / "bin" / ("gh.cmd" if os.name == "nt" else "gh")
+    hub.write_text(f'@echo off\n"{sys.executable}" "{shop.tmp / "bin" / "hub.py"}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{shop.tmp / "bin" / "hub.py"}" "$@"\n')
+    hub.chmod(0o755)
+    shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git")
+    out = shop("wave", "me/shop", "--to", shop.tmp / "copy")
+    assert out.index("small files are here") < out.index("read-back: 1") < out.index(f"{len(rows)} of {len(rows)} files are here")
+    assert (shop.tmp / "copy" / "big.bin").read_bytes() == (shop.root / "big.bin").read_bytes() and not git("status", "--porcelain", at=shop.tmp / "copy")
+    (shop.tmp / "mine").mkdir()
+    (shop.tmp / "mine" / "work.txt").write_text("x")
+    shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
+    assert (shop.tmp / "mine" / "work.txt").read_text() == "x"
+
+
 def test_batch_in_waves(shop):
     out = shop("batch", "sleep 1; echo built > made.txt", "echo beside", "--then", "cat made.txt", "--then", "echo last")
     assert out.index("beside") < out.index("built\n\n==") < out.index("4/4 ok") and "4 passed" in out
