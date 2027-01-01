@@ -80,7 +80,7 @@ The saving is the waiting between calls. It does not make a command itself run f
 | 21 Nov | [`batch-local-work`](../scripts/batch-local-work.md) | a page needs no program. It says what can share a call and what must go alone | one line in an agent's brief: 9 round trips to 2 | loaded by name once. Its rule mostly reached chats through the global memory page |
 | 21 Nov | [`gh_batch.py`](../scripts/gh_batch.md), [`batch-reads`](../scripts/batch-reads.md) | the same look-ups, for any chat | works outside PowerShell | two skills now claimed the same job |
 | 28 Nov | [`prefetch.py 1.x`](../scripts/prefetch-1.x.md) | one tool in place of two | retries, a time limit, paging, a size limit | grew from 255 lines to 463. In 10,045 logs it was called 20 times, against 363 single look-ups |
-| 4 Dec | [`gitsteps.py`](../hooks/gitsteps.md) | the push steps rested on somebody remembering them | fires on a push and nothing else | its 15 s limit cut the tests off in 33 of 48 cases |
+| 4 Dec | [`gitsteps.py`](../hooks/gitsteps.md) | the push steps rested on somebody remembering them | fires on a push and nothing else | it gave itself 15 s for tests, which cut them off in 33 of 48 cases |
 | 5 Dec | [`prefetch_nudge.py`](../hooks/prefetch_nudge.md) | chats still read one file at a time | reached every login | followed 0 times in 29 |
 | 31 Dec | [`stage.py`](../scripts/stage.md) | bring the lost batcher back, with everything in one place | commands, steps, files and GitHub together | 1,528 lines on its first day |
 | 31 Dec | [`batch.py`](../today/batch.md), [`gh.py`](../today/gh.md) | keep the part that is fast | any command, in steps or waves, in under 150 lines each | GitHub retries, the time limit on GitHub reads, and the check for secret files |
@@ -94,7 +94,7 @@ The saving is the waiting between calls. It does not make a command itself run f
 | One big script, or small ones? | small ones | `stage.py` did more, and nobody measured that it helped more | `stage.py` | a job that needs it |
 | Look GitHub up, or pull it once? | not settled. Pulling once was far quicker when timed | git already holds the history, the branches and the code of every pull request | reading commits and files through GitHub's API | a project too big to pull |
 | Should it remind, or do the work? | do the work | reminders were mostly not followed | `prefetch_nudge.py` | a note that is followed in real chats |
-| Should a push run the tests? | no, GitHub does | the limit was too short for most suites, and a cut-off run looked like a result | `gitsteps.py` running them | tests that finish in a few seconds |
+| Should a push run the tests? | no, GitHub does | the hook only gave them 15 s. That was a design choice made to save time, not a limit of hooks: it had about 170 s | a longer limit, or tests that run in the background while the push goes ahead. Neither was tried | a live test with room to finish |
 
 ## The stats
 
@@ -113,7 +113,7 @@ Each one with its conditions. The cards hold the rest.
 | The same line | about 2 | about 2 | everyday tasks | without it | Sonnet | round trips | no gain |
 | A hook at the push step, 7 Dec | 2 of 4 | 4 of 4 | made-up jobs that end in a push | no hook | Sonnet trials | the skill was loaded | thin |
 | The same | 2 of 4 | 3 of 4 | the same | the same | the same | the check ran before the push | thin |
-| The push hook's own tests | | 33 of 48 cut off | 48 cases on record | nothing | a script | reached its 15 s limit | it failed at this |
+| Tests inside the push hook, 15 s allowed | | 33 of 48 cut off | 48 cases on record | nothing | a script | finished in time or not | 15 s is too short. It says nothing about the idea |
 | Burst reached for by itself, 31 Dec | | 1 of 4 | everyday requests that fit it | nothing | new Sonnet chats | the skill was loaded | thin |
 
 ## Timed again: plain git, 1 January 2027
@@ -150,7 +150,7 @@ An older script with the same idea was collected in November and never used here
 - 24 November: plain local reads set off both skills, because two of them claimed the same job. `batch-reads` was retired on 28 November.
 - December: `worker.py` was lost when Claude Boost was wiped. Back on 31 December as `batch.py`.
 - 4 December: the push hook read `git push 2>&1` as a push to somewhere called "2>". Fixed the same day with ten other faults.
-- December: with no quick test set, the push hook started a project's whole test suite. It hit the limit, and once it started a real chat. The tests were taken out of it.
+- December: with no quick test set, the push hook started a project's whole test suite. It hit the hook's own 15 s limit, and once it started a real chat. The tests were taken out, when a longer limit might have done. The owner calls the 15 s an aggressive time-saving design flaw, not a bug.
 - 22 and 23 December: `prefetch.py` kept retrying when the limit was already spent, and lost finished results when it was interrupted. Both fixed, and both fixes went when `gh.py` replaced it.
 - 1 January 2027, still open: in `gh.py --prs`, a repository that cannot be read drops out of the table, and the run still ends as if all went well.
 
