@@ -7,6 +7,7 @@ One ask in, one finished thing out. A Claude Code plugin: a helper with five too
 - [Pick the next step](README.md#pick-the-next-step) matches short requests to the scripts. Start from the requested result and the context already in hand. A known path can be read directly. A search, packet or worker helps when the job needs what it returns.
 - What it is, and what to install: [README.md](README.md). What works today: [STATUS.md](STATUS.md).
 - Changing a part: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says what owns it, [docs/BEST-CHOICES.md](docs/BEST-CHOICES.md) says why.
+- Using this checkout in Codex: [docs/codex-entry-points.md](docs/codex-entry-points.md) links the native skills, checkout preflight and resume steps.
 - It broke: [docs/RUNBOOK.md](docs/RUNBOOK.md), then search [EXTRAS.md](EXTRAS.md).
 - [Research evidence](research/EVIDENCE.md) and `python -B plugins/frontier-loadout/scripts/db.py --script NAME` connect a script or skill to its example and evidence. Cite the source and conditions for a measurement. Keep observations, estimates and open questions useful by naming them for what they are.
 

@@ -17,4 +17,4 @@ The JSON includes the base revision, whether the checkout is clean, and the sele
 python -B plugins/frontier-loadout/scripts/pack.py CHECKOUT path/to/source.py:40-65 --out handoff.md
 ```
 
-Open the packet and check it contains the requested source. Keep the original ask, relevant uncommitted changes and any coverage gap with the handoff. A worker can use that material through `frontier-codex-workers`.
+Open the packet and check it contains the requested source. Keep the original ask, relevant uncommitted changes and any coverage gap with the handoff. If this is a pickup, include the active plan or pickup note with its latest verified result and next step. A worker can use that material through `frontier-codex-workers`.

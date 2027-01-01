@@ -19,7 +19,7 @@ The Claude Code helper and hooks are additional entry points. A chat can use one
 | Script | Takes | Returns or changes | Current connection |
 |---|---|---|---|
 | `serve.py` | An MCP request with tool arguments | A tool result under the chat's paid-tool allowance | Claude Code plugin helper |
-| `hook.py` | A session-open or message event | A request to start indexing, checkout status or nearby source snippets | `hooks/hooks.json` and `lane.py` |
+| `hook.py` | A Claude Code session-open or message event | A request to start indexing, checkout status or nearby source snippets | Claude plugin registration in `hooks/hooks.json`, with `lane.py` for the index |
 | `batch.py` | Commands, file reads and any step or wave order | Output from the batch and what failed or did not run | `burst`, `prefetch.py` |
 | `gh.py` | GitHub endpoints or a repository pull-request query | The requested GitHub data or a PR table | `burst` |
 | `prefetch.py` | A project and optional question, reads or commands | Checkout status, index progress and optional code or command results | `preload`, `lane.py`, `batch.py`, `pack.py` |

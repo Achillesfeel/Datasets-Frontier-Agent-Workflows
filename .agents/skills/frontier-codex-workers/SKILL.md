@@ -9,6 +9,8 @@ Send the original request, relevant packet, assigned checkout or files, and what
 
 Give independent writers separate files or checkouts. For a dependent step, pass along the result it actually needs. On return, review the files or source lines, including new files, and rerun the relevant check against the assigned checkout. Record a blocked or partial result with the material it covered so another worker can pick it up.
 
+For a resumed job, name the active plan or pickup note, the expected revision and the last verified result in the brief. Use `frontier-codex-preload` to check the assigned checkout and `frontier-codex-evidence` to verify a claim before carrying it forward.
+
 For a read-only job assigned to the local CLI, put the request and evidence in `$brief`, set `$checkout` to the assigned root and choose a fresh writable `$receipt` path:
 
 ```powershell

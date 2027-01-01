@@ -5,7 +5,9 @@ description: Get across a named Frontier checkout in Codex. Use for checkout sta
 
 # Frontier Codex preload
 
-For checkout status from the Loadout checkout, run `python -B tools/codex_local.py status CHECKOUT`. It reports the revision and whether the working tree is clean. Read the project's entry instructions and open the latest verified result when resuming work.
+For checkout status from the Loadout checkout, run `python -B tools/codex_local.py status CHECKOUT`. It reports the revision and whether the working tree is clean. When resuming work, open the active plan or pickup note and check the last verified result and the current revision. Carry forward the latest correction and the next step.
+
+If a move or cleanup could lose work, use a [read-only Git preflight](../../../docs/codex-entry-points.md#read-only-git-preflight) for the named checkout. Look for edits, local-only commits, stashes and other worktrees. Record whether the remote comparison used cached refs or a live readback.
 
 Read a known path directly when it answers the request. If the location needs discovery, start an index for the named project and check what is ready:
 

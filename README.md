@@ -68,6 +68,8 @@ Choose the next part from the result and what is still missing. A quick read can
 
 ## Install
 
+### Claude Code
+
 ```text
 /plugin marketplace add Achillesfeel/Frontier-Loadout
 /plugin install frontier-loadout@frontier-loadout
@@ -80,6 +82,10 @@ To search by meaning as well as by words, clone the repository and run this in i
 ```sh
 python plugins/frontier-loadout/scripts/lane.py setup .
 ```
+
+### Codex checkout
+
+Open the Loadout checkout in Codex. The project skills cover checkout status, source and file selection, evidence lookup, and worker handoffs. Start with the result you need. A named source read or status check may finish the job. [Codex entry points](docs/codex-entry-points.md)
 
 ## Add the shortcuts to a project
 
