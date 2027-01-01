@@ -10,6 +10,8 @@ What to check when a command stops or returns less than you need. `S` in the tab
 | `NAME.unread.txt` in the answers | A bare worker answered in a form that could not be matched to a file. Its words are in there |
 | `receipt failed` after an answer or result path | Keep the printed answer or open the saved result. Check the local receipt destination before repeating the job |
 | `LEFT ... was changed since this run began` | The destination differs from the run's saved baseline. Read the current file before re-running or applying. |
+| `LEFT ... points outside the project` | Apply and undo skipped a path that resolves outside the checkout. Check the destination and any folder links before using the result. |
+| A skilled worker could not start | Check the assignment folder named in the failure. Available sibling reports are still in their own folders. |
 | `GPU NOT IN USE` | `python S/lane.py setup .` installs the dependencies and model for meaning search |
 | Old answers about a project | `python S/lane.py close PROJECT`, then open it again |
 | A lane is still opening | `python S/lane.py status PROJECT` shows progress. Exit 3 from `lane.py open` means it is still starting or loading |

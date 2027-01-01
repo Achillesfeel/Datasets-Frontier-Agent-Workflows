@@ -22,7 +22,7 @@ Choose a stage by the result you need. Run can end with command output, Hold wit
 ![Commands and known paths go to batch.py. GitHub lookups go to gh.py and staged checkout downloads go to wave.py. Output includes results and failures.](diagrams/run.png)
 
 - [batch.py](../plugins/frontier-loadout/scripts/batch.py) runs independent commands, ordered steps or successive waves. It also reads named files with line numbers.
-- [gh.py](../plugins/frontier-loadout/scripts/gh.py) returns GitHub data or a pull request table. [wave.py](../plugins/frontier-loadout/scripts/wave.py) fetches a checkout with staged downloads.
+- [gh.py](../plugins/frontier-loadout/scripts/gh.py) returns GitHub data or a pull request table. [wave.py](../plugins/frontier-loadout/scripts/wave.py) reports when the small files are ready, then returns the result of the full checkout. [Transfer timing](../research/EVIDENCE.md#staged-checkout-and-transfer-timing)
 - From this checkout, `python -B plugins/frontier-loadout/scripts/batch.py --require-reads --read LICENSE` returns the licence with line numbers.
 
 ## Hold
@@ -30,7 +30,7 @@ Choose a stage by the result you need. Run can end with command output, Hold wit
 ![An open lane answers search or reports coverage. A known range can be read directly. Prefetch combines checkout and index status with any requested reads, commands and packet.](diagrams/hold.png)
 
 - [lane.py](../plugins/frontier-loadout/scripts/lane.py) opens a checkout for repeated search. Use `coverage` for a named file, or read known lines directly. A size exclusion affects search coverage. An exact read can still use the file.
-- [prefetch.py](../plugins/frontier-loadout/scripts/prefetch.py) combines checkout status, index readiness and any requested search, reads or commands. With `--out`, it saves available context and still reports failures in requested work.
+- [prefetch.py](../plugins/frontier-loadout/scripts/prefetch.py) combines checkout status, index readiness and any requested search, reads or commands. With `--out`, it saves available context and still reports failures in requested work. For folder sizes or a copy comparison, use [files.py](../plugins/frontier-loadout/scripts/files.py).
 - From this checkout, `python -B tools/codex_local.py status .` reports the revision and whether the working tree is clean. [Coverage and exact reads](../research/EVIDENCE.md#checking-a-large-file)
 
 ## Pack
