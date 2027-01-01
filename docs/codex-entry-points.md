@@ -32,7 +32,7 @@ Use `lane.py status PROJECT` to see what is ready. In an open lane, `lane.py cov
 
 The Prefetch summary reports a failed requested step even when `--out` saves the available context. Requests using the same checkout have separate intermediate packets. [Partial outcomes](../research/EVIDENCE.md#prefetch-reports-partial-outcomes) · [Packet isolation](../research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request)
 
-The working-checkout record distinguishes skill discovery, local tests with a model stand-in and a live Loadout worker return through Claude Code. [Working-checkout proof](../STATUS.md#working-checkout)
+The status page has current checkout proof and earlier live worker results through Claude Code. [Status](../STATUS.md)
 
 ## Work at risk and resuming
 

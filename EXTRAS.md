@@ -9,7 +9,7 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 ## `crew.py` › `Lane.refresh`
 
-- **Would add:** a check that can run in a copy without files Git ignores, such as `node_modules`.
+- **Would add:** a way for a check in a project copy to use dependencies that Git ignores, such as an existing `node_modules` folder.
 - **We'd see:** `bare-worker-fix` fails on every model, and the check fails in the copy but passes in the project.
 
 ## `loop.py` › `--cap-usd`

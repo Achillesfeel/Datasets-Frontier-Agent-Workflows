@@ -9,7 +9,7 @@ Today's choices, why, and what would change them. The numbers are in [the eviden
 
 ## Which model first?
 **Today:** Haiku, then Sonnet, then Opus, against a command that proves the fix. Fable judges.
-**Why:** a correct answer costs about 0.4 US cents on Haiku and 7.5 on Opus, and with a good brief and check the cheapest model wrote most of the accepted patches.
+**Why** In a one-shot comparison on 12 precise repair jobs, the cost per correct answer was 0.4 US cents on Haiku and 7.5 on Opus. The repair ladder has its own results. [Repair evidence](../research/EVIDENCE.md#is-it-cheaper)
 **Beat it with:** a route with as few wrong answers for less money.
 
 ## Who reads a big pile?
