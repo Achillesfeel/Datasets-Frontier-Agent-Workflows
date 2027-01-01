@@ -18,6 +18,7 @@ What to do when it breaks, or to keep it running. `S` is `plugins/frontier-loado
 | Check what a move or cleanup might lose | Inspect the named checkout, upstream evidence, stashes and other worktrees. [Read-only Git preflight](codex-entry-points.md#read-only-git-preflight) |
 | A Codex hook is missing or still asks for review | Read the handler, source and trust state in `/hooks` or desktop **Settings → Hooks**. [Host setup](codex-entry-points.md#host-setup-and-hooks) |
 | A crew still standing by | `python S/trace.py --stop`. It goes home by itself after 15 minutes |
+| A push was followed by the wrong tests, or none | `python S/pushed.py PROJECT` says what it would run. `--use "COMMAND"` changes it, `--use ""` stops it for that project |
 | What did it all cost? | `python S/db.py --runs` |
 | Keep a verification run's receipt in a separate local file | Set `FRONTIER_RUNS_DB` to its writable local path for the worker command and `db.py --runs` |
 

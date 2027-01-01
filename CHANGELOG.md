@@ -1,5 +1,12 @@
 # Changes
 
+## Frontier Loadout 1.6.0, 1 January 2027
+
+**After a push, the project's tests run behind the chat, and it hears of it only when they fail.** They run to their own end, on a clean copy of what was pushed. Where GitHub tests the push, its result is watched and nothing runs on this computer. In open chats that pushed a failing test, 5 of 5 told the person, most of them after a first answer that was as quick as before. With no hook, 0 of 5 did. Three good pushes stayed silent.
+
+- `pushed.py PROJECT` says what it would do there. `--use "COMMAND"` sets the command, and `hook.py off` switches all three hooks off.
+- A chat that closes straight after its answer does not hear a late result.
+
 ## Frontier Loadout 1.5.0, 1 January 2027
 
 - Codex project skills and Claude skill guidance use short requests and standalone script results to choose the next step.

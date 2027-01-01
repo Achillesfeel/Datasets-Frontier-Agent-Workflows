@@ -31,7 +31,7 @@ A known path can go straight to a read or packet. Check named index coverage whe
 
 ## How does a chat come to use it?
 
-**Today** (1 Jan 2027): a helper with five tools that starts with the chat, and two hooks that fetch.
+**Today** (1 Jan 2027): a helper with five tools that starts with the chat, two hooks that fetch, and one that runs the tests behind a push.
 **Why:** a hook that only reminded was followed 0 times in 29. With better descriptions, 21 of 27 made-up requests loaded a skill. A tool sits beside Bash, so there is nothing to remember, and a hook that brings the code needs no answer.
 **What would change it** Compare real jobs on whether the needed result came back and whether the route added delay or extra work. A direct read can be the better outcome for a known file.
 
