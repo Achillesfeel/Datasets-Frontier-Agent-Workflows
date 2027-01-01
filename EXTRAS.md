@@ -66,3 +66,8 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 
 - **Would add:** the search model somebody chose with `lane.py open --model DIR`, kept for when the project comes back by itself. It comes back with the usual one today.
 - **We'd see:** search finds different places after a quiet spell, for somebody who uses `--model`.
+
+## `tools/update_script_catalogue.py` › `refresh`
+
+- **Would add:** reconciliation for edits to existing local findings and removed script-to-finding links, with earlier useful links carried forward in the source map.
+- **We'd see:** editing an existing finding's date or removing a link in the generator leaves the previous entry in the shipped database after refresh.

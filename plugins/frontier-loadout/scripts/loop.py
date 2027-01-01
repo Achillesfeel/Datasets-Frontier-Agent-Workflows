@@ -38,7 +38,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember
+from batch import HIDE as CHECK_PROCESS, end as stop_check
+from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, remember
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -262,14 +263,33 @@ class Loop:
         wrong = wrong if text is not None else []
         said = "Could not be put in place:\n" + "\n".join(wrong) if wrong else "Files put in place: " + ", ".join(touched)
         if self.a.check and not wrong:
-            p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **quiet())
-            try:
-                got = (await asyncio.wait_for(p.communicate(), self.a.timeout))[0].decode("utf-8", "replace")
-            except asyncio.TimeoutError:
-                p.kill()
-                got = "it did not end in time"
-            said += f"\n$ {self.a.check}\nexit {p.returncode}\n{got[-5000:]}"
-            wrong = [] if p.returncode == 0 else ["the check failed"]
+            # A helper that inherits stdout should not hold up a finished check.
+            with tempfile.TemporaryFile() as output:
+                p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL,
+                                                          stdout=output, stderr=asyncio.subprocess.STDOUT, **CHECK_PROCESS)
+                timed_out = False
+                try:
+                    code = await asyncio.wait_for(p.wait(), self.a.timeout)
+                except asyncio.TimeoutError:
+                    code, timed_out = 124, True
+                    await asyncio.to_thread(stop_check, p)
+                    if p.returncode is None:
+                        try:
+                            p.kill()
+                        except ProcessLookupError:
+                            pass
+                    try:
+                        await asyncio.wait_for(p.wait(), 2)
+                    except asyncio.TimeoutError:
+                        pass
+                output.seek(0, os.SEEK_END)
+                # Keep at most 5,000 characters, allowing for four bytes per character.
+                output.seek(max(0, output.tell() - 20_000))
+                got = output.read(20_000).decode("utf-8", "replace")[-5000:]
+            said += f"\n$ {self.a.check}\nexit {code}\n{got}"
+            if timed_out:
+                said += "\nit did not end in time"
+            wrong = [] if code == 0 else ["the check failed"]
         return not wrong, said, touched, to
 
     # one round

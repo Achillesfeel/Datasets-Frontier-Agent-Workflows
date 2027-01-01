@@ -64,4 +64,4 @@ The wait budget on `lane.py open` covers startup and readiness. Exit 3 means the
 
 ## Checked worker rounds
 
-`loop.py` takes the brief and an optional checkout and check command. It can try individual repair candidates before using a full round. A full round plans, scouts, checks source and assembles candidates. The configured check can run in a copy, and the review feeds open points into the next round. The run folder holds the best available result and its status, including when it stops before passing. [Check and build drawings](WIRING.md) · [Proof and limits](../STATUS.md)
+`loop.py` takes the brief and an optional checkout and check command. It can try individual repair candidates before using a full round. A full round plans, scouts, checks source and assembles candidates. The configured check can run in a copy, and the review feeds open points into the next round. A check that runs past its timeout uses the same process-tree stop as Batch. The run folder holds the best available result and its status, including when it stops before passing. [Check and build drawings](WIRING.md) · [Proof and limits](../STATUS.md)
