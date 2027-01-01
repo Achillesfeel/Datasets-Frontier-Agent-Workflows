@@ -13,13 +13,14 @@ NAME.task beside NAME.md is that file's own question, with a bare agent to itsel
 import argparse
 import asyncio
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-from crew import Crew, Stop, quiet, remember
+from crew import SILENT, Crew, Stop, quiet, remember
 
 
 def split(text, n):
@@ -82,12 +83,14 @@ async def run(a):
             got = await asyncio.gather(*map(one, left), return_exceptions=True)
     finally:
         crew.close()
-        crew.empty.rmdir()
+        shutil.rmtree(crew.empty, ignore_errors=True)
     why = next((str(g) for g in got if isinstance(g, Stop)), "")
     n = sum((out / p.name).is_file() for p in todo)
     for f in out.glob("*.unread.txt") if n == len(todo) else []:          # the second go brought them all
         f.unlink()
     why = why or (next((f"{type(g).__name__}: {g}" for g in got if isinstance(g, Exception)), "the rest gave no answer that could be matched to a file. See *.unread.txt") if n < len(todo) else "")
+    if crew.stuck:
+        why = (why + "\n" if why else "") + f"{len(crew.stuck)} went quiet for {min(a.timeout, SILENT):g} s and were taken off. What they cost is not in the total"
     remember(ask, "send", time.time() - t0, crew.spent, f"{n} of {len(todo)} answered", crew.stats)
     print(f"{n} of {len(todo)} answered by {len(packs)} bare agent{'s' * (len(packs) != 1)}, {time.time() - t0:.0f} s, US${crew.spent:.3f}. {out}" + (f"\nstopped: {why}" if why else ""))
     if a.about or a.read:
@@ -106,7 +109,7 @@ def main():
     ap.add_argument("--cap-usd", type=float, default=5.0)
     ap.add_argument("--fill", type=int, default=60000, help="characters of files each bare agent gets (default 60000; 1 gives every file its own bare agent)")
     ap.add_argument("--at-once", type=int, default=40)
-    ap.add_argument("--timeout", type=float, default=600)
+    ap.add_argument("--timeout", type=float, default=SILENT, help="seconds without a word before a bare agent counts as stuck (default 180). A working one has as long as it needs")
     a = ap.parse_args()
     if not a.about and not a.read and not (a.packets and a.out) or len(a.about or "ab") < 2 or len(a.read or "ab") < 2:
         ap.error("give --packets FOLDER --out FOLDER, --about PROJECT PLACE or --read PROJECT GLOB")

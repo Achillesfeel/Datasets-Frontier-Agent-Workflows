@@ -17,7 +17,8 @@
         "-B",
         "${CLAUDE_PLUGIN_ROOT}/scripts/serve.py"
       ],
-      "alwaysLoad": true
+      "alwaysLoad": true,
+      "timeout": 3600000
     }
   }
 }
