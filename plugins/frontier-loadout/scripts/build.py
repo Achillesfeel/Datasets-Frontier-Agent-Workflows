@@ -21,7 +21,6 @@ Exit codes: 0 finished, 1 finished with something open, 2 wrong arguments, 4 not
 """
 import argparse
 import asyncio
-import hashlib
 import json
 import os
 import re
@@ -157,6 +156,11 @@ class Build:
         root = ["--root", s["root"]] if s["root"] else []
         gate = asyncio.Semaphore(a.at_once)
         lane = Lane(s["root"], None) if s["root"] else None
+        baseline = self.out / "was.json"
+        if not s["steps"] or not baseline.is_file():
+            temporary = baseline.with_suffix(".new")
+            temporary.write_text(json.dumps(lane.baseline() if lane else {}), encoding="utf-8")
+            os.replace(temporary, baseline)
         if not s["steps"]:
             if lane:
                 await lane.open()
@@ -230,7 +234,6 @@ class Build:
                 if (lane.root / n).is_file():
                     (whole / n).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(lane.root / n, whole / n)
-            was = {n: hashlib.sha256((whole / n).read_bytes()).hexdigest() for n in (lane.every if lane else []) if (whole / n).is_file()}       # so --apply can see what changed since
             for p in s["plan"]:
                 mine.update(self.files(self.out / "pieces" / p["id"]))
             for n, f in mine.items():
@@ -252,7 +255,6 @@ class Build:
                 (self.out / "files" / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(whole / n, self.out / "files" / n)
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
-            (self.out / "was.json").write_text(json.dumps(was), encoding="utf-8")
             s["wired"] = wired
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT passed, see wire/RESULT.md"))
             self.say(9, "hand over", f'python "{HERE / "loop.py"}" --apply "{self.out}"' if s["root"] else str(self.out / "files"))

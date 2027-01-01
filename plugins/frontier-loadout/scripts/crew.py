@@ -5,6 +5,7 @@ Lane   the project a bare agent may look at, held warm by lane.py
 """
 import asyncio
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -219,6 +220,20 @@ class Lane:
         names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
         self.git, self.every = r.returncode == 0, [n for n in names if n]              # every file, for a copy where a check has to run
         self.names = sorted(n for n in self.every if not SKIP.search(n))              # what a bare agent may see
+
+    def baseline(self):
+        """Record the files as they are before workers start proposing changes."""
+        hashes = {}
+        for name in set(self.every):
+            path = self.root / name
+            if not path.is_file():
+                continue
+            digest = hashlib.sha256()
+            with path.open("rb") as source:
+                while chunk := source.read(1 << 20):
+                    digest.update(chunk)
+            hashes[name] = digest.hexdigest()
+        return hashes
 
     async def open(self):
         """It is left open, so the next run starts warm."""

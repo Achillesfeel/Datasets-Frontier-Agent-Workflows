@@ -154,6 +154,17 @@ class Loop:
         self.out.mkdir(parents=True)
         self.crew = Crew(a, self.out)
         self.lane = Lane(a.root, a.index_model) if a.root else None
+        self.baseline = self.lane.baseline() if self.lane and (a.check is not None or a.files) else {}
+        if self.lane and a.again and (baseline := Path(a.again) / "was.json").is_file():
+            previous = json.loads(baseline.read_text(encoding="utf-8"))
+            outputs = Path(a.again) / "files"
+            for path in outputs.rglob("*"):
+                if path.is_file():
+                    name = path.relative_to(outputs).as_posix()
+                    if name in previous:
+                        self.baseline[name] = previous[name]
+                    else:
+                        self.baseline.pop(name, None)
         self.rules = LANE.format(turns=a.turns) if self.lane else ""
         self.map = self.lane.map() if self.lane else ""
         self.form = FINDINGS.format(where="path/of/file:LINE" if self.lane else "a short title")
@@ -374,8 +385,8 @@ class Loop:
             for name in test[2]:
                 (self.out / "files" / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(test[3] / name, self.out / "files" / name)
-            was = {n: self.lane.root / n for n in test[2] if self.lane and (self.lane.root / n).is_file()}
-            (self.out / "was.json").write_text(json.dumps({n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in was.items()}), encoding="utf-8")
+            was = {name: self.baseline[name] for name in test[2] if name in self.baseline}
+            (self.out / "was.json").write_text(json.dumps(was), encoding="utf-8")
         self.note = self.best.partition("=== NOTE")[2].strip() if test[3] else self.best.strip()
         (self.out / "RESULT.md").write_text(self.note + "\n" + (f"\nStill open:\n{self.open}\n" if self.open else ""), encoding="utf-8")
         (self.out / "run.json").write_text(json.dumps(dict(ask=self.a.ask, root=self.a.root, check=self.a.check, files=bool(test[3]), best=self.best, open=self.open, seconds=round(time.time() - self.t0, 1),

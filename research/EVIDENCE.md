@@ -109,6 +109,8 @@ A later independent review reproduced two more cases. After a partial Apply, the
 
 A redirected directory in the destination could also put an applied file outside the checkout. A Windows junction fixture reproduced that write. Apply now reports the path and leaves it alone while still writing the independent file inside the project. Undo uses the same destination check.
 
+A repair whose check passed could overwrite an edit made while the check ran. Build could do the same after resuming work because it took its baseline when it joined the pieces. Both Windows CLI fixtures first reproduced the overwrite. They now keep the live edit, report a conflict and still let unaffected Build output apply. The comparison uses the existing files as they were at the start of a new run. File-producing jobs take one extra streaming read of their source files to record that baseline. Build keeps the baseline in its result folder across resumes.
+
 ## Does it get more right?
 
 - **A precisely worded request gets far more repairs right than a vague request, on every model tested.** Before: 312 of 720 vague (43%); Haiku 19%, Sonnet 44%, Opus 58%. After: 595 of 720 precise (83%); Haiku 75%, Sonnet 86%, Opus 92%. *Strong. 12 repair jobs, 1,440 tries, hidden tests; Haiku 5.5, Sonnet 5.5, Opus 5.6 one-shots. Small set of chosen jobs; precise won on 11 of 12, and the exception fell from 17 of 60 to 6 of 60.*

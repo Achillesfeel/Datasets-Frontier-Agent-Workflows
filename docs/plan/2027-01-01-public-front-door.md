@@ -25,4 +25,4 @@ The public PR #14 tree preserves the eight stage figures as Markdown text. The o
 
 The current work adds measured lane-startup, packet-read and Windows quick-batch evidence. It also protects later work from undo, a data-loss case found while checking the Build stage. The public evidence page links the tested behavior, and the catalogue exposes the measured routes by script name.
 
-The adversarial review reproduced four failures through Pack, Batch, Wave and Apply. It checked how the useful first result, completed follow-up and file sizes are reported. The specific fixtures and their limits live in [the evidence](../../research/EVIDENCE.md#local-script-and-handoff-checks).
+The adversarial review reproduced failures in Pack, Batch, Wave and Apply, including the late comparison used by Repair and Build. It checked how the useful first result, completed follow-up and file sizes are reported. The specific fixtures and their limits live in [the evidence](../../research/EVIDENCE.md#local-script-and-handoff-checks).

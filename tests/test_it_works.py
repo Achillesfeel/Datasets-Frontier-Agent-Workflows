@@ -301,6 +301,28 @@ def test_a_small_fix_climbs_the_ladder(shop):
     assert "put back" in shop("loop", "--apply", shop.tmp / "out", "--undo") and "x // 10" in (shop.root / "tax.py").read_text()
 
 
+def test_repair_preserves_a_live_edit_during_its_successful_check(shop):
+    from hashlib import sha256
+
+    source = shop.root / "tax.py"
+    original = source.read_bytes()
+    live_edit = original + b"# saved while the candidate is being checked\n"
+    shop.env["LIVE_TAX"] = str(source)
+    (shop.root / "verify.py").write_text(
+        "import os\nfrom pathlib import Path\n"
+        "assert 'x // 5' in Path('tax.py').read_text()\n"
+        f"Path(os.environ['LIVE_TAX']).write_bytes({live_edit!r})\n",
+        encoding="utf-8",
+    )
+    run = shop.tmp / "out"
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check",
+               f'"{sys.executable}" verify.py', "--shape", "2,1,1,1", "--out", run)
+    assert "Passed" in out
+    assert "LEFT" in shop("loop", "--apply", run, code=1)
+    assert source.read_bytes() == live_edit
+    assert json.loads((run / "was.json").read_text(encoding="utf-8"))["tax.py"] == sha256(original).hexdigest()
+
+
 def test_the_builder_goes_all_ten_steps(shop):
     out = shop("build", "two small files", "--check", f'"{sys.executable}" -c "assert open(\'one.txt\').read() == \'mended\' + chr(10) and open(\'two.txt\').read()"', "--out", shop.tmp / "big")
     for step in ("read", "plan", "doubt", "build", "attack", "patch", "verify", "wire in", "hand over", "sum up"):
@@ -311,18 +333,24 @@ def test_the_builder_goes_all_ten_steps(shop):
 
 def test_the_builder_killed_after_every_step_still_finishes(shop):
     big, seen = shop.tmp / "big", []
+    live = shop.root / "one.txt"
+    live.write_bytes(b"original\n")
     first = ["two small files", "--root", shop.root, "--check", f'"{sys.executable}" -c "open(\'one.txt\'); open(\'two.txt\'); open(\'tax.py\')"', "--out", big]
     for _ in range(12):
         p = subprocess.Popen([sys.executable, str(SCRIPTS["build"]), *map(str, ["--go-on", big] if (big / "state.json").is_file() else first)], cwd=shop.root, env=shop.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         line = next((x for x in p.stdout if x.startswith("[")), "")
         seen.append(line[line.find("]") + 1:].split()[1:2])
+        if len(seen) == 1:
+            live.write_bytes(b"edited after the build started\n")
         if "sum up" in line:
             break
         p.kill()
     p.wait()
     assert seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
-    shop("loop", "--apply", big)
-    assert (shop.root / "one.txt").read_text() == "mended\n" and (shop.root / "two.txt").is_file()
+    assert (big / "files/one.txt").read_text(encoding="utf-8") == "mended\n"
+    assert "LEFT" in shop("loop", "--apply", big, code=1)
+    assert live.read_bytes() == b"edited after the build started\n"
+    assert (shop.root / "two.txt").is_file()
 
 
 def test_a_held_project_can_still_be_moved(shop):
