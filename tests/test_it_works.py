@@ -105,6 +105,121 @@ def test_one_command_turns_it_all_on(shop):
     shop("lane", "close", shop.root)
 
 
+@pytest.mark.parametrize("requested, step, detail", [
+    (("--run", "exit 7"), "batch", "FAILED, exit 7"),
+    (("--read", "gone.py"), "batch", "NOT READ"),
+    (("tax.py:999-999",), "packet", "so there is no 999"),
+    (("missing.py:1-2",), "packet", "no project file named missing.py"),
+])
+def test_prefetch_saves_context_and_reports_requested_failures(shop, requested, step, detail):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, *requested, "--read", "tax.py", "--out", saved, code=1)
+    assert f"{step}  FAILED" in out and str(saved) in out
+    packet = saved.read_text(encoding="utf-8")
+    assert "3 files held" in packet and "return x // 10" in packet and detail in packet
+
+
+@pytest.mark.parametrize("query", ["axqwzfneverinthisproject", "axqwzfneverinthisproject localhost:8080"])
+def test_prefetch_keeps_an_indexed_miss_and_an_exact_read_distinct(shop, query):
+    out = shop("prefetch", shop.root, query, "--read", "tax.py")
+    assert "packet  NO MATCH" in out and "return x // 10" in out
+
+
+def test_prefetch_reports_a_refused_batch_with_a_saved_packet(shop):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, "tax.py:1-2", "--run", "git push origin main",
+               "--out", saved, code=2)
+    assert "batch  REFUSED (exit 2)." in out
+    packet = saved.read_text(encoding="utf-8")
+    assert "not in a batch" in packet and "return x // 10" in packet
+
+
+def test_prefetch_reports_where_to_resume_a_saved_batch(shop):
+    saved = shop.tmp / "job.md"
+    out = shop("prefetch", shop.root, "--run", "sleep 4; echo finished",
+               "--deadline", "1", "--out", saved, code=3)
+    resume = out.split("batch  STILL GOING (exit 3).\n", 1)[1].splitlines()[0]
+    folder = resume.split('--more "')[1].split('"')[0]
+    assert resume in saved.read_text(encoding="utf-8") and Path(folder).is_dir()
+    assert "finished" in shop("batch", "--more", folder)
+
+
+def prefetch_with_stubbed_pack(monkeypatch, tmp_path, write):
+    import argparse
+    import threading
+
+    monkeypatch.syspath_prepend(str(SCRIPTS["prefetch"].parent))
+    import prefetch
+
+    args = threading.local()
+    parse = argparse.ArgumentParser.parse_intermixed_args
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_intermixed_args",
+                        lambda parser: parse(parser, args.value))
+    monkeypatch.setattr(prefetch.lane, "home", lambda root: tmp_path)
+    monkeypatch.setattr(prefetch.lane, "card", lambda: [])
+
+    def run(command, **_):
+        script = Path(command[2]).stem
+        if script == "lane":
+            return subprocess.CompletedProcess(command, 0, stdout='{"files": 2}', stderr="")
+        if script == "pack":
+            spot = Path(command[command.index("--out") + 1])
+            write(command[4], spot)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(prefetch.subprocess, "run", run)
+
+    def prefetch_call(*values):
+        args.value = [str(tmp_path), *map(str, values)]
+        return prefetch.main()
+
+    return prefetch_call
+
+
+def test_prefetch_keeps_its_packet_when_another_request_writes(monkeypatch, tmp_path):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    first_written, second_written = threading.Event(), threading.Event()
+
+    def write(place, spot):
+        if place == "first.py:1-1":
+            spot.write_text("FIRST_MARKER\n", encoding="utf-8")
+            first_written.set()
+            assert second_written.wait(5)
+        else:
+            assert first_written.wait(5)
+            spot.write_text("SECOND_MARKER\n", encoding="utf-8")
+            second_written.set()
+
+    run = prefetch_with_stubbed_pack(monkeypatch, tmp_path, write)
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+    with ThreadPoolExecutor(2) as pool:
+        one = pool.submit(run, "first.py:1-1", "--out", first)
+        two = pool.submit(run, "second.py:1-1", "--out", second)
+        assert one.result() == two.result() == 0
+    assert "FIRST_MARKER" in first.read_text(encoding="utf-8")
+    assert "SECOND_MARKER" in second.read_text(encoding="utf-8")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["first.md", "second.md"]
+
+
+def test_prefetch_keeps_a_returned_packet_path_after_a_later_request(monkeypatch, tmp_path, capsys):
+    long_packet = "FIRST_MARKER\n" * 3000
+
+    def write(place, spot):
+        spot.write_text(long_packet if place == "first.py:1-1" else "SECOND_MARKER\n",
+                        encoding="utf-8")
+
+    run = prefetch_with_stubbed_pack(monkeypatch, tmp_path, write)
+    assert run("first.py:1-1") == 0
+    marker = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("(there is more: "))
+    saved = Path(marker.removeprefix("(there is more: ").removesuffix(")"))
+    assert saved.read_text(encoding="utf-8") == long_packet
+    assert run("second.py:1-1") == 0
+    assert saved.read_text(encoding="utf-8") == long_packet
+    assert list(tmp_path.iterdir()) == [saved]
+
+
 def test_lane_and_pack(shop):
     assert '"files": 3' in shop("lane", "open", shop.root)
     assert "tax.py:1" in shop("lane", "ask", shop.root, "where is the tax worked out")
@@ -188,6 +303,28 @@ def test_a_small_fix_climbs_the_ladder(shop):
     assert "put back" in shop("loop", "--apply", shop.tmp / "out", "--undo") and "x // 10" in (shop.root / "tax.py").read_text()
 
 
+def test_repair_preserves_a_live_edit_during_its_successful_check(shop):
+    from hashlib import sha256
+
+    source = shop.root / "tax.py"
+    original = source.read_bytes()
+    live_edit = original + b"# saved while the candidate is being checked\n"
+    shop.env["LIVE_TAX"] = str(source)
+    (shop.root / "verify.py").write_text(
+        "import os\nfrom pathlib import Path\n"
+        "assert 'x // 5' in Path('tax.py').read_text()\n"
+        f"Path(os.environ['LIVE_TAX']).write_bytes({live_edit!r})\n",
+        encoding="utf-8",
+    )
+    run = shop.tmp / "out"
+    out = shop("loop", "the tax is a fifth", "--root", shop.root, "--check",
+               f'"{sys.executable}" verify.py', "--shape", "2,1,1,1", "--out", run)
+    assert "Passed" in out
+    assert "LEFT" in shop("loop", "--apply", run, code=1)
+    assert source.read_bytes() == live_edit
+    assert json.loads((run / "was.json").read_text(encoding="utf-8"))["tax.py"] == sha256(original).hexdigest()
+
+
 def test_the_builder_goes_all_ten_steps(shop):
     out = shop("build", "two small files", "--check", f'"{sys.executable}" -c "assert open(\'one.txt\').read() == \'mended\' + chr(10) and open(\'two.txt\').read()"', "--out", shop.tmp / "big")
     for step in ("read", "plan", "doubt", "build", "attack", "patch", "verify", "wire in", "hand over", "sum up"):
@@ -198,18 +335,37 @@ def test_the_builder_goes_all_ten_steps(shop):
 
 def test_the_builder_killed_after_every_step_still_finishes(shop):
     big, seen = shop.tmp / "big", []
+    live = shop.root / "one.txt"
+    live.write_bytes(b"original\n")
+    interrupted_swap = False
     first = ["two small files", "--root", shop.root, "--check", f'"{sys.executable}" -c "open(\'one.txt\'); open(\'two.txt\'); open(\'tax.py\')"', "--out", big]
-    for _ in range(12):
+    for _ in range(13):
         p = subprocess.Popen([sys.executable, str(SCRIPTS["build"]), *map(str, ["--go-on", big] if (big / "state.json").is_file() else first)], cwd=shop.root, env=shop.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         line = next((x for x in p.stdout if x.startswith("[")), "")
         seen.append(line[line.find("]") + 1:].split()[1:2])
+        if len(seen) == 1:
+            live.write_bytes(b"edited after the build started\n")
         if "sum up" in line:
             break
         p.kill()
+        p.wait()
+        if seen[-1] == ["patch"] and not interrupted_swap:
+            # Restore the on-disk state between the two piece renames.
+            old = big / "pieces/one"
+            assert old.with_suffix(".first").is_dir()
+            old.rename(old.with_suffix(".new"))
+            state = big / "state.json"
+            saved = json.loads(state.read_text(encoding="utf-8"))
+            saved.pop("patched")
+            state.write_text(json.dumps(saved), encoding="utf-8")
+            interrupted_swap = True
     p.wait()
-    assert seen[-1] == ["sum"] and seen.count(["attack"]) == 1, seen
-    shop("loop", "--apply", big)
-    assert (shop.root / "one.txt").read_text() == "mended\n" and (shop.root / "two.txt").is_file()
+    assert interrupted_swap and seen[-1] == ["sum"], seen
+    assert seen.count(["attack"]) == seen.count(["hand"]) == 1, seen
+    assert (big / "files/one.txt").read_text(encoding="utf-8") == "mended\n"
+    assert "LEFT" in shop("loop", "--apply", big, code=1)
+    assert live.read_bytes() == b"edited after the build started\n"
+    assert (shop.root / "two.txt").is_file()
 
 
 def test_a_held_project_can_still_be_moved(shop):
@@ -264,10 +420,24 @@ def test_send_and_doers(shop):
 
 
 def test_a_job_ends_when_it_ends_and_never_by_the_clock(shop):
-    out = shop("batch", "echo quick", "echo begun; sleep 4; echo suite passed", "3: exit 3", "echo after", "--at-once", "2", "--deadline", "2", code=3)
-    assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out                       # a place is free as soon as its job ends
-    assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
-    at = out.split('--more "')[1].split('"')[0]
+    release = shop.root / "release"
+    (shop.root / "slow.py").write_text(
+        "import time\nfrom pathlib import Path\nprint('begun', flush=True)\n"
+        "while not Path('release').exists(): time.sleep(0.02)\nprint('suite passed')\n",
+        encoding="utf-8",
+    )
+    shell = "cmd" if os.name == "nt" else "sh"
+    try:
+        out = shop("batch", "echo quick", f'"{sys.executable}" slow.py', "3: exit 3", "echo after",
+                   "--shell", shell, "--at-once", "2", "--deadline", "0.25", code=3)
+        at = out.split('--more "')[1].split('"')[0]
+        until = time.monotonic() + 10
+        while ("4/4 ok" not in out or "begun" not in out) and time.monotonic() < until:
+            out += shop("batch", "--more", at, "--deadline", "0.25", code=3)
+        assert "quick" in out and "3/4 ok" in out and "4/4 ok" in out
+        assert "2 STILL GOING" in out and "begun" in out and "FAILED" not in out
+    finally:
+        release.touch()
     rest = shop("batch", "--more", at)
     assert "2/4 ok" in rest and "suite passed" in rest and "4 passed" in rest and "quick" not in rest and not Path(at).exists()
     assert "1/1 FAILED, exit 124" in shop("batch", "sleep 30", "--timeout", "1", code=1)      # only when it was asked for
@@ -519,8 +689,14 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     git = lambda *x, at=shop.root: subprocess.run(["git", "-C", str(at), *x], capture_output=True, text=True, check=True).stdout  # noqa: E731
-    data, asked = bytes(range(256)) * 1200, []
+    data, second = bytes(range(256)) * 1200, bytes(range(255, -1, -1)) * 400
+    asked = []
+    release, stall_finished = threading.Event(), threading.Event()
     (shop.root / "big.bin").write_bytes(data)
+    (shop.root / "second.bin").write_bytes(second)
+    clock = shop.tmp / ".frontier/line.json"
+    clock.parent.mkdir(exist_ok=True)
+    clock.write_text(json.dumps({len(data).bit_length(): [[len(data), 1.0]] * 4}), encoding="utf-8")
     git("add", "-A")
     git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", "big")
     git("config", "uploadpack.allowFilter", "true")
@@ -529,17 +705,19 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     class Raw(BaseHTTPRequestHandler):
         def do_GET(self):
             r = self.headers.get("Range")
-            asked.append(r)
+            name = self.path.rsplit("/", 1)[-1]
+            asked.append((name, r))
             at, _, last = r[6:].partition("-") if r else ("0", "", "")
-            part = data[int(at):int(last) + 1 if last else None]
+            part = (data if name == "big.bin" else second)[int(at):int(last) + 1 if last else None]
             self.send_response(206 if r else 200)
             self.send_header("Content-Length", str(len(part)))
             self.end_headers()
-            if r:
+            if r or name == "second.bin":
                 return self.wfile.write(part)
-            self.wfile.write(part[:5000])           # the first go stands still part way
+            self.wfile.write(part[:5000])
             self.wfile.flush()
-            time.sleep(4)
+            release.wait(12)
+            stall_finished.set()
 
         def log_message(self, *_):
             pass
@@ -552,14 +730,55 @@ def test_a_project_comes_in_waves_and_a_late_file_goes_on_from_where_it_was(shop
     gh.chmod(0o755)
     shop.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{shop.root.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/me/shop.git",
                     FRONTIER_RAW=f"http://127.0.0.1:{server.server_port}", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
-    out = shop("wave", "me/shop", "--to", shop.tmp / "copy")
-    assert out.index("small files are here") < out.index("1 of 1 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
-    assert asked == ["bytes=0-0", None, "bytes=5000-"]                                       # the second go did not start again
-    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data and not git("status", "--porcelain", at=shop.tmp / "copy")
+    try:
+        out = shop("wave", "me/shop", "--to", shop.tmp / "copy", "--at-once", "1")
+        assert not stall_finished.is_set(), "the stalled response held the only slot until the server closed it"
+    finally:
+        release.set()
+    assert out.index("small files are here") < out.index("2 of 2 big ones are here. 1 ran late") < out.index(f"{len(rows)} of {len(rows)} files are here")
+    assert asked == [("second.bin", "bytes=0-0"), ("big.bin", None),
+                     ("second.bin", None), ("big.bin", "bytes=5000-")]
+    assert (shop.tmp / "copy" / "big.bin").read_bytes() == data
+    assert (shop.tmp / "copy" / "second.bin").read_bytes() == second
+    assert not git("status", "--porcelain", at=shop.tmp / "copy")
+
+    resumed = shop.tmp / "resumed"
+    git("clone", "-q", "--no-checkout", str(shop.root), str(resumed))
+    git("read-tree", "HEAD", at=resumed)
+    (resumed / ".git/wave").touch()
+    git("checkout-index", "--", "shop.py", "check.py", at=resumed)
+    original_check = (resumed / "check.py").read_bytes()
+    local_edit = b"# keep this local edit\n"
+    (resumed / "shop.py").write_bytes(local_edit)
+    (resumed / "big.bin.part").write_bytes(data[:5000])
+    out = shop("wave", "me/shop", "--to", resumed, "--at-once", "1", code=1)
+    assert "small files are here" in out and "NOT RIGHT shop.py" in out
+    assert (resumed / "shop.py").read_bytes() == local_edit
+    assert (resumed / "check.py").read_bytes() == original_check
+    assert (resumed / "tax.py").read_text(encoding="utf-8") == (shop.root / "tax.py").read_text(encoding="utf-8")
+    assert (resumed / "big.bin").read_bytes() == data
+    assert asked[-3:] == [("second.bin", "bytes=0-0"), ("big.bin", "bytes=5000-"), ("second.bin", None)]
+
+    complete = shop.tmp / "copy"
+    big_edit = b"keep this edit to a completed big file\n"
+    (complete / "big.bin").write_bytes(big_edit)
+    before = asked[:]
+    out = shop("wave", "me/shop", "--to", complete, code=1)
+    assert "NOT RIGHT big.bin" in out and (complete / "big.bin").read_bytes() == big_edit
+    assert asked == before
+    local_blob = git("hash-object", "--no-filters", "big.bin", at=complete).strip()
+    assert subprocess.run(["git", "-C", str(complete), "cat-file", "-e", local_blob], capture_output=True).returncode != 0
+
     (shop.tmp / "mine").mkdir()
     (shop.tmp / "mine" / "work.txt").write_text("x")
     shop("wave", "me/shop", "--to", shop.tmp / "mine", code=1)
     assert (shop.tmp / "mine" / "work.txt").read_text() == "x"
+
+    unavailable = {**next(x for x in rows if x["size"] < 64 * 1024), "path": "missing.txt"}
+    hub.write_text(f"print({json.dumps(json.dumps(dict(tree=[*rows, unavailable])))})\n")
+    out = shop("wave", "me/shop", "--to", shop.tmp / "incomplete", code=1)
+    assert "could not check out the small files" in out
+    assert "small files are here" not in out
 
 
 def test_a_batch_still_going_is_not_an_error(shop, monkeypatch):

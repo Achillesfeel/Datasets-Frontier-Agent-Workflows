@@ -5,7 +5,7 @@
   loop.py "what you want" --root PROJECT --check "COMMAND"    files, made in a copy where COMMAND has to pass
   loop.py "what you want" --root PROJECT --read "*.md"        read every line of these first, in big packets
   loop.py "what you want"                                     something new, from nothing
-  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo takes them out again
+  loop.py --apply FOLDER                                      put a finished run's files into its project. --undo reverts recorded writes that still match
   loop.py --again FOLDER "what is still not right"            another go at a finished run
 
 One round:
@@ -31,11 +31,15 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import sys
+import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
 
-from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember
+from batch import HIDE as CHECK_PROCESS, end as stop_check
+from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, remember
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -151,6 +155,18 @@ class Loop:
         self.out.mkdir(parents=True)
         self.crew = Crew(a, self.out)
         self.lane = Lane(a.root, a.index_model) if a.root else None
+        self.baseline = self.lane.baseline() if self.lane and (a.check is not None or a.files) else {}
+        if self.lane and a.again and (baseline := Path(a.again) / "was.json").is_file():
+            previous = json.loads(baseline.read_text(encoding="utf-8"))
+            outputs = Path(a.again) / "files"
+            for path in outputs.rglob("*"):
+                if path.is_file():
+                    name = path.relative_to(outputs).as_posix()
+                    if name in previous:
+                        self.baseline[name] = previous[name]
+                    else:
+                        self.baseline.pop(name, None)
+        self.worker_suffix = "" if self.lane else " once"
         self.rules = LANE.format(turns=a.turns) if self.lane else ""
         self.map = self.lane.map() if self.lane else ""
         self.form = FINDINGS.format(where="path/of/file:LINE" if self.lane else "a short title")
@@ -247,14 +263,33 @@ class Loop:
         wrong = wrong if text is not None else []
         said = "Could not be put in place:\n" + "\n".join(wrong) if wrong else "Files put in place: " + ", ".join(touched)
         if self.a.check and not wrong:
-            p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **quiet())
-            try:
-                got = (await asyncio.wait_for(p.communicate(), self.a.timeout))[0].decode("utf-8", "replace")
-            except asyncio.TimeoutError:
-                p.kill()
-                got = "it did not end in time"
-            said += f"\n$ {self.a.check}\nexit {p.returncode}\n{got[-5000:]}"
-            wrong = [] if p.returncode == 0 else ["the check failed"]
+            # A helper that inherits stdout should not hold up a finished check.
+            with tempfile.TemporaryFile() as output:
+                p = await asyncio.create_subprocess_shell(self.a.check, cwd=to, stdin=asyncio.subprocess.DEVNULL,
+                                                          stdout=output, stderr=asyncio.subprocess.STDOUT, **CHECK_PROCESS)
+                timed_out = False
+                try:
+                    code = await asyncio.wait_for(p.wait(), self.a.timeout)
+                except asyncio.TimeoutError:
+                    code, timed_out = 124, True
+                    await asyncio.to_thread(stop_check, p)
+                    if p.returncode is None:
+                        try:
+                            p.kill()
+                        except ProcessLookupError:
+                            pass
+                    try:
+                        await asyncio.wait_for(p.wait(), 2)
+                    except asyncio.TimeoutError:
+                        pass
+                output.seek(0, os.SEEK_END)
+                # Keep at most 5,000 characters, allowing for four bytes per character.
+                output.seek(max(0, output.tell() - 20_000))
+                got = output.read(20_000).decode("utf-8", "replace")[-5000:]
+            said += f"\n$ {self.a.check}\nexit {code}\n{got}"
+            if timed_out:
+                said += "\nit did not end in time"
+            wrong = [] if code == 0 else ["the check failed"]
         return not wrong, said, touched, to
 
     # one round
@@ -270,7 +305,8 @@ class Loop:
         packs = self.lane.packets(a.read, a.at_once) if a.read and n == 1 else []
         self.say(f"round {n}: {len(threads)} scouts go out" + (f", and a sonnet reads each of {len(packs)} packets" if packs else ""))
         reads = [self.ask("sonnet", READ.format(n=len(p), packet="\n\n".join(p), finished=finished, threads="\n".join(f"- {t}" for t in [a.ask, *threads]), form=self.form), False) for p in packs]
-        warm = [self.crew.track(self.crew.warm(t, k)) for t, k in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1)) if k > len(self.crew.idle[t])]
+        pools = [(tier + self.worker_suffix, count) for tier, count in (("sonnet", checkers), ("opus", builders - 1), ("fable", 1))]
+        warm = [self.crew.track(self.crew.warm(kind, count)) for kind, count in pools if count > len(self.crew.idle[kind])]
 
         async def scout(t):
             near = "\n\n# The nearest places, already looked up\n" + await asyncio.to_thread(self.lane.LOOK, t) if self.lane else ""
@@ -371,15 +407,18 @@ class Loop:
             for name in test[2]:
                 (self.out / "files" / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(test[3] / name, self.out / "files" / name)
-            was = {n: self.lane.root / n for n in test[2] if self.lane and (self.lane.root / n).is_file()}
-            (self.out / "was.json").write_text(json.dumps({n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in was.items()}), encoding="utf-8")
+            was = {name: self.baseline[name] for name in test[2] if name in self.baseline}
+            (self.out / "was.json").write_text(json.dumps(was), encoding="utf-8")
         self.note = self.best.partition("=== NOTE")[2].strip() if test[3] else self.best.strip()
         (self.out / "RESULT.md").write_text(self.note + "\n" + (f"\nStill open:\n{self.open}\n" if self.open else ""), encoding="utf-8")
         (self.out / "run.json").write_text(json.dumps(dict(ask=self.a.ask, root=self.a.root, check=self.a.check, files=bool(test[3]), best=self.best, open=self.open, seconds=round(time.time() - self.t0, 1),
                                                            usd=round(self.crew.spent, 4), looks=self.lane.looks if self.lane else 0, rounds=self.rounds, workers=self.crew.stats), indent=1), encoding="utf-8")
 
     async def run(self):
-        warm = [asyncio.ensure_future(self.crew.warm(t, k)) for t, k in (("opus", 1), ("haiku", min(self.a.shape[0], self.a.at_once)))] + ([asyncio.ensure_future(self.lane.open())] if self.lane else [])
+        pools = (("opus", 1), ("haiku", min(self.a.shape[0], self.a.at_once)))
+        warm = [asyncio.ensure_future(self.crew.warm(tier + self.worker_suffix, count)) for tier, count in pools]
+        if self.lane:
+            warm.append(asyncio.ensure_future(self.lane.open()))
         code = 1
         try:
             for n in range(0 if self.a.check and self.lane and not self.best and not self.a.whole else 1, self.a.rounds + 1):
@@ -398,6 +437,132 @@ class Loop:
             for d in (self.crew.empty, *self.out.glob("round*")):      # each version was a copy of the project. files/ has what was kept
                 shutil.rmtree(d, ignore_errors=True)
         return code if self.best or code != 1 else 4
+
+
+def file_digest(path):
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+        return None
+
+
+def replace_with_copy(source, destination, expected):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
+        staged = Path(scratch) / destination.name
+        shutil.copy2(source, staged)
+        digest = file_digest(staged)
+        if file_digest(destination) != expected or (expected is None and os.path.lexists(destination)):
+            return None
+        staged.replace(destination)
+    return digest
+
+
+def apply_files(run, target, undo):
+    outputs = run / "files"
+    files = sorted(path for path in outputs.rglob("*") if path.is_file())
+    if not files:
+        return 0
+
+    target = target.resolve()
+    project = os.path.normcase(str(target))
+    ledger_path = run / "applied.sqlite"
+    if undo and not ledger_path.is_file():
+        for source in files:
+            print(f"LEFT     {target / source.relative_to(outputs)} has no recorded application")
+        return 1
+
+    baseline = run / "was.json"
+    if not undo and not baseline.is_file() and (run / "state.json").is_file():
+        print(f"LEFT     this build has no starting baseline. Review its staged files in {outputs}.")
+        return 1
+    was = json.loads(baseline.read_text(encoding="utf-8")) if not undo and baseline.is_file() else {}
+    backups = run / "applied-before"
+    left = 0
+    with closing(sqlite3.connect(ledger_path)) as ledger:
+        ledger.execute("""
+            CREATE TABLE IF NOT EXISTS applied (
+                project TEXT, destination TEXT, digest TEXT, backup TEXT,
+                PRIMARY KEY (project, destination)
+            )
+        """)
+        for source in files:
+            relative = source.relative_to(outputs)
+            path = target / relative
+            destination = path.resolve()
+            if target not in destination.parents:
+                print(f"LEFT     {path} points outside the project")
+                left = 1
+                continue
+            key = (project, os.path.normcase(str(destination)))
+            with ledger:
+                ledger.execute("BEGIN IMMEDIATE")
+                record = ledger.execute(
+                    "SELECT digest, backup FROM applied WHERE project = ? AND destination = ?", key
+                ).fetchone()
+                current = file_digest(destination)
+                if undo:
+                    if record is None:
+                        reason = "has no recorded application"
+                    elif current != record[0]:
+                        reason = "differs from the applied file or is missing"
+                    else:
+                        backup = backups / record[1] if record[1] is not None else None
+                        if backup is None:
+                            destination.unlink()
+                            print(f"taken out {destination}")
+                        elif backup.is_file():
+                            if replace_with_copy(backup, destination, current) is None:
+                                print(f"LEFT     {destination} changed while the undo was staged")
+                                left = 1
+                                continue
+                            print(f"put back {destination}")
+                        else:
+                            print(f"LEFT     {destination} has no saved original")
+                            left = 1
+                            continue
+                        ledger.execute("DELETE FROM applied WHERE project = ? AND destination = ?", key)
+                        continue
+                    print(f"LEFT     {destination} {reason}")
+                    left = 1
+                    continue
+
+                if current is None:
+                    existing = next(parent for parent in (destination, *destination.parents) if parent.exists())
+                    if existing == destination or not existing.is_dir():
+                        print(f"LEFT     {destination} conflicts with {existing}")
+                        left = 1
+                        continue
+                if current is not None and current == file_digest(source):
+                    print(f"unchanged {destination}")
+                    continue
+                if record is not None or current != was.get(relative.as_posix()):
+                    print(f"LEFT     {destination} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
+                    left = 1
+                    continue
+                original = None
+                if current is not None:
+                    backups.mkdir(exist_ok=True)
+                    original = Path(tempfile.mkdtemp(dir=backups)) / relative.name
+                    try:
+                        shutil.copy2(destination, original)
+                    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+                        pass
+                if original is None or file_digest(original) == current:
+                    digest = replace_with_copy(source, destination, current)
+                else:
+                    digest = None
+                if digest is None:
+                    if original is not None:
+                        original.unlink(missing_ok=True)
+                        original.parent.rmdir()
+                    print(f"LEFT     {destination} changed while the apply was staged")
+                    left = 1
+                    continue
+                backup_name = original.relative_to(backups).as_posix() if original is not None else None
+                ledger.execute("INSERT INTO applied VALUES (?, ?, ?, ?)", (*key, digest, backup_name))
+                print(f"{'changed' if backup_name is not None else 'new':<9}{destination}")
+    return left
 
 
 def main():
@@ -425,25 +590,7 @@ def main():
     a = ap.parse_args()
     if a.apply:
         run, to = Path(a.apply), Path(a.root or json.loads((Path(a.apply) / "run.json").read_text(encoding="utf-8"))["root"] or ".")
-        was, left = json.loads((run / "was.json").read_text(encoding="utf-8")) if (run / "was.json").is_file() else {}, 0
-        for f in sorted(p for p in (run / "files").rglob("*") if p.is_file()):
-            at = to / f.relative_to(run / "files")
-            old = run / "before" / f.relative_to(run / "files")
-            if a.undo:
-                print("put back " + str(at) if old.is_file() else "taken out " + str(at))
-                shutil.copy2(old, at) if old.is_file() else at.unlink(missing_ok=True)
-                continue
-            if at.is_file() and at.read_bytes() != f.read_bytes() and hashlib.sha256(at.read_bytes()).hexdigest() != was.get(f.relative_to(run / "files").as_posix()):
-                print(f"LEFT     {at} was changed since this run began, so putting it in would wipe that. Run it again on the project as it is now")
-                left = 1
-                continue
-            print(("changed  " if at.is_file() else "new      ") + str(at))
-            if at.is_file() and not old.is_file():
-                old.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(at, old)
-            at.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, at)
-        return left
+        return apply_files(run, to, a.undo)
     if not a.ask:
         ap.error("say what you want")
     a.work, a.notes = "", ""

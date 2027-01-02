@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Run | Frontier Loadout</title>
+  <desc id="desc">Collect known reads, commands or GitHub lookups in one call. Several commands Independent commands or ordered checks / batch.py Run together, in steps or in waves with --steps and --then. / Command results Output and exit codes, with unfinished work visible.. Known paths A set of files in one checkout / batch.py --read Read named files with line numbers. / Numbered source Read errors are shown. Add --require-reads to fail on them.. GitHub data or a copy Read an endpoint or fetch a repo / gh.py or wave.py Query GitHub, or fetch a checkout with staged larger-file downloads. / Data or a Git checkout JSON data or a PR table from gh.py. wave.py reports its copy outcome.. Use Run by itself, or pass relevant output into a packet.</desc>
+  <style>text { font-family: "Segoe UI", Arial, sans-serif; }
+.eyebrow { font-size: 22px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+.title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+.sub { font-size: 28px; fill: #adbfce; }
+.head { font-size: 21px; font-weight: 700; letter-spacing: 1.3px; fill: #aabed0; }
+.label { font-size: 29px; font-weight: 700; fill: #f1f5fd; }
+.body { font-size: 24px; fill: #c1d0dc; }
+.foot { font-size: 25px; fill: #cbd8e4; }</style>
+  <rect width="1600" height="816" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="129" class="title">Run</text>
+  <text x="64" y="175" class="sub">Collect known reads, commands or GitHub lookups in one call.</text>
+  <path d="M64 209h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="253" class="head">WHAT YOU HAVE</text>
+  <text x="576" y="253" class="head">WHERE IT GOES</text>
+  <text x="1088" y="253" class="head">WHAT COMES BACK</text>
+  <rect x="64" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="311" class="label">Several commands</text>
+  <text x="86" y="344" class="body">Independent commands or</text>
+  <text x="86" y="372" class="body">ordered checks</text>
+  <rect x="576" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="311" class="label">batch.py</text>
+  <text x="598" y="344" class="body">Run together, in steps or in waves</text>
+  <text x="598" y="372" class="body">with --steps and --then.</text>
+  <rect x="1088" y="274" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 292v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="311" class="label">Command results</text>
+  <text x="1110" y="344" class="body">Output and exit codes, with</text>
+  <text x="1110" y="372" class="body">unfinished work visible.</text>
+  <path d="M528 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="443" class="label">Known paths</text>
+  <text x="86" y="476" class="body">A set of files in one checkout</text>
+  <rect x="576" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="443" class="label">batch.py --read</text>
+  <text x="598" y="476" class="body">Read named files with line numbers.</text>
+  <rect x="1088" y="406" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 424v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="443" class="label">Numbered source</text>
+  <text x="1110" y="476" class="body">Read errors are shown. Add</text>
+  <text x="1110" y="504" class="body">--require-reads to fail on them.</text>
+  <path d="M528 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="575" class="label">GitHub data or a copy</text>
+  <text x="86" y="608" class="body">Read an endpoint or fetch a repo</text>
+  <rect x="576" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="575" class="label">gh.py or wave.py</text>
+  <text x="598" y="608" class="body">Query GitHub, or fetch a checkout</text>
+  <text x="598" y="636" class="body">with staged larger-file downloads.</text>
+  <rect x="1088" y="538" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 556v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="575" class="label">Data or a Git checkout</text>
+  <text x="1110" y="608" class="body">JSON data or a PR table from gh.py.</text>
+  <text x="1110" y="636" class="body">wave.py reports its copy outcome.</text>
+  <path d="M528 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 700h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="751" class="foot">Use Run by itself, or pass relevant output into a packet.</text>
+</svg>

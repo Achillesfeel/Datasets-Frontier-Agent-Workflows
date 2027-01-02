@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Pack | Frontier Loadout</title>
+  <desc id="desc">Select source for a handoff, including named ranges that search may miss. Named tracked files Checkout plus one or more paths / codex_local.py payload Collect the working text of tracked files within the byte limit. / JSON payload Revision, clean state and file text.. Named range or text glob A path, range or related files / pack.py Read named ranges directly or use --whole for selected files. / Packet with source Paths and numbered lines within the packet's limits.. A question about source A project with an open lane / pack.py + lane.py Query the warm lane to locate matching source. / Search-based packet Relevant snippets within the limits of the index and packet.. Pass the packet and the original ask to the next chat or worker.</desc>
+  <style>text { font-family: "Segoe UI", Arial, sans-serif; }
+.eyebrow { font-size: 22px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+.title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+.sub { font-size: 28px; fill: #adbfce; }
+.head { font-size: 21px; font-weight: 700; letter-spacing: 1.3px; fill: #aabed0; }
+.label { font-size: 29px; font-weight: 700; fill: #f1f5fd; }
+.body { font-size: 24px; fill: #c1d0dc; }
+.foot { font-size: 25px; fill: #cbd8e4; }</style>
+  <rect width="1600" height="816" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="129" class="title">Pack</text>
+  <text x="64" y="175" class="sub">Select source for a handoff, including named ranges that search may miss.</text>
+  <path d="M64 209h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="253" class="head">WHAT YOU HAVE</text>
+  <text x="576" y="253" class="head">WHERE IT GOES</text>
+  <text x="1088" y="253" class="head">WHAT COMES BACK</text>
+  <rect x="64" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="311" class="label">Named tracked files</text>
+  <text x="86" y="344" class="body">Checkout plus one or more paths</text>
+  <rect x="576" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="311" class="label">codex_local.py payload</text>
+  <text x="598" y="344" class="body">Collect the working text of tracked</text>
+  <text x="598" y="372" class="body">files within the byte limit.</text>
+  <rect x="1088" y="274" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 292v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="311" class="label">JSON payload</text>
+  <text x="1110" y="344" class="body">Revision, clean state and file text.</text>
+  <path d="M528 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="443" class="label">Named range or text glob</text>
+  <text x="86" y="476" class="body">A path, range or related files</text>
+  <rect x="576" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="443" class="label">pack.py</text>
+  <text x="598" y="476" class="body">Read named ranges directly or</text>
+  <text x="598" y="504" class="body">use --whole for selected files.</text>
+  <rect x="1088" y="406" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 424v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="443" class="label">Packet with source</text>
+  <text x="1110" y="476" class="body">Paths and numbered lines within</text>
+  <text x="1110" y="504" class="body">the packet's limits.</text>
+  <path d="M528 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="575" class="label">A question about source</text>
+  <text x="86" y="608" class="body">A project with an open lane</text>
+  <rect x="576" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="575" class="label">pack.py + lane.py</text>
+  <text x="598" y="608" class="body">Query the warm lane to locate</text>
+  <text x="598" y="636" class="body">matching source.</text>
+  <rect x="1088" y="538" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 556v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="575" class="label">Search-based packet</text>
+  <text x="1110" y="608" class="body">Relevant snippets within the</text>
+  <text x="1110" y="636" class="body">limits of the index and packet.</text>
+  <path d="M528 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 700h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="751" class="foot">Pass the packet and the original ask to the next chat or worker.</text>
+</svg>

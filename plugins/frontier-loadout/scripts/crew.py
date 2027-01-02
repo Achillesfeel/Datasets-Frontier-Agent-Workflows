@@ -5,6 +5,7 @@ Lane   the project a bare agent may look at, held warm by lane.py
 """
 import asyncio
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -90,7 +91,7 @@ class Crew:
     async def turn(p, text, silent):
         """It has as long as it needs. Every word it writes shows that it is still at work."""
         p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
-        await p.stdin.drain()
+        await asyncio.wait_for(p.stdin.drain(), silent)
         while line := await asyncio.wait_for(p.stdout.readline(), silent):
             if b'"result"' in line and line.startswith(b"{") and (row := json.loads(line)).get("type") == "result":
                 return row
@@ -150,7 +151,7 @@ class Crew:
             except asyncio.CancelledError:
                 await self.stop(p)
                 raise
-            return said
+            return got.result() if got.done() else None
 
     async def stop(self, p):
         """End the worker, reap it, and release our pipe handles even if a helper inherited them. Its answer is in already, so nobody waits for it to go by itself."""
@@ -219,6 +220,20 @@ class Lane:
         names = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
         self.git, self.every = r.returncode == 0, [n for n in names if n]              # every file, for a copy where a check has to run
         self.names = sorted(n for n in self.every if not SKIP.search(n))              # what a bare agent may see
+
+    def baseline(self):
+        """Record the files as they are before workers start proposing changes."""
+        hashes = {}
+        for name in set(self.every):
+            path = self.root / name
+            if not path.is_file():
+                continue
+            digest = hashlib.sha256()
+            with path.open("rb") as source:
+                while chunk := source.read(1 << 20):
+                    digest.update(chunk)
+            hashes[name] = digest.hexdigest()
+        return hashes
 
     async def open(self):
         """It is left open, so the next run starts warm."""

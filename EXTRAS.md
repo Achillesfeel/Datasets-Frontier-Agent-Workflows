@@ -7,10 +7,20 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - **Would add:** the cost of the turn in which a bare worker ran out of time. That turn is not counted today.
 - **We'd see:** the bill is higher than the run said.
 
+## `crew.py` › `Crew.turn`
+
+- **Would add:** recognise that a worker has exited even when a helper still holds its output pipe open.
+- **We'd see:** a failed turn can wait for the silence timeout before it reports no answer. The timing fixture reproduced it with an inherited pipe.
+
 ## `crew.py` › `Lane.refresh`
 
-- **Would add:** a check that can run in a copy without files Git ignores, such as `node_modules`.
+- **Would add:** a way for a check in a project copy to use dependencies that Git ignores, such as an existing `node_modules` folder.
 - **We'd see:** `bare-worker-fix` fails on every model, and the check fails in the copy but passes in the project.
+
+## `loop.py` › `apply_files`
+
+- **Would add:** recovery for a run interrupted after a file replacement and before its SQLite receipt is recorded.
+- **We'd see:** the project has the applied bytes, Undo reports no record, and an earlier version of an existing file is still in the run's `applied-before` folder.
 
 ## `loop.py` › `--cap-usd`
 
@@ -32,6 +42,11 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: clearing out the folder of a list nobody came back for.
 - You would see: `batch-` folders left in the computer's temporary folder.
 
+## `lane.py` › `close`
+
+- **Would add:** a completion signal after the holder releases its file handles.
+- **We'd see:** Windows can briefly keep the holder log open after `close` reports success. Eight local runs released the log within 5.7–11.0 ms of the first rename attempt.
+
 ## `wave.py` › `Clock.time_for`
 
 - Would add: a good first guess on a new computer. Until a few files of a size have landed it goes by the KB, which reads too long.
@@ -52,7 +67,17 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - Would add: more kinds of project, such as .NET, Java, PHP or a Makefile.
 - You would see: `pushed.py PROJECT` say that no test command was found.
 
+## `hook.py` › Prompt context
+
+- **Would add:** use the bounded same-prompt retry when the first reply already reports a loading holder.
+- **We'd see:** a prompt can return without source while the holder is loading. A local fixture returned source on the next request.
+
 ## `hook.py` › `hold`
 
 - **Would add:** the search model somebody chose with `lane.py open --model DIR`, kept for when the project comes back by itself. It comes back with the usual one today.
 - **We'd see:** search finds different places after a quiet spell, for somebody who uses `--model`.
+
+## `tools/update_script_catalogue.py` › `refresh`
+
+- **Would add:** reconciliation for edits to existing local findings and removed script-to-finding links, with earlier useful links carried forward in the source map.
+- **We'd see:** editing an existing finding's date or removing a link in the generator leaves the previous entry in the shipped database after refresh.

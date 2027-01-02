@@ -26,6 +26,8 @@ Use `--here` in the current Git checkout. Leave the question and other options o
 
 Prefetch reports whether files are held or still loading and how many files are above the size limit. For a path the job needs, check `coverage` and retrieve the relevant lines by path. Record which source was read and which material remains outside coverage.
 
+`--out FILE` saves the context and shows the status of requested work in the reply. A failed requested command, file read or exact packet returns a nonzero status. A search can finish with `NO MATCH`. If an exact lane read is too large for its reply, use a smaller range or `pack.py PROJECT FILE:START-END --out PACKET` with enough packet space.
+
 If it says **GPU NOT IN USE**, tell the person and offer the `setup` line it prints: one package and a 130 MB model, once for each computer.
 
 ## While it is warm

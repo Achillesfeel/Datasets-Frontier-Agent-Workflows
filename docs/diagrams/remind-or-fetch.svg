@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="936" viewBox="0 0 1600 936" role="img" aria-labelledby="title desc">
+  <title id="title">Frontier Loadout wiring — Remind or fetch</title>
+  <desc id="desc">See which events supply context and which routes a chat calls directly. Claude session starts. SessionStart → hook.py opened. Requests a warm index in the. background for a Git checkout. → Checkout context. Branch, working status and. recent commits when available. Claude receives a prompt. UserPromptSubmit → hook.py message. Looks for relevant source in. the warm lane. → Possible source matches. Adds a bounded snippet only. when relevant matches are found. Claude tool runs git push. PostToolUse → pushed.py. Watches GitHub checks or runs a. project test in a separate copy. → Test failure notice. The asynchronous hook reports. a failure when one is detected. Codex chat selects a route. Project skill or explicit command → Local helper or project script. Choose status, a named payload,. a search or an evidence lookup. → Selected result. The chosen entry point returns. its own output directly. The first three rows describe shipped Claude hook registration. The fourth is an explicit Codex route.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; }
+    .eyebrow { font-size: 18px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+    .title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+    .sub { font-size: 25px; fill: #adbfce; }
+    .head { font-size: 18px; font-weight: 700; letter-spacing: 1.5px; fill: #aabed0; }
+    .label { font-size: 26px; font-weight: 700; fill: #f1f5fd; }
+    .body { font-size: 23px; fill: #c1d0dc; }
+    .foot { font-size: 22px; fill: #cbd8e4; }
+  </style>
+  <rect x="0" y="0" width="1600" height="936" rx="0" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="130" class="title">Remind or fetch</text>
+  <text x="64" y="172" class="sub">See which events supply context and which routes a chat calls directly.</text>
+  <path d="M64 206h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="247" class="head">WHAT STARTS IT</text>
+  <text x="576" y="247" class="head">WHAT HANDLES IT</text>
+  <text x="1088" y="247" class="head">WHAT COMES BACK</text>
+  <rect x="64" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="306" class="label">Claude session starts</text>
+  <text x="86" y="337" class="body">SessionStart</text>
+  <path d="M527 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="272" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="306" class="label">hook.py opened</text>
+  <text x="598" y="337" class="body">Requests a warm index in the</text>
+  <text x="598" y="361" class="body">background for a Git checkout.</text>
+  <path d="M1039 330h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="272" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 290v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="306" class="label">Checkout context</text>
+  <text x="1110" y="337" class="body">Branch, working status and</text>
+  <text x="1110" y="361" class="body">recent commits when available.</text>
+  <rect x="64" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="438" class="label">Claude receives a prompt</text>
+  <text x="86" y="469" class="body">UserPromptSubmit</text>
+  <path d="M527 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="404" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="438" class="label">hook.py message</text>
+  <text x="598" y="469" class="body">Looks for relevant source in</text>
+  <text x="598" y="493" class="body">the warm lane.</text>
+  <path d="M1039 462h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="404" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 422v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="438" class="label">Possible source matches</text>
+  <text x="1110" y="469" class="body">Adds a bounded snippet only</text>
+  <text x="1110" y="493" class="body">when relevant matches are found.</text>
+  <rect x="64" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="570" class="label">Claude tool runs git push</text>
+  <text x="86" y="601" class="body">PostToolUse</text>
+  <path d="M527 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="536" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="570" class="label">pushed.py</text>
+  <text x="598" y="601" class="body">Watches GitHub checks or runs a</text>
+  <text x="598" y="625" class="body">project test in a separate copy.</text>
+  <path d="M1039 594h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="536" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 554v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="570" class="label">Test failure notice</text>
+  <text x="1110" y="601" class="body">The asynchronous hook reports</text>
+  <text x="1110" y="625" class="body">a failure when one is detected.</text>
+  <rect x="64" y="668" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="702" class="label">Codex chat selects a route</text>
+  <text x="86" y="733" class="body">Project skill or explicit command</text>
+  <path d="M527 726h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="576" y="668" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="702" class="label">Local helper or project script</text>
+  <text x="598" y="733" class="body">Choose status, a named payload,</text>
+  <text x="598" y="757" class="body">a search or an evidence lookup.</text>
+  <path d="M1039 726h31m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1088" y="668" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 686v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="702" class="label">Selected result</text>
+  <text x="1110" y="733" class="body">The chosen entry point returns</text>
+  <text x="1110" y="757" class="body">its own output directly.</text>
+  <path d="M64 842h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="884" class="foot">The first three rows describe shipped Claude hook registration. The fourth is an explicit Codex route.</text>
+</svg>

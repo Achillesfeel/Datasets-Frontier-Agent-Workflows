@@ -6,8 +6,8 @@
   the same again                                 goes on with a copy that was not finished
 
 Wave 1 is one git call that brings every file under --small KB, so work can start. The reader weighs the big ones, and wave 2 fires by itself, biggest
-first. How long each size takes is measured as the files land, and kept for next time. A file gets that time and 15% more. One that is late is let go, its
-place goes to the next, and it goes again later with 10% more time, on from the byte where it was. Each big file's size and fingerprint are held against
+first. First-attempt download times are kept by size band. Wave 2 adds 15% to the estimate by default, with a one-second minimum. A late file
+gives up its slot and can resume from the bytes it kept, with a further 10% multiplier for each retry. Each big file's size and fingerprint are held against
 GitHub's own. Exit code: 0 when every file is here and right, 1 when not.
 """
 import argparse
@@ -48,7 +48,7 @@ class Clock:
             self.now.setdefault(size.bit_length(), []).append([size, took])
 
     def time_for(self, size):
-        """From files of half to double the size: this run's, then the last run's. With none, by the KB."""
+        """Use this size-bit band and its neighbours: current samples, then saved ones, then a per-KiB estimate."""
         with self.lock:
             for rows in (self.now, self.old):
                 near = sorted(t * max(0.5, size / s) if s < size else t for k in (-1, 0, 1) for s, t in rows.get(size.bit_length() + k, [])[-30:])
@@ -72,21 +72,25 @@ def right(at, x):
 
 
 def fetch(url, x, to, most, key):
-    """Brings one file, or the rest of it, for at most this many seconds. What came is kept, so the next go starts there. (here and right, new bytes, seconds)"""
+    """Fetch one file within its read allowance, keeping partial bytes for the next attempt."""
     at = to / x["path"]
-    half, t = at.with_name(at.name + ".part"), time.time()
+    half, t = at.with_name(at.name + ".part"), time.monotonic()
     at.parent.mkdir(parents=True, exist_ok=True)
     have = was = half.stat().st_size if half.exists() else 0
     ask = urllib.request.Request(url, headers={"Accept-Encoding": "identity", **({"Range": f"bytes={have}-"} if have else {}), **({"Authorization": f"token {key}"} if key else {})})
     try:
         with urllib.request.urlopen(ask, timeout=most) as r, open(half, "ab" if r.status == 206 else "wb") as f:
             have = have if r.status == 206 else 0
-            while time.time() - t < most and (data := r.read1(1 << 18)):
+            connection = r.fp.raw._sock  # urllib's buffered HTTP(S) response shares this socket.
+            while have < x["size"] and (remaining := most - (time.monotonic() - t)) > 0:
+                connection.settimeout(remaining)
+                if not (data := r.read1(1 << 18)):
+                    break
                 f.write(data)
                 have += len(data)
     except (OSError, http.client.HTTPException):
         pass
-    took = time.time() - t
+    took = time.monotonic() - t
     if have < x["size"]:
         return False, have - was, took
     if right(half, x):
@@ -125,7 +129,8 @@ def main():
     git = lambda *x, **k: sh("git", "-C", str(to), *x, **k)  # noqa: E731
     say = lambda x: print(f"{time.time() - t0:5.1f}s  {x}", flush=True)  # noqa: E731
 
-    if to.exists() and any(to.iterdir()) and not (to / ".git" / "wave").exists():
+    resuming = (to / ".git" / "wave").exists()
+    if to.exists() and any(to.iterdir()) and not resuming:
         raise SystemExit(f"wave: {to} has something in it already, and was not made by this. For a project that is here, use git pull")
     began = time.time()
     if not (to / ".git").exists():
@@ -150,10 +155,28 @@ def main():
     big = sorted((x for x in files if x["size"] >= a.small * 1024), key=lambda x: -x["size"])
     if bad := [x["path"] for x in big if to not in (to / x["path"]).resolve().parents]:
         raise SystemExit(f"wave: outside the folder: {bad[0]}")
-    names, size = {x["path"] for x in big}, sum(x["size"] for x in files if x["size"] < a.small * 1024)
-    r = git("checkout-index", "-q", "-z", "--stdin", input="\0".join(x["path"] for x in files if x["path"] not in names).encode())
-    say(f"wave 1: {len(files) - len(big)} small files are here, {size / 1e6:.2f} MB. Work can start")
-    todo, clock = [x for x in big if right(to / x["path"], x)], Clock(size, took)
+    small = [x for x in files if x["size"] < a.small * 1024]
+    size = sum(x["size"] for x in small)
+    paths = [x["path"] for x in small]
+    if resuming:
+        # Existing files can have local edits. Git reports those in the final status.
+        paths = [name for name in paths if not ((to / name).is_file() or (to / name).is_symlink())]
+    if paths:
+        r = git("checkout-index", "-z", "--stdin", input="\0".join(paths).encode())
+        if r.returncode:
+            say("wave 1: could not check out the small files")
+            print(r.stderr.decode("utf-8", "replace").strip(), file=sys.stderr)
+            return 1
+    say(f"wave 1: {len(small)} small files are here, {size / 1e6:.2f} MB. Work can start")
+    todo, here = [], []
+    for entry in big:
+        path = to / entry["path"]
+        if not os.path.lexists(path):
+            todo.append(entry)
+        elif not right(path, entry):
+            here.append(entry["path"])
+        # Git reports any existing worktree file that differs from the downloaded revision.
+    clock = Clock(size, took)
     if todo:
         say(f"reader: {len(todo)} big ones, {sum(x['size'] for x in todo) / 1e6:.2f} MB: " + ", ".join(f"{x['path']} {x['size'] / 1024:,.0f} KB, about {clock.time_for(x['size']):.1f}s" for x in todo[:4]) + (" ..." if len(todo) > 4 else ""))
 
@@ -166,7 +189,7 @@ def main():
             time.sleep(2 ** lost[x["path"]])
         most = max(LEAST, clock.time_for(x["size"]) * (1 + a.buffer / 100) * 1.1 ** go[x["path"]])      # 10% more each time it goes again
         ok, new, took = fetch(f"{RAW}/{repo}/{commit}/{urllib.parse.quote(x['path'])}", x, to, most, key)
-        if ok and not go[x["path"]]:
+        if ok and not go[x["path"]] and new == x["size"]:
             clock.add(x["size"], took)
         return x, ok, new
 
@@ -188,13 +211,12 @@ def main():
     if todo:
         clock.keep()
         say(f"wave 2: {len(todo) - len(left)} of {len(todo)} big ones are here. {len(go)} ran late, were let go and went on from where they were" + (f", {sum(go.values())} times in all" if go else ""))
-    todo = left
-    here = [x["path"] for x in big if x not in todo]
+    here.extend(x["path"] for x in todo if x not in left)
     git("-c", "core.looseCompression=0", "hash-object", "-w", "--no-filters", "--stdin-paths", input="\n".join(str(to / n) for n in here).encode())       # git holds them too, so it is an ordinary copy
     git("update-index", "-q", "--refresh")
     off = [x for x in git("status", "--porcelain", "-z", "--untracked-files=no").stdout.decode("utf-8", "replace").split("\0") if x]
     say(f"{len(files) - len(off)} of {len(files)} files are here, and the same as GitHub's at {commit[:7]}" + "".join(f"\n        NOT RIGHT {x[3:]}" for x in off[:20]))
-    return 1 if off or todo else 0
+    return 1 if off or left else 0
 
 
 if __name__ == "__main__":

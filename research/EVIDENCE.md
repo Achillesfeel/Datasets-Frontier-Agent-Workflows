@@ -21,6 +21,80 @@ The [current script map](../docs/ARCHITECTURE.md) has the live entry points and 
 
 ## Local script and handoff checks
 
+### Quick checkout and packet commands
+
+On Windows, at `52b2c6c`, each command ran six times on the same one-file Git fixture. The table excludes the first call and includes Python process launch. Every status returned a clean checkout and every packet contained the expected definition.
+
+| Command | Median of five calls | Range |
+| --- | ---: | ---: |
+| `codex_local.py status PROJECT` | 0.092 s | 0.090–0.093 s |
+| `codex_local.py payload PROJECT fees.py` | 0.135 s | 0.131–0.138 s |
+| `pack.py PROJECT fees.py:1-1 --out PACKET` | 0.198 s | 0.184–0.204 s |
+
+This fixture covers known source and checkout status. It uses no warm index, models or GitHub requests, and it measures no search quality.
+
+A separate Windows fixture at `ee3d483` used 8,000 nested untracked files. With one warm-up and 15 alternating pairs, letting Git group untracked files for the status summary moved its median from 158.4 to 133.0 ms. Exact payload retained its per-path check and had a median of 242.8 ms in both versions. All 60 measured outputs matched byte for byte.
+
+### Bounded lane startup
+
+A controlled holder that published after 0.50 seconds made `lane.py open --wait 0.10` return after 0.55 seconds on the baseline. A shared deadline now returns at 0.10 seconds in the same fixture. Exit 3 reports that startup is still going. A real local holder started with `--wait 0`, then loaded all three fixture files, found the requested line and closed. A separate localhost test covered a delayed reply. These checks apply to `lane.py open`. Prefetch also performs its own checkout, packet and card work.
+
+A Windows Prefetch fixture delayed holder publication by seven seconds. `prefetch --here` previously returned `NOT HELD` with exit 1 after 5.235 seconds. It now returns `still loading: starting` with exit 0 after 5.219 seconds. Once the holder was ready, the requested line returned through the normal route. Separate controls preserve packet output and requested batch exit codes.
+
+A second Windows fixture started with a stale holder record. The zero-wait hook route returned for the background check, replaced the stale registration and later found the expected source line. Another zero-wait call kept the live holder's PID, port and key. A separate controlled startup had another holder win the race. The caller now reads that holder once within the original deadline when its duplicate exits successfully.
+
+On the ready path, Prefetch now uses the state from `lane.py open`. The CLI fixture made one status call where it previously made two and still returned the exact packet and numbered read. The local holder deliberately delayed the redundant call by 2.0 s. Across three alternating Windows runs per version, median elapsed time went from 2.374 to 1.024 s. Outputs matched apart from the elapsed-time line.
+
+### Packing without repeated reads
+
+A Windows fixture used one 16,000-line CRLF file, about 1.5 MB, with baseline `52b2c6c`. Each case used five measured runs after a warm-up, with before and after runs alternating. All output files matched byte for byte.
+
+| Packet request | Source opens before → after | Median before → after |
+| --- | ---: | ---: |
+| Two exact ranges in the same file | 11 → 1 | 0.157 s → 0.120 s |
+| `--fill 60000` | 3 → 1 | 0.050 s → 0.044 s |
+| `--cut 80`, 201 packets | 203 → 1 | 1.245 s → 0.160 s |
+
+These results cover the named-file and split cases on that fixture. They do not measure search or worker speed.
+
+### Quick batch runner shutdown
+
+The Windows baseline wrote its success marker, then the detached runner crashed while its daemon thread was blocked in buffered stdin. The runner now reads its small control message from the descriptor and exits cleanly. On the same eight-command fixture, 15 alternating runs per version after warm-up retained every output and passed the public CLI call. The median fell from 1,384.3 ms to 389.5 ms, with ranges of 1,250.7–1,671.0 ms and 317.7–760.9 ms. A separate real deadline fixture returned partial output and recovered the rest through the continuation command. A controlled handoff also finished while the watcher was asking for a continuation. The older watcher waited five seconds and returned exit 3. It now collects the completed output and returns its exit code. The same path handles a zero-work acknowledgement that arrives before the final output flushes. On Windows, a real closed control pipe also returned EINVAL when the runner finished between the handoff write and its flush. Batch now collects that completed output and still reports unrelated I/O errors. A job held open by the fixture leaves a slot free for later jobs. That check runs a quoted command through the Windows cmd route and verifies completion and collection before releasing the held job. These Windows results are separate from the earlier Linux trial in PR #15.
+
+The paired two-read case used the same Windows arrangement. It went from 1,200.9 ms to 168.3 ms, with both numbered lines checked on every run.
+
+### Staged checkout and transfer timing
+
+Wave 1 reports that the small files are usable after Git checks them out. Wave 2 reports the big files, and the final count describes the checkout. In a local Git and HTTP fixture, the 307,200-byte file stalled after 5,000 bytes with one transfer slot. The 102,400-byte file used the slot next, and the first file resumed at byte 5,000 while its original connection was still stalled. Both files matched the original bytes. A separate restart from a partly checked out folder restored the missing small file and continued the large file from byte 5,000. Existing edits survived. Repeating a completed checkout with an edited large file reported the difference without fetching over it or adding its bytes to Git as a downloaded blob. When the fixture listed a small file Git could not check out, Wave formerly reported 5 of 5 and exited 0. It now reports the Wave 1 failure and exits 1.
+
+Wave 2 uses a per-file time estimate from the same or neighbouring binary size bands. With at least four applicable samples it uses the slower end of recent first-attempt results, preferring this run's samples over saved ones. A restarted download that already has partial bytes can still finish, but its remainder does not become a full-file timing sample. A local 128 KiB fixture verified that the final 1 KiB completed the file and only the separate whole transfer entered the cache. Otherwise it estimates from the partial clone's elapsed time and total small-file KiB. The default adds 15% to the estimate, with a one-second minimum. Each retry multiplies the allowance by another 1.10. Each body read gets the remaining time from that allowance. With a controlled 128 KiB input the clock gave 2.00 s from the fallback, then 4.00 s from supplied samples on the current and next run. The sampled estimate gives 4.60 s with the default buffer and 5.06 s on the first retry.
+
+A local Windows HTTP fixture sent the first 5,000 bytes around 0.8 s into a 1.0 s attempt and then stalled. In three alternating pairs, median time holding the slot fell from 1.820 s to 1.000 s. All six attempts kept the same 5,000 partial bytes. These times cover the stalled attempt. The one-slot checkout fixture separately verifies the next download and resume.
+
+The earlier [Linux stand-in in PR #15](https://github.com/Achillesfeel/Frontier-Loadout/pull/15) reported 10,000 small files ready at 3.2 s and all 10,500 ready at 23.7 s. A plain clone made files available at 24.4 s on that fixture. The current local fixture checks progress, resume and checkout accuracy.
+
+On 2 January 2027, one Windows pair downloaded the public Loadout draft at `61cccc2`, both at depth 1. Wave reported 85 small files ready at 1.7 s and completed all 95 files at 3.796 s. Plain clone completed at 1.416 s. Both copies matched the revision and had a clean Git status. This small checkout gave plain clone the earlier first usable result on that run.
+
+### Folder inventory and comparisons
+
+The inventory now computes each category once per file. Across seven alternating Windows CLI runs per version after a warm-up, the median went from 0.283 to 0.166 s on 3,600 nested files. Ranges were 0.264–0.308 s and 0.159–0.178 s. Every inventory report matched byte for byte. A separate comparison checks renamed empty files, same-size files with different contents and a missing comparison folder.
+
+### Independent GitHub owner lookups
+
+Three independent owner lookups now use the existing batch pool. Five paired runs after a warm-up on a Windows stand-in used a fixed 120 ms delay per owner. Median time went from 363.0 to 123.1 ms, with identical result rows and ranges of 362.6–363.4 ms and 122.9–123.2 ms. Separate fixtures cover partial lookup failures and paginated results. The times are from the stand-in.
+
+### Worker readiness and completion
+
+A local Trace fixture replaced a stale registration while a request was waiting, then answered a repeat through the warm holder. A separate no-listener fixture returned a startup failure. Doers fixtures preserved the final report and usage when a launcher lingered and confirmed the process was reaped. A missing assignment folder left an independent worker's result available. These checks use model stand-ins. A bare worker that exits after an intermediate source lookup now leaves no final answer, and a blocked request write uses the existing silence allowance. Rootless Loop warms the one-shot worker kind its requests actually use. The repair check fixtures exercise both a live check that exceeds its allowance and a finished check whose helper still holds the output stream. The first returns exit 124 and stops its shell tree. The second keeps its successful result.
+
+### Joining staged build files
+
+Build now takes a staged piece file directly when it joins the checkout. In a Windows integration fixture with six 4 MiB replacements and one unchanged file, the join used 13 copies where it previously used 19. It skipped 24 MiB of old bytes that would be overwritten. Five alternating pairs had medians of 155.7 and 136.2 ms, with ranges of 146.5–164.8 and 124.3–147.7 ms. The staged and joined bytes matched and the joined check passed in every run.
+
+An interruption between the two renames that accept a patched piece could leave it missing from integration. A resumed-build fixture restores that on-disk state and verifies that the patched piece is recovered and a live project edit remains protected. Resuming after integration now prints the handoff once. A build started by an earlier version without a saved baseline can finish staging, and Apply reports the missing baseline before writing any files.
+
+### Earlier route comparisons
+
 Measured on 1 January 2027 on the Windows Loadout checkout, Python 3.12.10, base `f65476c` plus the working changes. Each route ran once on the same synthetic local fixture, with a word-search lane. The times include process launch where a command was used. These are checked results for these inputs. A speed ranking would need additional runs.
 
 ### Locating a definition
@@ -33,7 +107,35 @@ The known file read returned `return days * 2` at `fees.py:2` in 0.001 s. For th
 
 ### Checking a large file
 
-`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. Prefetch also reported one file above the size limit in the independent CLI test. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
+`files.py PROJECT` counted seven local files in 0.130 s. `lane.py coverage PROJECT fees.py large.txt` reported `large.txt` as `excluded-by-size` at 1,000,001 bytes, with a 1,000,000-byte limit, in 0.192 s. Indexed exact search returned no hit in 0.196 s. `lane.py read PROJECT large.txt:1-1` returned the marker in 0.130 s and `pack.py PROJECT large.txt:1-1 --out PACKET` carried the same exact line in 0.285 s. In the independent CLI test, the first completed scan reported one file above the limit. After the file shrank, Prefetch still showed one until a refresh completed. The second completed scan reported zero and search found the marker. The size count describes the last scan. Named coverage and a direct read answer whether a specific file is available for the job. In a separate growth-during-read fixture, a file changed from a short line to 1,000,020 bytes after the inventory stat. The old first scan indexed it. The bounded read records the over-limit byte count on that same scan, keeps the file out of search and leaves the exact read available. A separate test locks a file for its first read. The follow-up scan now retries and indexes it without requiring a timestamp change. The copy was already local. The comparison covers inventory, index and packet delivery. GitHub transfer and GPU meaning search were outside this run.
+
+### Keeping each Prefetch packet with its request
+
+At `ca9d4cf` two requests for the same checkout shared an intermediate file. In a controlled interleaving both replies carried the second request's marker. A later request could also replace the complete packet named by a shortened reply. With separate intermediate paths, the same interleaving returned each request's own marker and left the first complete packet readable after the next request. The fixture controls the order of the writes and reads. It makes no claim about how often the race occurs.
+
+A separate `pack.py --each` run requested two files whose names shared a long prefix. It originally wrote one output and lost the first marker. Collision tests now preserve both packets, even when one original name already looks like a generated suffix.
+
+### Prefetch reports partial outcomes
+
+At `ca9d4cf` an explicitly requested failing command, missing file read or out-of-range packet could return success through Prefetch while its lane was held. With `--out`, the displayed summary could omit the failure. In the same synthetic Windows cases the summary now names the failed part, keeps available output, and returns a nonzero result. The batch refusal and continuation statuses remain visible. An ordinary search miss reports `NO MATCH` and otherwise successful work can still pass. Standalone batch reads keep their previous default unless `--require-reads` is used.
+
+The combined check includes a valid exact range beside a missing one. The missing range now surfaces as a packet failure. A prose question ending in a port number retains the ordinary search behavior. A separate path collision test checks that Pack uses the requested root file and rejects a missing qualified path, even with a matching suffix elsewhere. An unqualified name that matches two nested files now asks for a project-relative path. A unique nested match still works.
+
+### Exact ranges with wide lines
+
+At `ca9d4cf` an exact range could lose the end of one long line despite fitting the overall reply budget. A Windows fixture above the index size limit returned its complete 3,600-plus-character UTF-8 line through `lane read` after this change. Named packet ranges also retain fitting content. Reads or packets that reach their overall budget show the limit and the route to a smaller range or a larger packet. Search previews retain their previous column limits. These are local synthetic fixtures.
+
+When two exact requests start on the same line, either input order keeps the longer requested range.
+
+### Undo preserves later work
+
+The original undo command overwrote a file edited after the run, recreated a later-deleted file and removed an edited run-created file in a disposable fixture. The guarded command left all three in place or absent as found, reported their paths and returned 1. Untouched output still reverted. The new regression and the existing apply and undo checks passed.
+
+A later independent review reproduced two more cases. After a partial Apply, the old Undo could remove a same-byte file it had never written. Apply could also recreate a deliberately removed baseline file. The current command records completed writes by destination and verifies the applied bytes before reverting. The disposable tests passed for partial apply, normal restore, replay, destination isolation and legacy runs without a completed-write record.
+
+A redirected directory in the destination could also put an applied file outside the checkout. A Windows junction fixture reproduced that write. Apply now reports the path and leaves it alone while still writing the independent file inside the project. Undo uses the same destination check.
+
+A repair whose check passed could overwrite an edit made while the check ran. Build could do the same after resuming work because it took its baseline when it joined the pieces. Both Windows CLI fixtures first reproduced the overwrite. They now keep the live edit, report a conflict and still let unaffected Build output apply. The comparison uses the existing files as they were at the start of a new run. File-producing jobs take one extra streaming read of their source files to record that baseline. Build keeps the baseline in its result folder across resumes. Apply and Undo also recheck the destination after staging a replacement. Fixtures saved files during that interval and verified that the edits survived, independent paths still completed, and a skipped Undo could be retried.
 
 ## Does it get more right?
 

@@ -9,16 +9,18 @@ PLUGIN = Path(__file__).resolve().parents[1] / "plugins" / "frontier-loadout"
 SCRIPT_PATH = "plugins/frontier-loadout/scripts/"
 CATALOGUE = {
     "batch.py": (
-        "Run known commands or read files together. Use steps or waves for work that depends on earlier results.",
+        "Run known commands or read files together. Use steps or waves for work that depends on earlier results. "
+        "Use --require-reads when a requested file needs to be read for the call to pass.",
         '"git status --short" "git log -3 --oneline" --read README.md',
         ("burst",), (),
-        ("Sending dependent commands together in a single call",),
+        ("Sending dependent commands together in a single call", "Prefetch reports failed requested work",
+         "Quick Windows batches exit cleanly"),
     ),
     "build.py": (
         "Plan, build, check and review a whole job with parts that need to work together.",
         '"Build and check the agreed pieces" --root PROJECT --check "python -m pytest -q"',
         ("bare-worker-build",), ("builder",),
-        ("In one run, the builder made a whole phone app",),
+        ("In one run, the builder made a whole phone app", "Build skips checkout copies already replaced by staged pieces"),
     ),
     "crew.py": (
         "Shared launcher and receipt accounting for the model-backed Loadout scripts. Imported by its callers.",
@@ -39,12 +41,12 @@ CATALOGUE = {
     "files.py": (
         "List file sizes or compare two folder inventories, including copies.",
         "FOLDER --against OTHER",
-        ("preload",), (), (),
+        ("preload",), (), ("Folder inventory computes each category once per file",),
     ),
     "gh.py": (
         "Batch GitHub reads or return an open pull-request table using the configured gh login.",
         "--prs OWNER/REPO",
-        ("burst",), (), (),
+        ("burst",), (), ("Independent GitHub owner lookups run together",),
     ),
     "hook.py": (
         "Handle a Claude Code session-open or message event and return optional project status or source context. "
@@ -52,10 +54,12 @@ CATALOGUE = {
         "", (), (), (),
     ),
     "lane.py": (
-        "Use a warm project index for search, named line reads and file coverage. Open the named lane first.",
+        "Use a warm project index for search, named line reads and file coverage. "
+        "Open it with a wait limit to let startup continue in the background.",
         "coverage PROJECT src/fees.py",
         ("preload",), (),
-        ("Holding the index in memory beats reloading it", "A big project can be questioned while it is still loading"),
+        ("Holding the index in memory beats reloading it", "A big project can be questioned while it is still loading",
+         "Exact ranges keep wide lines", "The lane open wait covers holder startup"),
     ),
     "loop.py": (
         "Try candidates against a reproduced failure, or run a larger round that reads, checks and builds.",
@@ -64,16 +68,21 @@ CATALOGUE = {
         ("On requests that are already precise, a check and ladder",),
     ),
     "pack.py": (
-        "Make a handoff packet from named source, exact lines, or related code. Use an open lane to discover by meaning.",
+        "Make a handoff packet from named source, exact lines, or related code. Exact lines use the overall packet limit. "
+        "Use an open lane to discover by meaning.",
         "PROJECT src/fees.py:12-24 --out packet.md",
         ("payload",), (),
-        ("Giving a model the code in a prepared packet", "A job packet holds more of the files"),
+        ("Giving a model the code in a prepared packet", "A job packet holds more of the files",
+         "Exact ranges keep wide lines", "Each Prefetch request carries its own packet",
+         "Packet rendering reuses source reads in exact, fill and cut modes"),
     ),
     "prefetch.py": (
-        "Return project status and index progress with optional searches, file reads and command output.",
+        "Return project status, index progress and an isolated packet. Report failed requested work in the summary, "
+        "including with --out.",
         'PROJECT "where the fee is set"',
         ("preload",), (),
-        ("A big project can be questioned while it is still loading",),
+        ("A big project can be questioned while it is still loading", "Each Prefetch request carries its own packet",
+         "Prefetch reports failed requested work", "The lane open wait covers holder startup"),
     ),
     "pushed.py": (
         "After a push, run the project's tests behind the chat, or watch GitHub's checks, and wake the chat only if they fail. "
@@ -99,11 +108,126 @@ CATALOGUE = {
     ),
     "wave.py": (
         "Bring a GitHub project in waves: small files first, then the big ones, each checked against GitHub's fingerprint. "
-        "A plain git clone is quicker for a small project on a good line.",
+        "The first stage reports readiness after checkout. The second estimates a per-file transfer allowance.",
         "OWNER/REPO@BRANCH --to FOLDER",
-        ("burst",), (), (),
+        ("burst",), (), ("Wave reports actual small-file checkout before declaring readiness",),
     ),
 }
+
+LOCAL_FINDINGS = (
+    (
+        "Can Build join the pieces without first copying files it will replace?",
+        "Build skips checkout copies already replaced by staged pieces",
+        "The join copied 19 files, including six old 4 MiB files immediately overwritten.",
+        "The join copied 13 files. Median moved from 155.7 to 136.2 ms, with the same staged and joined bytes.",
+        "Five alternating Windows pairs with six replaced files, one unchanged file and the joined check.",
+        "2 January 2027",
+        "Local wire-in and check fixture. The timing covers neither model work nor whole-job speed.",
+        "thin",
+        "research/EVIDENCE.md#joining-staged-build-files",
+    ),
+    (
+        "Can folder inventory avoid repeating the same path categorisation?",
+        "Folder inventory computes each category once per file",
+        "Median 0.283 s; category keys were computed twice.",
+        "Median 0.166 s. Every output matched byte for byte.",
+        "3,600 nested files; seven alternating Windows CLI runs per version after warm-up.",
+        "2 January 2027",
+        "Fixture-specific command times including startup; file contents varied in length.",
+        "thin",
+        "research/EVIDENCE.md#folder-inventory-and-comparisons",
+    ),
+    (
+        "Can independent GitHub owners be looked up together?",
+        "Independent GitHub owner lookups run together",
+        "Median 363.0 ms with serial owner lookups.",
+        "Median 123.1 ms with the existing pool, preserving all three output rows.",
+        "Windows stand-in, three owners with a fixed 120 ms request delay, five paired runs after warm-up.",
+        "2 January 2027",
+        "Controlled lookup delay; live GitHub latency was outside the fixture.",
+        "thin",
+        "research/EVIDENCE.md#independent-github-owner-lookups",
+    ),
+    (
+        "Can a staged checkout announce that the files are usable before Git has checked them out?",
+        "Wave reports actual small-file checkout before declaring readiness",
+        "A failed small-file checkout printed 5 of 5 files and returned exit 0.",
+        "The checkout error returns exit 1. A separate successful run resumed a big file at byte 5,000.",
+        "Local Git and HTTP stand-in with a 307,200-byte file and a deliberately unavailable small path.",
+        "2 January 2027",
+        "Checks checkout accuracy and resume. The 15% is transfer headroom, independent of measured speed.",
+        "thin",
+        "research/EVIDENCE.md#staged-checkout-and-transfer-timing",
+    ),
+    (
+        "Does a quick Windows batch finish cleanly?",
+        "Quick Windows batches exit cleanly",
+        "The runner wrote a success marker and then crashed at interpreter shutdown.",
+        "The runner exits normally. Eight-command median went from 1,384.3 ms to 389.5 ms.",
+        "Fifteen alternating Windows runs per version after one warm-up, with every command output checked.",
+        "1 January 2027",
+        "Synthetic local Windows fixture. The continuation regression exercised a separate deadline case.",
+        "thin",
+        "research/EVIDENCE.md#quick-batch-runner-shutdown",
+    ),
+    (
+        "Can two Prefetch requests use one checkout without mixing packets?",
+        "Each Prefetch request carries its own packet",
+        "A second request could replace the first request's intermediate file and the full packet named in a short reply.",
+        "Both requests kept their own markers, and the first full packet was still readable after the next request.",
+        "Controlled write and read interleaving on synthetic local Windows fixtures, before at ca9d4cf.",
+        "1 January 2027",
+        "Controlled ordering, with no estimate of how often the collision occurs.",
+        "thin",
+        "research/EVIDENCE.md#keeping-each-prefetch-packet-with-its-request",
+    ),
+    (
+        "Does Prefetch show when explicitly requested work failed?",
+        "Prefetch reports failed requested work in the saved-output summary",
+        "A failed command, missing read or out-of-range packet could return success, and --out could hide the failure.",
+        "The displayed summary names failed requested work, preserves the available output and returns a nonzero status.",
+        "Synthetic Windows failures and normal-result controls, before at ca9d4cf.",
+        "1 January 2027",
+        "Checks CLI behavior on local fixtures. An ordinary indexed miss remains a valid result.",
+        "thin",
+        "research/EVIDENCE.md#prefetch-reports-partial-outcomes",
+    ),
+    (
+        "Can I retrieve a fitting wide line by exact range?",
+        "Exact ranges keep wide lines within the overall reply or packet budget",
+        "A per-line clip could omit the tail of a named line that fit the overall budget.",
+        "A named read returned the complete UTF-8 line from an excluded file, and packet tests kept fitting text.",
+        "A synthetic file above the index size limit, a real local Windows holder, and budget fixtures. Before at ca9d4cf.",
+        "1 January 2027",
+        "Local fixtures. An over-budget range reports the limit. Search preview limits are separate.",
+        "thin",
+        "research/EVIDENCE.md#exact-ranges-with-wide-lines",
+    ),
+    (
+        "Does the open wait include startup and an unfinished holder response?",
+        "The lane open wait covers holder startup",
+        "With a 0.10 s wait, a controlled slow holder startup took 0.55 s. Prefetch printed NOT HELD in a delayed Windows test.",
+        "The same lane case returned loading after 0.10 s. A real holder finished in the background. "
+        "Prefetch returned still loading while the delayed holder started.",
+        "Controlled clock, localhost incomplete response, real local Windows holder, and a separate "
+        "Prefetch fixture with seven seconds of holder startup delay.",
+        "1 January 2027",
+        "The timing covers lane open inside the script. Prefetch also runs its own checkout, packet and card work.",
+        "thin",
+        "research/EVIDENCE.md#bounded-lane-startup",
+    ),
+    (
+        "Can packing reuse file contents while keeping the packet the same?",
+        "Packet rendering reuses source reads in exact, fill and cut modes",
+        "Exact, fill and cut opened the same source 11, 3 and 203 times. Median times were 157, 50 and 1,245 ms.",
+        "Each mode opened it once. Median times were 120, 44 and 160 ms, with byte-identical packets.",
+        "Synthetic 16,000-line Windows file, two exact ranges, fill with 60,000 bytes, and cut at 80 lines into 201 packets.",
+        "1 January 2027",
+        "Local medians across five measured runs per version. Results depend on the source, packet mode and filesystem.",
+        "thin",
+        "research/EVIDENCE.md#packing-without-repeated-reads",
+    ),
+)
 
 
 def finding_title(db, prefix):
@@ -117,6 +241,20 @@ def finding_title(db, prefix):
 
 
 def refresh(db):
+    for entry in LOCAL_FINDINGS:
+        title = entry[1]
+        db.execute(
+            """insert into findings(question, finding, before, after, how, measured, limits, strength, seen_in)
+               select ?, ?, ?, ?, ?, ?, ?, ?, ?
+               where not exists (select 1 from findings where finding = ?)""",
+            (*entry, title),
+        )
+        db.execute(
+            """insert into everything(kind, title, text)
+               select 'finding', ?, ?
+               where not exists (select 1 from everything where kind = 'finding' and title = ?)""",
+            (title, "\n".join(entry[2:]), title),
+        )
     db.execute("""create table if not exists script_links(
         script text not null references scripts(name),
         kind text not null check(kind in ('skill', 'earlier skill', 'finding')),

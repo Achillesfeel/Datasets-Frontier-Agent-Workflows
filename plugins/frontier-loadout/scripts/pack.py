@@ -11,6 +11,7 @@
 """
 import argparse
 import fnmatch
+from functools import lru_cache
 import re
 import subprocess
 import sys
@@ -20,6 +21,17 @@ import lane
 
 NAME = re.compile(r"^\s*(?:async\s+)?(?:def|class|function|func|fn|interface|struct)\s+([A-Za-z_]\w*)|^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_]\w*)\s*=")
 TEST = re.compile(r"(^|/)(tests?|spec)/|(^|/)test_|[._](test|spec)\.")
+
+
+def render_lines(name, rows, first, last, columns=None):
+    return f"## {name}:{first}-{last}\n" + "\n".join(
+        f"{number}  {line[:columns]}" for number, line in enumerate(rows[first - 1:last], first)
+    )
+
+
+def decode_lines(data):
+    # Match read_text's universal newlines while reusing bytes read for the binary check.
+    return data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
 
 def main():
@@ -36,8 +48,6 @@ def main():
     a = ap.parse_intermixed_args()
     root = Path(a.project).resolve()
     names = [n for n in lane.listing(a.project) if (root / n).is_file()]
-    text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
-    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
     if a.fill:
         out, packs, seen = Path(a.out), [[]], set()
         out.mkdir(parents=True)
@@ -48,7 +58,8 @@ def main():
             seen.add(data)
             if packs[-1] and sum(map(len, packs[-1])) + len(data) > a.fill:
                 packs.append([])
-            packs[-1].append(show(n, 1, len(text(n))))
+            rows = decode_lines(data)
+            packs[-1].append(render_lines(n, rows, 1, len(rows)))
         for k, p in enumerate(packs, 1):
             (out / f"{k:05d}.md").write_text("\n\n".join(p), encoding="utf-8")
         return print(f"{len(seen)} files in {len(packs)} packets in {out}")
@@ -57,33 +68,89 @@ def main():
         out.mkdir(parents=True)
         for n in names:
             if any(fnmatch.fnmatch(n, g) for g in a.about or ["*"]):
-                rows = [] if b"\0" in (root / n).read_bytes()[:4000] else text(n)
+                data = (root / n).read_bytes()
+                if b"\0" in data[:4000]:
+                    continue
+                rows = decode_lines(data)
                 for i in range(1, len(rows) + 1, a.cut):
                     k += 1
-                    (out / f"{k:05d}.md").write_text(show(n, i, min(len(rows), i + a.cut - 1)), encoding="utf-8")
+                    (out / f"{k:05d}.md").write_text(
+                        render_lines(n, rows, i, min(len(rows), i + a.cut - 1)), encoding="utf-8"
+                    )
         return print(f"{k} packets in {out}")
     if a.each:
         Path(a.out).mkdir(parents=True, exist_ok=True)
-        for x in a.about:
-            build(a, [x], Path(a.out) / (re.sub(r"[^\w.-]+", "-", x).strip("-")[:60] + ".md"), root, names)
+        packets = [(x, re.sub(r"[^\w.-]+", "-", x).strip("-")[:60]) for x in a.about]
+        reserved = {stem.casefold() for _, stem in packets}
+        taken = set()
+        for x, stem in packets:
+            name, number = stem, 2
+            if name.casefold() in taken:
+                while name.casefold() in reserved:
+                    suffix = f"-{number}"
+                    name = stem[:60 - len(suffix)] + suffix
+                    number += 1
+            taken.add(name.casefold())
+            reserved.add(name.casefold())
+            build(a, [x], Path(a.out) / (name + ".md"), root, names)
     else:
         build(a, a.about, a.out, root, names)
 
 
 def build(a, about, out, root, names):
-    text = lambda n: (root / n).read_text(encoding="utf-8", errors="replace").split("\n")  # noqa: E731
-    show = lambda n, i, j: f"## {n}:{i}-{j}\n" + "\n".join(f"{k}  {t[:2000]}" for k, t in enumerate(text(n)[i - 1:j], i))  # noqa: E731
+    # Keep the most recent file for validation and rendering without caching a checkout.
+    @lru_cache(maxsize=1)
+    def text(n):
+        return (root / n).read_text(encoding="utf-8", errors="replace").split("\n")
+
+    def show(n, i, j, columns=2000):
+        return render_lines(n, text(n), i, j, columns)
+
     git = lambda *x: subprocess.run(["git", "-C", str(root), *x], capture_output=True, text=True, encoding="utf-8", errors="replace", **lane.HIDE).stdout  # noqa: E731
     places, words, exact = [], [], {}
     for x in about:
-        m = re.match(r"(.+?):(\d+)(?:-(\d+))?$", x)
-        hit = [n for n in names if n == (m[1] if m else x) or n.endswith("/" + (m[1] if m else x))]
-        if hit:
-            if m and int(m[2]) > len(text(hit[0])):
-                sys.exit(f"pack: {hit[0]} has {len(text(hit[0]))} lines, so there is no {m[2]}")
-            places.append((hit[0], int(m[2]) if m else 1))
-            if m and m[3]:
-                exact[hit[0], int(m[2])] = int(m[3])
+        selector = re.fullmatch(r"(.+?):(-?\d[\d-]*)", x)
+        target = selector[1] if selector else x
+        path = Path(target)
+        within = path.is_absolute() and path.is_relative_to(root)
+        name = (path.relative_to(root) if within else path).as_posix()
+        hit = [name] if name in names else []
+        if not hit and not path.is_absolute() and "/" not in target and "\\" not in target:
+            hit = [n for n in names if n.endswith("/" + name)]
+        bounds = selector[2] if selector else ""
+        explicit_span = "-" in bounds
+        network_address = "://" in target or (
+            not explicit_span and re.fullmatch(r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}", target)
+        )
+        # A matching filename wins. Unmatched network addresses and prose can still go to search.
+        path_like = (
+            path.is_absolute() or target.startswith(("./", ".\\"))
+            or "/" in name and (path.suffix or explicit_span)
+            or path.suffix and explicit_span
+            or not any(c.isspace() for c in target) and (path.suffix or "/" in name or explicit_span)
+        )
+        if selector and (hit or path_like and not network_address):
+            span = re.fullmatch(r"(-?\d+)(?:-(-?\d+))?", bounds)
+            if not span:
+                sys.exit(f"pack: invalid line range {x}. Use PATH:LINE or PATH:FIRST-LAST.")
+            start, end = int(span[1]), int(span[2] or span[1])
+            if start < 1 or end < start:
+                sys.exit(f"pack: invalid line range {x}. Use positive, ascending line numbers.")
+            if not hit:
+                sys.exit(f"pack: no project file named {target} for {x}")
+            if len(hit) > 1:
+                choices = ", ".join(hit[:8])
+                sys.exit(f"pack: {target} is ambiguous. Use a project-relative path, such as {choices}.")
+            rows = text(hit[0])
+            lines = len(rows) - (rows[-1] == "")
+            if end > lines:
+                sys.exit(f"pack: {hit[0]} has {lines} lines, so there is no {end} in the requested {x}")
+            place = (hit[0], start)
+            places.append(place)
+            if span[2] is not None:
+                exact[place] = max(end, exact.get(place, end))
+        elif hit:
+            places.append((hit[0], 1))
         elif re.fullmatch(r"\w+", x) and (named := [(n, i) for n in names if n.endswith((".py", ".js", ".ts", ".ps1", ".go", ".rs", ".java", ".cs")) for i, t in enumerate(text(n), 1) if (g := NAME.match(t)) and x in g.groups()]):
             places += named
         else:
@@ -116,14 +183,17 @@ def build(a, about, out, root, names):
             first = next((k for k in range(first - 1, 0, -1) if rows[k - 1].strip()[:1] == "@"), first)
         return first, min(last, max(first + (90 if words else 250), min(i + 30, last))), g and (g[1] or g[2])
     code, seen = {}, set()
-    for n, i in dict.fromkeys(places):
+    for n, i in sorted(dict.fromkeys(places), key=lambda place: place not in exact):
         b = (i, exact[n, i], block(n, i)[2]) if (n, i) in exact else block(n, i)
         if any(m == n and x <= b[0] and b[1] <= y for (m, _), (x, y, _) in code.items()):
             continue
         code[n, i] = b
         seen.add((n, code[n, i][0]))
     if code:
-        parts.append("# The code\n" + "\n\n".join(show(n, f, t) for (n, _), (f, t, _) in code.items()))
+        parts.append("# The code\n" + "\n\n".join(
+            show(n, f, t, columns=a.max if (n, i) in exact else 2000)
+            for (n, i), (f, t, _) in code.items()
+        ))
     # what it relies on: names in it that are defined in one place in the project
     body = "\n".join("\n".join(text(n)[f - 1:t]) for (n, _), (f, t, _) in code.items())
     where = {}
@@ -184,7 +254,9 @@ def build(a, about, out, root, names):
             if size + len(x) > a.max and whole + keep[1:]:
                 left.append(x.split("\n")[0][3:])
                 continue
-            keep.append(x if len(x) <= a.max else x[:a.max] + "\n(cut here: it was longer)\n\n")
+            if len(x) > a.max:
+                x = x[:a.max] + f"\n(cut here: exceeded --max {a.max} characters. Ask for a smaller range or raise --max.)\n\n"
+            keep.append(x)
             size += len(keep[-1])
         size += len(title)
         if len(keep) > 1 or not pieces:

@@ -17,6 +17,7 @@ another. A command that deletes, publishes, merges or throws work away is refuse
 Exit code: 0 when all passed, 1 when any failed, 2 when it refused, 3 when some are still going.
 """
 import argparse
+import errno
 import json
 import os
 import re
@@ -87,14 +88,25 @@ def watch(at, wait, runner=None):
             time.sleep(0.02)
         return code
     note(f"{at}/shown", str(said))
+    now = {}
     if runner:
-        runner.stdin.write(b"go on")
-        runner.stdin.flush()
-        for _ in range(500):                            # it says where it is up to
-            if os.path.exists(f"{at}/now"):
+        try:
+            runner.stdin.write(b"go on")
+            runner.stdin.flush()
+        except OSError as error:
+            # Windows can report a child closing its control pipe as EINVAL.
+            if error.errno != errno.EPIPE and (os.name != "nt" or error.errno != errno.EINVAL):
+                raise
+        for _ in range(500):
+            if os.path.exists(f"{at}/exit") or runner.poll() is not None:
+                return watch(at, 0, runner)
+            now = json.loads(read(f"{at}/now") or "{}")
+            # An empty status can arrive just before the final output is flushed.
+            if now.get("going") or now.get("waiting"):
                 break
             time.sleep(0.01)
-    now = json.loads(read(f"{at}/now") or "{}")
+    else:
+        now = json.loads(read(f"{at}/now") or "{}")
     for i, (c, t) in now.get("going", {}).items():
         log = f"{at}/{i}.log"
         rows = [x for x in open(log, encoding="utf-8", errors="replace").read()[-2000:].split("\n") if x.strip()] if os.path.exists(log) else []
@@ -112,6 +124,7 @@ def main():
     ap.add_argument("commands", nargs="*")
     ap.add_argument("--file", help="more commands, one a line")
     ap.add_argument("--read", nargs="+", action="extend", default=[], metavar="PATH", help="files to show with line numbers")
+    ap.add_argument("--require-reads", action="store_true", help="exit 1 when a requested file cannot be read")
     ap.add_argument("--steps", action="store_true", help="in order, stop at the first failure")
     ap.add_argument("--cwd", default=".")
     ap.add_argument("--then", nargs="+", action="append", default=[], metavar="COMMAND", help="another wave, once the one before has passed")
@@ -141,7 +154,7 @@ def main():
         print("batch: not in a batch, run it by itself: " + " | ".join(bad), file=sys.stderr)
         return 2
     sh = a.shell or next((s for s in (("pwsh", "powershell") if os.name == "nt" else ("bash", "sh")) if shutil.which(s)), "sh")
-    how = {"cmd": ["cmd", "/d", "/c"], "pwsh": ["pwsh", "-NoProfile", "-Command"], "powershell": ["powershell", "-NoProfile", "-Command"]}.get(sh, [sh, "-c"])
+    how = {"cmd": ["cmd", "/d", "/s", "/c"], "pwsh": ["pwsh", "-NoProfile", "-Command"], "powershell": ["powershell", "-NoProfile", "-Command"]}.get(sh, [sh, "-c"])
 
     if not at:
         at = tempfile.mkdtemp(prefix="batch-")
@@ -157,7 +170,8 @@ def main():
 
     def mind():
         """If the chat stops the call, its jobs stop too. If the call only went home, they carry on until somebody says stop."""
-        if sys.stdin.buffer.read(5) == b"go on":
+        # A buffered read can hold Python's stdin lock while the finished runner shuts down.
+        if os.read(sys.stdin.fileno(), 5) == b"go on":
             a.out or blocks.clear()                     # the next call has its own room
             with lock:
                 home.append(1)
@@ -176,7 +190,9 @@ def main():
         c, t = c[want.end():] if want else c, time.time()
         with open(f"{at}/{i}.log", "w+b") as told:       # a file, not a pipe: what a command leaves running cannot hold the batch up
             with lock:
-                p = subprocess.Popen([*how, c], cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **HIDE)
+                # cmd strips the outer quotes with /s; preserve the command's own quoting.
+                command = f'{subprocess.list2cmdline(how)} "{c}"' if os.name == "nt" and sh == "cmd" else [*how, c]
+                p = subprocess.Popen(command, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=told, stderr=subprocess.STDOUT, **HIDE)
                 going[i] = c, t, p
                 tell()
             try:
@@ -211,11 +227,13 @@ def main():
         most = min(a.lines, 10) if a.steps and code == 0 else a.lines       # a step that passed needs few words
         cut = [f"... {len(rows) - most} earlier lines left out"] if len(rows) > most else []
         put(i, "\n".join([f"== {i}/{len(todo)} {'ok' if code == 0 else 'NOT RUN' if code is None else f'FAILED, exit {code}'} {took:.1f}s  {c}", *cut, *(x if len(x) < 1200 else x[:1200] + " ..." for x in rows[-most:])]))
+    missed_reads = 0
     for k, p in enumerate(a.read, len(todo) + 1):
         try:
             with open(os.path.join(a.cwd, p), encoding="utf-8", errors="replace") as f:
                 put(k, f"== {p}\n" + "".join(f"{i}  {row}" for i, row in enumerate(f, 1)).rstrip())
         except OSError as e:
+            missed_reads += 1
             put(k, f"== {p}\nNOT READ: {e.strerror}")
     jobs = list(enumerate(todo, 1))[a.first - 1:]
     threading.Thread(target=mind, daemon=True).start()
@@ -237,13 +255,16 @@ def main():
                 break
     failed, skipped = [str(i) for i, d in sorted(done.items()) if d[0]], len(jobs) - len(done) + sum(d[0] is None for d in done.values())
     ran = sum(d[0] is not None for d in done.values())
-    last = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + f", {time.time() - start:.1f}s"
+    failed_reads = missed_reads if a.require_reads else 0
+    read_summary = f", {failed_reads} read{'s' if failed_reads != 1 else ''} failed" if failed_reads else ""
+    last = f"== {ran - len(failed)} passed" + (f", failed: {', '.join(failed)}" if failed else "") + (f", {skipped} not run" if skipped else "") + read_summary + f", {time.time() - start:.1f}s"
     print(last + (f"  {a.out}" if a.out else ""))
     if a.steps and failed:
         print(f"next: fix it, then run the same again with --from {failed[0]}")
     sys.stdout.flush()
-    note(f"{at}/exit", "1" if failed or skipped else "0")
-    return 1 if failed or skipped else 0
+    code = int(bool(failed or skipped or failed_reads))
+    note(f"{at}/exit", str(code))
+    return code
 
 
 if __name__ == "__main__":

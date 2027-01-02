@@ -1,5 +1,6 @@
 """Read a named checkout or pack explicitly chosen tracked text for a Codex handoff."""
 import argparse
+from itertools import dropwhile
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -26,13 +27,14 @@ def checkout(raw):
     return root
 
 
-def checkout_state(root):
-    raw = git(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all")
+def checkout_state(root, *, untracked="all"):
+    raw = git(root, "status", "--porcelain=v2", "--branch", "-z", f"--untracked-files={untracked}")
     head, _, rest = raw.partition(b"\0")
     prefix = b"# branch.oid "
     if not head.startswith(prefix) or head == prefix + b"(initial)":
         raise ValueError("The checkout has no committed revision.")
-    entries = tuple(row for row in rest.split(b"\0") if row and not row.startswith(b"# "))
+    # Only the leading records are headers. A staged rename source can begin with "# ".
+    entries = tuple(dropwhile(lambda row: row.startswith(b"# "), rest.split(b"\0")[:-1]))
     return head[len(prefix):].decode("ascii"), entries
 
 
@@ -42,7 +44,7 @@ def describe_status(state):
 
 
 def status(root):
-    return describe_status(checkout_state(root))
+    return describe_status(checkout_state(root, untracked="normal"))
 
 
 def source_bytes(file, limit):

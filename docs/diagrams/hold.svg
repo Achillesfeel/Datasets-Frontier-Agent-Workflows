@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="816" viewBox="0 0 1600 816" role="img" aria-labelledby="title desc">
+  <title id="title">Hold | Frontier Loadout</title>
+  <desc id="desc">Open a searchable checkout when discovery helps. Read known paths directly. Find unknown code A word or question inside a project / lane.py open + ask / find Warm the index and query it. / Matching paths and lines Run lane.py coverage for a specific file's search coverage.. Read a known range A file and line numbers / Read the source Read directly, or use lane.py read with an open lane. / Exact named lines A named file can still be read if the index excluded it.. Orient on a checkout Project and optional work to do / prefetch.py Checkout status, search warm-up and optional reads or commands. / Summary and optional packet With --out, keep available results. Requested failures remain visible.. If open runs out of its wait budget, the holder can keep starting. Check its status later.</desc>
+  <style>text { font-family: "Segoe UI", Arial, sans-serif; }
+.eyebrow { font-size: 22px; font-weight: 700; letter-spacing: 2px; fill: #bdea93; }
+.title { font-size: 56px; font-weight: 700; fill: #f1f5fd; }
+.sub { font-size: 28px; fill: #adbfce; }
+.head { font-size: 21px; font-weight: 700; letter-spacing: 1.3px; fill: #aabed0; }
+.label { font-size: 29px; font-weight: 700; fill: #f1f5fd; }
+.body { font-size: 24px; fill: #c1d0dc; }
+.foot { font-size: 25px; fill: #cbd8e4; }</style>
+  <rect width="1600" height="816" fill="#10182a"/>
+  <text x="64" y="57" class="eyebrow">FRONTIER LOADOUT / WIRING</text>
+  <text x="64" y="129" class="title">Hold</text>
+  <text x="64" y="175" class="sub">Open a searchable checkout when discovery helps. Read known paths directly.</text>
+  <path d="M64 209h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="253" class="head">WHAT YOU HAVE</text>
+  <text x="576" y="253" class="head">WHERE IT GOES</text>
+  <text x="1088" y="253" class="head">WHAT COMES BACK</text>
+  <rect x="64" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="311" class="label">Find unknown code</text>
+  <text x="86" y="344" class="body">A word or question inside a project</text>
+  <rect x="576" y="274" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="311" class="label">lane.py open + ask / find</text>
+  <text x="598" y="344" class="body">Warm the index and query it.</text>
+  <rect x="1088" y="274" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 292v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="311" class="label">Matching paths and lines</text>
+  <text x="1110" y="344" class="body">Run lane.py coverage for a</text>
+  <text x="1110" y="372" class="body">specific file's search coverage.</text>
+  <path d="M528 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 332h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="443" class="label">Read a known range</text>
+  <text x="86" y="476" class="body">A file and line numbers</text>
+  <rect x="576" y="406" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="443" class="label">Read the source</text>
+  <text x="598" y="476" class="body">Read directly, or use lane.py read</text>
+  <text x="598" y="504" class="body">with an open lane.</text>
+  <rect x="1088" y="406" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 424v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="443" class="label">Exact named lines</text>
+  <text x="1110" y="476" class="body">A named file can still be read if</text>
+  <text x="1110" y="504" class="body">the index excluded it.</text>
+  <path d="M528 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 464h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="86" y="575" class="label">Orient on a checkout</text>
+  <text x="86" y="608" class="body">Project and optional work to do</text>
+  <rect x="576" y="538" width="448" height="116" rx="12" fill="#182635" stroke="#2d4458" stroke-width="2"/>
+  <text x="598" y="575" class="label">prefetch.py</text>
+  <text x="598" y="608" class="body">Checkout status, search warm-up</text>
+  <text x="598" y="636" class="body">and optional reads or commands.</text>
+  <rect x="1088" y="538" width="448" height="116" rx="12" fill="#173044" stroke="#31596b" stroke-width="2"/>
+  <path d="M1089 556v80" fill="none" stroke="#bdea93" stroke-width="3"/>
+  <text x="1110" y="575" class="label">Summary and optional packet</text>
+  <text x="1110" y="608" class="body">With --out, keep available results.</text>
+  <text x="1110" y="636" class="body">Requested failures remain visible.</text>
+  <path d="M528 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1040 596h32m-8 -8 8 8-8 8" fill="none" stroke="#64c3ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 700h1472" fill="none" stroke="#2d4458" stroke-width="2"/>
+  <text x="64" y="751" class="foot">If open runs out of its wait budget, the holder can keep starting. Check its status later.</text>
+</svg>

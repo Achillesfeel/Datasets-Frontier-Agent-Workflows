@@ -21,7 +21,6 @@ Exit codes: 0 finished, 1 finished with something open, 2 wrong arguments, 4 not
 """
 import argparse
 import asyncio
-import hashlib
 import json
 import os
 import re
@@ -157,6 +156,11 @@ class Build:
         root = ["--root", s["root"]] if s["root"] else []
         gate = asyncio.Semaphore(a.at_once)
         lane = Lane(s["root"], None) if s["root"] else None
+        baseline = self.out / "was.json"
+        if not s["steps"]:
+            temporary = baseline.with_suffix(".new")
+            temporary.write_text(json.dumps(lane.baseline() if lane else {}), encoding="utf-8")
+            os.replace(temporary, baseline)
         if not s["steps"]:
             if lane:
                 await lane.open()
@@ -203,12 +207,15 @@ class Build:
             if "patched" not in s:
                 async def patch(p):
                     old, new = self.out / "pieces" / p["id"], self.out / "pieces" / (p["id"] + ".new")
-                    if old.with_name(p["id"] + ".first").is_dir():
-                        return                      # done before it was stopped
+                    first = old.with_name(p["id"] + ".first")
+                    if first.is_dir():
+                        if not old.is_dir():
+                            (new if self.files(new) else first).rename(old)
+                        return
                     async with gate:
                         await self.loop("Someone tried it, and this is what broke:\n" + s["attacks"][p["id"]], new, "--again", str(old), "--shape", "2,1,1,1", "--rounds", "1", "--at-once", "5", share=max(share, 0.6))
                     if self.files(new):
-                        old.rename(old.with_name(p["id"] + ".first"))
+                        old.rename(first)
                         new.rename(old)
                 for x in await asyncio.gather(*map(patch, bad), return_exceptions=True):
                     if isinstance(x, Exception):
@@ -226,13 +233,12 @@ class Build:
             whole, mine = self.out / "whole", {}
             shutil.rmtree(whole, ignore_errors=True)
             whole.mkdir()
-            for n in lane.every if lane else []:
-                if (lane.root / n).is_file():
-                    (whole / n).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(lane.root / n, whole / n)
-            was = {n: hashlib.sha256((whole / n).read_bytes()).hexdigest() for n in (lane.every if lane else []) if (whole / n).is_file()}       # so --apply can see what changed since
             for p in s["plan"]:
                 mine.update(self.files(self.out / "pieces" / p["id"]))
+            for n in lane.every if lane else []:
+                if n not in mine and (lane.root / n).is_file():
+                    (whole / n).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(lane.root / n, whole / n)
             for n, f in mine.items():
                 (whole / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, whole / n)
@@ -252,10 +258,16 @@ class Build:
                 (self.out / "files" / n).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(whole / n, self.out / "files" / n)
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
-            (self.out / "was.json").write_text(json.dumps(was), encoding="utf-8")
             s["wired"] = wired
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT passed, see wire/RESULT.md"))
-            self.say(9, "hand over", f'python "{HERE / "loop.py"}" --apply "{self.out}"' if s["root"] else str(self.out / "files"))
+        if not any(row.startswith("9 hand over:") for row in s["steps"]):
+            handover = str(self.out / "files")
+            if s["root"]:
+                if baseline.is_file():
+                    handover = f'python "{HERE / "loop.py"}" --apply "{self.out}"'
+                else:
+                    handover += " (the earlier build has no starting baseline for Apply)"
+            self.say(9, "hand over", handover)
         self.say(10, "sum up", f"{'finished' if s['wired'] else 'finished, with something open'}, {s['seconds'] / 60:.1f} minutes, US${s['usd']:.2f}")
         (self.out / "JOB.md").write_text(f"# The job\n\n{s['ask']}\n\n# What happened\n\n" + "\n".join(f"- {x}" for x in s["steps"]) + "\n\n# Still open\n\n" +
                                          ("" if s["wired"] else "- The whole is not passed yet: wire/RESULT.md\n") + "".join(f"- {k}: nobody managed to attack it\n" for k in s["unseen"]) + ("\n".join(f"- {k}: {v}" for k, v in still.items()) or "Nothing that anyone found.") + "\n", encoding="utf-8")

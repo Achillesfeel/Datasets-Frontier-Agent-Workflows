@@ -78,6 +78,42 @@ Path("finished").touch()
     asyncio.run(exercise())
 
 
+def test_worker_input_write_uses_the_silence_limit(monkeypatch):
+    crew = load("crew", monkeypatch)
+
+    async def exercise():
+        worker = SimpleNamespace(stdin=SimpleNamespace(
+            write=lambda _: None, drain=asyncio.Event().wait,
+        ))
+        turn = asyncio.create_task(crew.Crew.turn(worker, "Request", 0.05))
+        try:
+            done, _ = await asyncio.wait({turn}, timeout=1)
+            assert turn in done
+            assert isinstance(turn.exception(), asyncio.TimeoutError)
+        finally:
+            if not turn.done():
+                turn.cancel()
+                await asyncio.gather(turn, return_exceptions=True)
+
+    asyncio.run(exercise())
+
+
+def test_exited_worker_does_not_return_a_lookup_as_an_answer(monkeypatch):
+    crew = load("crew", monkeypatch)
+    manager = object.__new__(crew.Crew)
+    manager.a = argparse.Namespace(cap_usd=1, turns=2, timeout=1)
+    manager.room, manager.jobs = asyncio.Semaphore(1), set()
+    manager.idle, manager.limit, manager.stats, manager.spent = {"haiku": []}, [], {}, 0.0
+    manager.start = AsyncMock(return_value=object())
+    manager.turn = AsyncMock(side_effect=[{"result": "FIND tax"}, OSError("worker exited")])
+    manager.stop = AsyncMock()
+
+    answer = asyncio.run(manager.ask("haiku", "Find the rate", AsyncMock(return_value="source text")))
+
+    assert answer is None
+    manager.stop.assert_awaited_once()
+
+
 @pytest.mark.parametrize("receipt_fails", [False, True])
 def test_trace_returns_terminal_status_after_streaming(tmp_path, monkeypatch, receipt_fails):
     trace = load("trace", monkeypatch)
