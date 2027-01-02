@@ -385,16 +385,17 @@ class Loop:
             self.best, self.open = text, f"This did not pass the check:\n{test[1][-2000:]}"
 
     def count(self, said, asked, tests):
-        """(the version most judges name, pass, back or can't tell). A judge counts who gives one verdict, on one version. One clear BACK sends it back."""
+        """(the version most judges name, pass, back or can't tell). A judge counts who gives one verdict, on one version. Can't tell is only for when the missing ones could have settled it."""
         votes = []
         for v in said:
             named = {int(x) for x in re.findall(r"BEST:[^\d\n]*(\d+)\b(?!\s*(?:or|and|/|,|&)\s*\d)", v)} or ({1} if len(tests) == 1 else set())
             if len(named) == 1 and named <= set(range(1, len(tests) + 1)) and (word := verdict(v, "PASS", "BACK")[0]):
                 votes.append((named.pop() - 1, word))
         k = max(range(len(tests)), key=lambda i: (sum(j == i for j, _ in votes), tests[i][0], -i))
-        if not tests[k][0] or any(word == "BACK" for _, word in votes):
+        passes, missing = votes.count((k, "PASS")), asked - len(votes)
+        if not tests[k][0] or (passes + missing) * 2 <= asked:
             return k, "back", len(votes)
-        return k, "pass" if votes.count((k, "PASS")) * 2 > asked else "can't tell", len(votes)        # more than half of all who were asked
+        return k, "pass" if passes * 2 > asked else "can't tell", len(votes)        # more than half of all who were asked
 
     async def judge(self, n, finished, versions, tests, making, threads, found):
         a = self.a
@@ -425,7 +426,11 @@ class Loop:
         if not word and judged != "back":
             unclear.append("Adversary: " + (note.strip()[:800] or "nothing came back, twice."))
         self.unclear = "" if drifted or judged == "back" else "\n".join(unclear)
-        sent_back = f"Judge: {reasons or tests[k][1][-1500:]}" if judged == "back" else ""
+        if judged == "back":
+            sent_back = f"Judge: {reasons or ('the judges passed different versions, and none has more than half of them' if tests[k][0] else tests[k][1][-1500:])}"
+        else:
+            against = sum(verdict(v, "PASS", "BACK")[0] == "BACK" for v in said)
+            sent_back = f"{against} of {asked} judges would send it back: {reasons}" if against else ""
         self.open = "\n".join(x for x in ("Can't tell if this is right. The work is kept." if self.unclear else "", *unclear, sent_back, f"Adversary: {why}" if drifted else "") if x)
         row = dict(round=n, passed=passed, drifted=drifted, unclear=bool(self.unclear), threads=threads, findings=len(found), said=dict(judges=said, adversary=note))
         if not word or judged == "can't tell":

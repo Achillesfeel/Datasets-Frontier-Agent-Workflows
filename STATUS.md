@@ -12,7 +12,7 @@ The automated suite uses a stand-in for the models. [Checks by revision](https:/
 
 ## 1.8
 
-- **Verdicts.** Stand-in answers cover silence, doubt, both verdicts at once, votes for another version, a long answer that says nothing, changed inputs and a clear failure. None passes, and a clear pass still does. No real model has answered the second ask yet, so how often a run ends in "can't tell" is not known. A judge that writes PASS on its line and doubt below it still passes. What it wrote is kept in `run.json`.
+- **Verdicts.** Stand-in answers cover silence, doubt, both verdicts at once, votes for another version, a long answer that says nothing, changed inputs and a clear failure. None passes, and a clear pass still does. On 2 January 2027 a real judge and adversary gave their answers in the form asked for, once on a right fix and once on a planted wrong one that passed its command. The right one passed and the wrong one was sent back. How often a real run ends in "can't tell" is not known.
 - **Message hook.** Measured on 2 January 2027 with invented messages, on Windows, by words only. In this small repository, 6 of 8 unseen questions brought code, where 1.7.0 managed 1. In a project of 2,620 files, 2 of 22 everyday messages still brought something they should not have.
 
 ## 1.6 and 1.7

@@ -291,8 +291,7 @@ class Build:
                 shutil.copy2(whole / n, self.out / "files" / n)
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
             s["wired"] = wired
-            if wired and s["check"]:
-                (self.out / "proved.json").write_text(json.dumps(self.now), encoding="utf-8")       # the command passed with the project as it was then
+            (self.out / "joined.json").write_text(json.dumps(self.now), encoding="utf-8")           # the project as it was when the pieces were joined, and the command run
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT finished, " + s["whole"]))
         if not any(row.startswith("9 hand over:") for row in s["steps"]):
             handover = str(self.out / "files")
@@ -304,11 +303,12 @@ class Build:
             self.say(9, "hand over", handover)
         read = lambda name: json.loads((self.out / name).read_text(encoding="utf-8")) if (self.out / name).is_file() else {}  # noqa: E731
         self.now = self.today(lane)
-        start = read("was.json") if "made_from" in s else self.now          # an earlier version did not keep what a build was made from
-        mine, proved = {n: digest(f) for n, f in self.files(self.out).items()}, read("proved.json")
-        moved = sorted(n for n in {*start, *self.now} if start.get(n) != self.now.get(n) and (n not in mine or mine[n] != self.now.get(n)))
-        tried = [n for n in moved if n not in mine and proved and proved.get(n) == self.now.get(n)]
-        moved = [n for n in moved if n not in tried]
+        mine = {n: digest(f) for n, f in self.files(self.out).items()}
+        start, joined = (read("was.json"), read("joined.json")) if "made_from" in s else (self.now, self.now)      # an earlier version did not keep what a build was made from
+        other = lambda old: {n for n in {*old, *self.now} if old.get(n) != self.now.get(n) and mine.get(n, "") != self.now.get(n)}  # noqa: E731
+        edited = other(start)
+        moved = sorted(other(joined) | {n for n in edited if n in mine or not s["check"]})         # with a command, an edit it has passed with is no longer open
+        tried = sorted(edited - set(moved)) if s["wired"] else []
         some = lambda names: ", ".join(names[:8]) + (" ..." if len(names) > 8 else "")  # noqa: E731
         left = [] if s["wired"] else [f"The whole is {s.get('whole', 'not passed: wire/RESULT.md')}"]
         left += [f"{p['id']}: {word} by its own judge, see pieces/{p['id']}/RESULT.md" for p in s["plan"] if (word := self.judged(p)) != "passed"]
