@@ -23,7 +23,7 @@ if "--input-format" not in sys.argv:
 for line in sys.stdin:
     ask = json.loads(line)["message"]["content"]
     held += 1
-    fixed = "x // 5" in ask
+    fixed = "x // 5" in ask or "Make one piece of a bigger job" in ask
     if ask == "/clear": text, held = "", 0
     elif "Others read the other files" in ask: text = "=== tax.py:2\nthe rate is set here" if "2      return x // 10" in ask else "a line is missing"
     elif "Plan this job so that" in ask and "Bring the whole" in ask: text = "=== FILE plan.json\n" + json.dumps({"together": "one rate", "pieces": [{"id": p, "what": "part " + p, "files": [p + ".txt"], "brief": "Write the word " + p + " in the file. " * 9} for p in ("one", "two")]}) + "\n=== NOTE\nTwo pieces."

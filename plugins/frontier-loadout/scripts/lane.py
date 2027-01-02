@@ -261,6 +261,13 @@ class Held:
                 out.append(row[i][:3])
         return out[:n]
 
+    def ours(self, w, part):
+        """Is this a name the project gives to something, or one of its files? GitHub and example.com are in many a project, and are neither."""
+        if "." in w:
+            return self.db.execute("select 1 from files where lower(path) = ? or substr(lower(path), ?) = ?", (w.lower(), -len(w) - 1, "/" + w.lower())).fetchone()
+        given = re.compile(rf"\b(?:def|class|function|const|let|var|type|interface|enum|struct|fn|func)\s+{w}\b|\b{w}(?:\(|\s*=(?!=)|:\s*(?:async\b|function\b|\())")
+        return any(given.search(t) and not BESIDE.search(p) for p, t in self.db.execute("select c.path, c.text from words join chunks c on c.id = words.rowid where words match ? limit 200", (f'"{part}"',)))
+
     def near(self, said, n=3, least=0.0):
         """The places a message is about, each with how strong the match is. Often none. By words only, so it never waits for the graphics card.
         The strength is how much of what the message says stands within five lines, where a rare word says more than a common one, and one the project
@@ -277,7 +284,7 @@ class Held:
                 more = f' OR "{part[:-1]}t"' if re.search(r"(?:n|il)d$", part) else ""              # spend and spent, build and built
                 hits = self.db.execute("select count(*) from words where words match ?", (f'"{part}"{more}',)).fetchone()[0]
                 rare[part] = math.log((self.count + 1) / (min(hits, self.count) + 1)), hits, more
-                if hits and re.search(r"[a-z][A-Z]|\w_\w|\.", w):
+                if hits and (re.search(r"\w_\w", w) or re.search(r"[a-z][A-Z]|\.", w) and self.ours(w, part)):
                     names.add(part)
         known = {w for w in rare if rare[w][1]}
         if not names and (len(known) < 2 or len(rare) < 3 and not re.match(r"(?i)\W*(?:where|which)\b", said)):
@@ -286,12 +293,12 @@ class Held:
                                (" OR ".join(f'"{w}"{rare[w][2]}' for w in known),)).fetchall()
         whole, looks, found = sum(r[0] for r in rare.values()) or 1, {w: spoken(w) for w in known}, []
         asked = re.search(r"(?i)\b(tests?|docs?|readme|changelog|plans?|notes?|pages?)\b", said)
-        plain = lambda t: re.sub(r"(?<=[a-z])(?=[A-Z])|[_/.-]", " ", t).lower()  # noqa: E731
+        both = lambda t: f"{re.sub(r'(?<=[a-z])(?=[A-Z])|[_/.-]', ' ', t)} | {t}".lower()           # lateFee is found by late fee, and by its own name  # noqa: E731
         for p, f, t in rows:
             if not asked and re.search(r"(?i)(^|/)docs?/", p):         # a plan or a note may repeat a message word for word, and still not be what it is about
                 continue
-            path, lines = {w for w in known if looks[w].search(plain(p))}, t.split("\n")
-            on = [{w for w in known if looks[w].search(x)} for x in map(plain, lines)]
+            path, lines = {w for w in known if looks[w].search(both(p))}, t.split("\n")
+            on = [{w for w in known if looks[w].search(x)} for x in map(both, lines)]
             here = lambda i: path.union(*on[max(0, i - 2):i + 3])  # noqa: E731
             at = max(range(len(lines)), key=lambda i: (sum(rare[w][0] for w in here(i)), sum(rare[w][0] for w in on[i])))
             got = here(at)

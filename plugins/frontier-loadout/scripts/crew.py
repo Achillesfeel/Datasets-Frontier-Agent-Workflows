@@ -38,17 +38,16 @@ You have {turns} rounds of looking. Follow what you find to where it leads. When
 """
 
 
-ONCE_MORE = "\n\nNo clear verdict came back last time. Answer with {good} or {bad} at the start of a line, and only one of them. If you cannot say, answer CAN'T TELL and why."
-UNSURE = re.compile(r"(?im)(?:^\W*|[.!?;]\s+|\b(?:but|(?:I|we)(?:'m| am| are| was| were)?)\s+)(?:(?:can't|cannot|can not|couldn't|could not|unable to|not able to)\s+(?:\w+ly\s+)?(?:tell|verify|confirm|judge|check|say|see|determine|be sure)|not sure|not certain|unsure|uncertain)\b")
+VERDICT = "{good}, {bad} or CANNOT TELL, alone on its own line, and only one of them. CANNOT TELL when something that matters could not be checked"
+ONCE_MORE = "\n\nNo clear verdict came back last time. Give one now: {good}, {bad} or CANNOT TELL, alone on its own line."
 
 
 def verdict(text, good, bad):
-    """good or bad, when the answer says just one of them. "" for silence, for both, and for a good one that also says it could not tell."""
-    text = (text or "").replace("\u2019", "'")
-    said = [w for w in (good, bad) if re.search(rf"(?m)^\W*{w}\b(?!\s+(?:or|if|unless)\b)", text)]
-    if said == [good] and UNSURE.search(re.sub(rf"(?m)^\W*{good}\b\W*", "", text)):
-        return ""
-    return said[0] if len(said) == 1 else ""
+    """(good, bad or "", the rest of what was written). Only a line with nothing else on it is a verdict. None, two different ones and CANNOT TELL are all ""."""
+    line = re.compile(rf"(?m)^\W*?({good}|{bad}|CAN(?:NOT|['\u2019]T) TELL)[^\w\n]*$")
+    text = (text or "").replace("\r\n", "\n")
+    said = {m[1] for m in line.finditer(text)}
+    return said.pop() if said in ({good}, {bad}) else "", line.sub("", text).strip()
 
 
 class Stop(Exception):
@@ -304,7 +303,7 @@ class Lane:
 
     async def look(self, said, left):
         asks = re.findall(r"(?m)^\s*(LOOK|FIND|OPEN)\s+(.+?)\s*$", said)[:6]
-        if not asks or re.search(r"(?m)^(===|BEST:|FINISHED:|TRUE|DRIFTED)", said):
+        if not asks or re.search(r"(?m)^(===|BEST:|FINISHED:|TRUE|DRIFTED|CANNOT TELL)", said):
             return None
         self.looks += len(asks)
         out = [f"## {v} {w}\n" + await asyncio.to_thread(getattr(self, v), w.strip("`\"")) for v, w in asks]

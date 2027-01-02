@@ -40,7 +40,7 @@ from contextlib import closing
 from pathlib import Path
 
 from batch import HIDE as CHECK_PROCESS, end as stop_check
-from crew import LANE, ONCE_MORE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, remember, verdict
+from crew import LANE, ONCE_MORE, PLACE, RECEIPT_ERRORS, VERDICT, Crew, Lane, Stop, remember, verdict
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -129,8 +129,8 @@ It passes when it does what was asked, is true, and works. A thing that could be
 {rules}
 Then answer in exactly this form:
 BEST: the number of the best one
-PASS or BACK
-then, only after BACK, at most 5 short lines: exactly what to prove, fix, add or take out
+""" + VERDICT.format(good="PASS", bad="BACK") + """
+then, after BACK or CANNOT TELL, at most 5 short lines: exactly what to prove, fix, add or take out
 
 {work}"""
 ADVERSARY = """# What a person asked for, word for word
@@ -142,7 +142,7 @@ the ask made smaller or turned into something else, something important gone, so
 the person better is not drift.
 {rules}
 Then answer in exactly this form:
-TRUE or DRIFTED
+""" + VERDICT.format(good="TRUE", bad="DRIFTED") + """
 then at most 3 short lines why
 
 {work}"""
@@ -385,14 +385,14 @@ class Loop:
             self.best, self.open = text, f"This did not pass the check:\n{test[1][-2000:]}"
 
     def count(self, said, asked, tests):
-        """(the version most judges name, pass, back or can't tell). A judge counts who gives one verdict, on one version. Nobody else's silence or doubt does."""
+        """(the version most judges name, pass, back or can't tell). A judge counts who gives one verdict, on one version. One clear BACK sends it back."""
         votes = []
         for v in said:
             named = {int(x) for x in re.findall(r"BEST:[^\d\n]*(\d+)\b(?!\s*(?:or|and|/|,|&)\s*\d)", v)} or ({1} if len(tests) == 1 else set())
-            if len(named) == 1 and named <= set(range(1, len(tests) + 1)) and (word := verdict(v, "PASS", "BACK")):
+            if len(named) == 1 and named <= set(range(1, len(tests) + 1)) and (word := verdict(v, "PASS", "BACK")[0]):
                 votes.append((named.pop() - 1, word))
         k = max(range(len(tests)), key=lambda i: (sum(j == i for j, _ in votes), tests[i][0], -i))
-        if not tests[k][0] or sum(word == "BACK" for _, word in votes) * 2 > asked:
+        if not tests[k][0] or any(word == "BACK" for _, word in votes):
             return k, "back", len(votes)
         return k, "pass" if votes.count((k, "PASS")) * 2 > asked else "can't tell", len(votes)        # more than half of all who were asked
 
@@ -410,25 +410,24 @@ class Loop:
             said += await self.crowd(self.ask("fable", again) for _ in range(asked - clear))
             k, judged, clear = self.count(said, asked, tests)
         passed = judged == "pass"
-        reasons = "\n".join(re.split(r"(?m)^\W*BACK\b", v)[-1].strip() for v in said if verdict(v, "PASS", "BACK") == "BACK")
+        reasons = "\n".join(re.sub(r"(?m)^\W*BEST:.*\n*", "", why) for v in said for word, why in [verdict(v, "PASS", "BACK")] if word == "BACK")
         note = await self.ask("opus", ADVERSARY.format(ask=a.ask, rules=self.rules, work=versions[k] + (f"\n\n# What happened when it was put in place\n{tests[k][1]}" if making else "")))
-        word = verdict(note, "TRUE", "DRIFTED")
+        word, why = verdict(note, "TRUE", "DRIFTED")
         if not word and judged != "back":               # sent back already, so its word would change nothing
             self.best, self.open = versions[k], "Nobody has said clearly yet whether this is what was asked for."
             self.keep(tests[k])
             again = ADVERSARY.format(ask=a.ask, rules=self.rules, work=versions[k] + (f"\n\n# What happened when it was put in place\n{tests[k][1]}" if making else "")) + ONCE_MORE.format(good="TRUE", bad="DRIFTED")
             note = await self.ask("opus", again)
-            word = verdict(note, "TRUE", "DRIFTED")
+            word, why = verdict(note, "TRUE", "DRIFTED")
         drifted, unclear = word == "DRIFTED", []
         if judged == "can't tell":
             unclear.append(f"Judge: {clear} of {asked} gave a clear verdict, and no more than half passed this version. " + (" / ".join(v.strip()[:400] for v in said if v.strip()) or "Nothing came back."))
         if not word and judged != "back":
             unclear.append("Adversary: " + (note.strip()[:800] or "nothing came back, twice."))
         self.unclear = "" if drifted or judged == "back" else "\n".join(unclear)
-        why = re.split(r"(?m)^\W*(?:TRUE|DRIFTED)\b", note)[-1].strip()
-        sent_back = f"Judge: {reasons or tests[k][1][-1500:]}" if judged == "back" else f"Some of the judges would send it back: {reasons}" if reasons else ""
+        sent_back = f"Judge: {reasons or tests[k][1][-1500:]}" if judged == "back" else ""
         self.open = "\n".join(x for x in ("Can't tell if this is right. The work is kept." if self.unclear else "", *unclear, sent_back, f"Adversary: {why}" if drifted else "") if x)
-        row = dict(round=n, passed=passed, drifted=drifted, unclear=bool(self.unclear), threads=threads, findings=len(found))
+        row = dict(round=n, passed=passed, drifted=drifted, unclear=bool(self.unclear), threads=threads, findings=len(found), said=dict(judges=said, adversary=note))
         if not word or judged == "can't tell":
             self.say(f"  judge: {judged}   adversary: {word.lower() or 'no clear word'}")
             return self.settle(versions[k], tests[k], found, row)
@@ -663,7 +662,7 @@ def main():
     if code == 0 and a.root and (loop.out / "files").is_dir():
         print(f"next: look at {loop.out / 'files'}, then put them in with  python {__file__} --apply {loop.out}")
     elif code == 5:
-        print(f'next: nobody gave a clear verdict, so read it yourself: {loop.out}. Another go, if you want one: python {__file__} --again {loop.out} "what is still not right"')
+        print(f'next: no clear verdict came out of it, so read it yourself: {loop.out}. Another go, if you want one: python {__file__} --again {loop.out} "what is still not right"')
     elif code == 1:
         print(f'next: python {__file__} --again {loop.out} "what is still not right"')
     ended = {0: "Passed", 5: "Can't tell"}.get(code, "Not passed")

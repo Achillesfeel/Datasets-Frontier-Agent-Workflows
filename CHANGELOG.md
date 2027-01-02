@@ -2,10 +2,12 @@
 
 ## Frontier Loadout 1.8.0, 2 January 2027
 
-- **Silence is no longer a yes.** In `loop.py`, an adversary that said nothing, or that it could not verify, used to count as agreeing. A vote that passed another version used to count for the chosen one. Now a judge or adversary with no clear verdict is asked once more. Only votes for the chosen version can pass it, and more than half of all the judges asked have to. A vote that does not say which version is thrown out.
+- **Silence is no longer a yes.** In `loop.py`, an adversary that said nothing, or that it could not verify, used to count as agreeing. A vote that passed another version used to count for the chosen one. Now each one answers on a line of its own, such as PASS, BACK or CANNOT TELL, and only that line is read. With none, or two different ones, it is asked once more. Only votes for the chosen version can pass it, and more than half of all the judges asked have to. A vote that does not say which version is thrown out.
+- **One clear BACK sends the work back to be repaired.** With several judges, it used to be out-voted.
 - **"Can't tell" is a result of its own, exit code 5.** The work is kept, `RESULT.md` says who was unclear and what they said, and no other paid round starts until somebody has looked.
-- **The builder reads verdicts the same way.** An attacker that says both HOLDS and BROKEN has said neither. A saved result is used again only when the ask, the options, the project and the files it was made from are still the same. Blanks, or the same few words again, do not make a full brief. One piece with no command is finished only when its own judge passed it. `JOB.md` says when the project has changed since.
+- **The builder reads verdicts the same way.** An attacker that says both HOLDS and BROKEN has said neither. A saved result is used again only when the ask, the options, the project and the files it was made from are still the same. Blanks, or the same few words again, do not make a full brief. A build is finished only when each piece was passed by its own judge. The project is looked at again at the end, so an edit made while the build ran is told in `JOB.md`.
 - **A message brings code only when the match is strong.** Each match now carries how much of the message it covers. In invented messages nobody had tuned it on, everyday talk brought code 2 times in 22 on a project of 2,620 files, where it was 6. Useful questions brought something 7 times in 8, where it was 6.
+- **A mixed-case word counts as a name from the code only when the project defines it.** GitHub and YouTube no longer bring code by themselves. `lateFee` still does.
 - **A chat is given each place once.** The places are kept in a small file under `~/.frontier/told` for 30 days.
 - A project held by an earlier version is taken over by this one at the next message. That message brings nothing.
 

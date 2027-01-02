@@ -31,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-from crew import LANE, ONCE_MORE, RECEIPT_ERRORS, Crew, Lane, Stop, quiet, remember, verdict
+from crew import LANE, ONCE_MORE, RECEIPT_ERRORS, VERDICT, Crew, Lane, Stop, quiet, remember, verdict
 
 HERE = Path(__file__).resolve().parent
 PLAN = """Plan this job so that different makers can build it at the same time without talking to each other.
@@ -69,8 +69,8 @@ Someone else made this. Try to break it the way the person who has to use it wou
 does not fit what every piece shares: {together}
 Only what would really go wrong counts, with how it goes wrong. Not taste, and not what could be nicer. A piece that holds is a good answer.
 {rules}Then answer in exactly this form:
-HOLDS or BROKEN
-then, only after BROKEN, at most 6 short lines: what breaks, when, and where"""
+""" + VERDICT.format(good="HOLDS", bad="BROKEN") + """
+then, after BROKEN or CANNOT TELL, at most 6 short lines: what breaks, when, and where"""
 WIRE = """These pieces were made apart and now have to be one finished thing. Here is the job, word for word:
 {ask}
 
@@ -150,11 +150,11 @@ class Build:
         rules = LANE.format(turns=4) if lane else ""
         for more in ("", ONCE_MORE.format(good="HOLDS", bad="BROKEN")):
             said = await crew.ask("opus", ATTACK.format(ask=self.s["ask"], together=self.s["together"], made=made, rules=rules, **{k: piece[k] for k in ("what", "brief")}) + more, lane.look if lane else None) or ""
-            word = verdict(said, "HOLDS", "BROKEN")
+            word, why = verdict(said, "HOLDS", "BROKEN")
             if word == "HOLDS":
                 return ""
             if word == "BROKEN":
-                return re.split(r"(?m)^\W*BROKEN\b", said)[-1].strip() or "it broke, and the attacker did not say how"
+                return why or "it broke, and the attacker did not say how"
         self.s["unseen"].append(piece["id"])
         self.s.setdefault("unclear", {})[piece["id"]] = said.strip()[:600] or "nothing came back, twice"
         return ""
@@ -174,13 +174,19 @@ class Build:
         told += [f"can't tell for {', '.join(unclear)}"] if unclear else []
         self.say(n, name, "nothing to check again" if not pieces else ". ".join(told) or f"all {len(pieces)} hold")
 
+    def today(self, lane):
+        """The project's files as they stand this minute, by fingerprint. What this build wrote itself is not among them."""
+        if lane:
+            lane.refresh()
+        return {n: h for n, h in lane.baseline().items() if self.out not in (lane.root / n).resolve().parents} if lane else {}
+
     async def run(self):
         s, a = self.s, self.a
         root = ["--root", s["root"]] if s["root"] else []
         gate = asyncio.Semaphore(a.at_once)
         lane = Lane(s["root"], None) if s["root"] else None
         baseline = self.out / "was.json"
-        self.now = {n: h for n, h in lane.baseline().items() if self.out not in (lane.root / n).resolve().parents} if lane else {}
+        self.now = self.today(lane)
         if not s["steps"]:
             temporary = baseline.with_suffix(".new")
             temporary.write_text(json.dumps(self.now), encoding="utf-8")
@@ -257,6 +263,7 @@ class Build:
             whole, mine = self.out / "whole", {}
             shutil.rmtree(whole, ignore_errors=True)
             whole.mkdir()
+            self.now = self.today(lane)             # taken before the copy, so an edit from here on shows
             for p in s["plan"]:
                 mine.update(self.files(self.out / "pieces" / p["id"]))
             for n in lane.every if lane else []:
@@ -284,8 +291,8 @@ class Build:
                 shutil.copy2(whole / n, self.out / "files" / n)
             (self.out / "run.json").write_text(json.dumps(dict(root=s["root"], ask=s["ask"])), encoding="utf-8")
             s["wired"] = wired
-            if wired and (s["check"] or len(s["plan"]) > 1):
-                (self.out / "proved.json").write_text(json.dumps(self.now), encoding="utf-8")       # the whole was put together with the project as it is today, and passed
+            if wired and s["check"]:
+                (self.out / "proved.json").write_text(json.dumps(self.now), encoding="utf-8")       # the command passed with the project as it was then
             self.say(8, "wire in", f"{len(mine)} files. " + ("your command passes" if s["wired"] and s["check"] else "one thing now" if s["wired"] else "NOT finished, " + s["whole"]))
         if not any(row.startswith("9 hand over:") for row in s["steps"]):
             handover = str(self.out / "files")
@@ -295,17 +302,24 @@ class Build:
                 else:
                     handover += " (the earlier build has no starting baseline for Apply)"
             self.say(9, "hand over", handover)
-        proved = self.out / "proved.json"
-        start = json.loads((proved if proved.is_file() else baseline).read_text(encoding="utf-8")) if "made_from" in s else self.now       # an earlier version did not keep what a build was made from
-        mine = {n: digest(f) for n, f in self.files(self.out).items()}
+        read = lambda name: json.loads((self.out / name).read_text(encoding="utf-8")) if (self.out / name).is_file() else {}  # noqa: E731
+        self.now = self.today(lane)
+        start = read("was.json") if "made_from" in s else self.now          # an earlier version did not keep what a build was made from
+        mine, proved = {n: digest(f) for n, f in self.files(self.out).items()}, read("proved.json")
         moved = sorted(n for n in {*start, *self.now} if start.get(n) != self.now.get(n) and (n not in mine or mine[n] != self.now.get(n)))
-        doubts = [f"{p['id']}: {w} by its own judge" for p in s["plan"] if (w := self.judged(p)) != "passed"]
-        done = s["wired"] and not still and not s["unseen"] and not moved
-        self.say(10, "sum up", f"{'finished' if done else 'finished, with something open'}, {s['seconds'] / 60:.1f} minutes, US${s['usd']:.2f}")
-        (self.out / "JOB.md").write_text(f"# The job\n\n{s['ask']}\n\n# What happened\n\n" + "\n".join(f"- {x}" for x in s["steps"]) + "".join(f"\n- {x}" for x in doubts) + "\n\n# Still open\n\n" +
-                                         ("" if s["wired"] else f"- The whole is {s.get('whole', 'not passed: wire/RESULT.md')}\n") + "".join(f"- {k}: can't tell, the attacker gave no clear verdict. {' '.join(s.get('unclear', {}).get(k, '').split())}\n" for k in s["unseen"])
-                                         + (f"- The project changed after this was made, so check it again: {', '.join(moved[:8])}{' ...' if len(moved) > 8 else ''}\n" if moved else "") + ("\n".join(f"- {k}: {v}" for k, v in still.items()) or "Nothing that anyone found.") + "\n", encoding="utf-8")
-        return 0 if done else 1
+        tried = [n for n in moved if n not in mine and proved and proved.get(n) == self.now.get(n)]
+        moved = [n for n in moved if n not in tried]
+        some = lambda names: ", ".join(names[:8]) + (" ..." if len(names) > 8 else "")  # noqa: E731
+        left = [] if s["wired"] else [f"The whole is {s.get('whole', 'not passed: wire/RESULT.md')}"]
+        left += [f"{p['id']}: {word} by its own judge, see pieces/{p['id']}/RESULT.md" for p in s["plan"] if (word := self.judged(p)) != "passed"]
+        left += [f"{k}: can't tell, the attacker gave no clear verdict. {' '.join(s.get('unclear', {}).get(k, '').split())}" for k in s["unseen"]]
+        left += [f"The project changed after this was made, so check it again: {some(moved)}"] if moved else []
+        left += [f"{k}: {v}" for k, v in still.items()]
+        self.say(10, "sum up", f"{'finished, with something open' if left else 'finished'}, {s['seconds'] / 60:.1f} minutes, US${s['usd']:.2f}")
+        done = s["steps"] + ([f"The project changed while this was made, and the command passed with it in: {some(tried)}"] if tried else [])
+        (self.out / "JOB.md").write_text(f"# The job\n\n{s['ask']}\n\n# What happened\n\n" + "\n".join(f"- {x}" for x in done) + "\n\n# Still open\n\n" +
+                                         ("\n".join(f"- {x}" for x in left) or "Nothing that anyone found.") + "\n", encoding="utf-8")
+        return 1 if left else 0
 
 
 def plan_ok(path):

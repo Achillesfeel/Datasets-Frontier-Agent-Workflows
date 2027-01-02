@@ -40,6 +40,19 @@ def test_talk_brings_nothing_and_a_question_about_the_code_still_does(studio):
         assert f"== {where}:1\n" in studio(said), said
 
 
+@pytest.mark.parametrize("said, where", [("why does lanternFlicker return negatives", "lantern.js"), ("lanternFlicker is wrong", "lantern.js"), ("is openGate used", "gate.js"), ("what does GateKeeper do", "gate.js")])
+def test_a_camel_case_name_is_found(studio, said, where):
+    (studio.shop.root / "gate.js").write_text("export class GateKeeper {}\nconst openGate = () => new GateKeeper()\n")
+    assert f"== {where}:1\n" in studio(said)
+
+
+def test_a_brand_name_or_a_web_address_is_not_a_name_from_the_code(studio):
+    (studio.shop.root / "links.py").write_text("# the GitHub page is https://github.com/me/shop\nLINKS = ['github.com', 'YouTube', 'GitHub: the code']\n")
+    for said in ("thanks, I put it on GitHub already", "it is up on YouTube now", "have a look at github.com when you can", "GitHub is down again"):
+        assert studio(said) == "", said
+    assert "links.py" in studio("where is the GitHub page link")                # and it still counts as a word
+
+
 def test_a_plan_that_repeats_the_message_is_not_its_answer_unless_asked_for(studio):
     assert "docs/plan/asked.md" in studio("where does the plan mention the wrong window and the pictures")
 
