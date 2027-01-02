@@ -8,7 +8,12 @@
 - **Apply and undo.** Local repair and resumed-build fixtures preserved edits saved after work began. Undo kept files that were changed or had no recorded application. [Apply and undo proof](research/EVIDENCE.md#undo-preserves-later-work)
 - **Script and skill discovery.** The local catalogue lists 17 scripts and resolves current and earlier worker names. A fresh Codex prompt preview listed the four project skills. The nine Claude plugin skills passed metadata and local path checks. [Catalogue](research/EVIDENCE.md#look-up-the-evidence-for-a-part) · [Handover](docs/plan/2027-01-01-front-door-and-evidence.md)
 
-The automated suite uses a stand-in for the models. [Draft checks by revision](https://github.com/Achillesfeel/Frontier-Loadout/pull/21/checks)
+The automated suite uses a stand-in for the models. [Checks by revision](https://github.com/Achillesfeel/Frontier-Loadout/pull/21/checks)
+
+## 1.6 and 1.7
+
+- **The 1.7.0 release revision** passed 69 tests on a fresh checkout and in GitHub's Linux and Windows runs. In a live chat on Linux, a message brought back a project that had been let go, in 1.3 s. Its quicker start has not been timed with a real graphics card.
+- **The hook behind a push** was read back from four Windows logins in 1.6.1. In three live chats there it saw every broken push, and all three told the person.
 
 ## Earlier release evidence
 
