@@ -72,6 +72,16 @@ Things it works without. Nobody builds one until a real job needs it. Each is an
 - **Would add:** use the bounded same-prompt retry when the first reply already reports a loading holder.
 - **We'd see:** a prompt can return without source while the holder is loading. A local fixture returned source on the next request.
 
+## `hook.py` › Strength of a match
+
+- **Would add:** matching by meaning as well as words, and a way to tell everyday talk from a question when both use common words.
+- **We'd see:** a question of one or two uncommon words bring nothing unless it starts with where or which, or an everyday message bring code in a very large project.
+
+## `hook.py` › `told`
+
+- **Would add:** giving a place again after a chat has been summarised.
+- **We'd see:** a long chat ask about code it was given before the summary, and get nothing from the hook.
+
 ## `hook.py` › `hold`
 
 - **Would add:** the search model somebody chose with `lane.py open --model DIR`, kept for when the project comes back by itself. It comes back with the usual one today.

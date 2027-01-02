@@ -30,7 +30,7 @@ Keep the original request and the picture of the finished thing. The loop can op
 1. **Carry the original request and finish line.** Include the material each worker needs and any uncertainty that could affect the result.
 2. **Run size.** Start with enough readers to cover the material. Use `--shape`, `--at-once` or `--cap-usd` to adjust the run when needed.
 3. **Run it in the background.** Two to five minutes a round. Do not start a second one because the first is quiet.
-4. **Read `RESULT.md` and the supporting returns.** Verify claims that affect the outcome against the source, and report what was covered and what is open.
+4. **Read `RESULT.md` and the supporting returns.** Verify claims that affect the outcome against the source, and report what was covered and what is open. "Can't tell" means the judges gave no clear verdict, so it is not a pass.
 5. **Use a skilled worker for tasks that need tools in a folder.** Separate copies let you compare independent attempts against the same useful outcome.
 
 Bare workers see parts of the project. If it is private, check that is all right.

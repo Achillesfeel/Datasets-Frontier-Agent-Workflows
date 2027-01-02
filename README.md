@@ -47,7 +47,7 @@ The plugin needs Claude Code, Python 3.10 or later, and Git. Where Python is cal
 python plugins/frontier-loadout/scripts/lane.py setup .
 ```
 
-The plugin adds `burst`, `find`, `ask`, `write` and `fix` beside Bash. The session hook starts warming the checkout. The prompt hook can add matching source. After a push, the third hook watches GitHub checks when available or runs the project tests on a clean copy of the pushed revision. It reports failures.
+The plugin adds `burst`, `find`, `ask`, `write` and `fix` beside Bash. The session hook starts warming the checkout. The prompt hook adds source when it matches most of what a message says, and gives a chat each place once. After a push, the third hook watches GitHub checks when available or runs the project tests on a clean copy of the pushed revision. It reports failures.
 
 From the repository root, run `python -B plugins/frontier-loadout/scripts/pushed.py PROJECT` to see what the push hook would do. Its `--use "COMMAND"` option sets the test command and `--use ""` disables that command. Run `python -B plugins/frontier-loadout/scripts/hook.py off` to switch off the hooks, or disable the plugin to switch off the tools too. [Runbook](docs/RUNBOOK.md)
 

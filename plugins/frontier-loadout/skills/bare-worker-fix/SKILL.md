@@ -24,4 +24,6 @@ Use `python3` where there is no `python`.
 
 **Several fixes?** Independent attempts can run together. Review any edits that overlap before applying them.
 
+**"Can't tell" (exit 5)** is neither a pass nor a failure. The check passed, and the reviewers gave no clear word. Read the candidate yourself before paying for another go.
+
 Open `RESULT.md` and any candidate files in the result folder. A partial result can still help a later attempt if it includes the failing check and what was tried.

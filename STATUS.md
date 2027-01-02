@@ -10,6 +10,11 @@
 
 The automated suite uses a stand-in for the models. [Checks by revision](https://github.com/Achillesfeel/Frontier-Loadout/pull/21/checks)
 
+## 1.8
+
+- **Verdicts.** Stand-in answers cover silence, doubt, both verdicts at once, votes for another version, a long answer that says nothing, changed inputs and a clear failure. None passes, and a clear pass still does. No real model has answered the second ask yet, so how often a run ends in "can't tell" is not known.
+- **Message hook.** Measured on 2 January 2027 with invented messages, on Windows, by words only. In this small repository, 6 of 8 unseen questions brought code, where 1.7.0 managed 1. In a project of 2,620 files, 2 of 22 everyday messages still brought something they should not have.
+
 ## 1.6 and 1.7
 
 - **The 1.7.0 release revision** passed 69 tests on a fresh checkout and in GitHub's Linux and Windows runs. In a live chat on Linux, a message brought back a project that had been let go, in 1.3 s. Its quicker start has not been timed with a real graphics card.

@@ -17,6 +17,7 @@ the graphics card when there is one, lets go of it after 30 quiet seconds, and l
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -31,10 +32,18 @@ BESIDE = re.compile(r"(^|/)(tests?|__tests__|spec|evals|docs?|examples?|benchmar
 HIDE = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}        # started from a run with no console, each program would open a window of its own
 SKIP = re.compile(r"(^|/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)/|\.min\.|package-lock|(^|/)(\.env[^/]*|id_[a-z0-9]+|[^/]*\.(pem|key|pfx|p12))$", re.I)
 
-PLAIN = set("""all and any app are ask bad big bit but can cant did does dont for fix get got had has her him his how its isnt job let lot man mate may new not now off old one our out put run say broken email mail message please send see set she the too try two use was way who why yes yet you about after again also always another anything back because been before being best better both call change check code come could current does doing done down each else even every everything file files
+PLAIN = set("""all and any app are ask bad big bit but can cant did does dont for fix get got had has her him his how its isnt job let lot man mate may new not now off old one our out put run say broken email mail message please send see set she the too try two use was way who why yes yet you about after again already also always ask asked another anything back because been before being best better both call change check code come could current does doing done down each else even every everything file files
 fine first from function getting give going good have having here into issue just keep kind know last like line little look looking made make many maybe might more most much name need never next nothing only other over
 part place please point problem project really right same seems should show some something start still stop stuff such sure take tell test than that their them then there these they thing things think this those though
-through time told tried trying turn under until used using very want wants were what when where which while whole will with work working works would write wrong your""".split())
+through time told tried trying turn under until used using very want wants were what when where which while whole will with work working works would write wrong your
+afternoon computer hour hours minute minutes month months morning people today tomorrow tonight week weekend weeks yesterday""".split())
+
+
+def spoken(w):
+    """A word as it stands in a line, whatever its ending. cap is not in escape."""
+    w = next((w[:-len(e)] for e in ("ing", "ed", "es", "s", "e") if w.endswith(e) and len(w) - len(e) > 2), w)
+    end = "[dt]" if re.search(r"(?:n|il)d$", w) else re.escape(w[-1])
+    return re.compile(rf"(?<![a-z0-9]){re.escape(w[:-1])}{end}(?:{re.escape(w[-1])}?(?:e|es|s|ed|ing|er|ers))?(?![a-z0-9])")
 
 
 def home(root):
@@ -252,35 +261,48 @@ class Held:
                 out.append(row[i][:3])
         return out[:n]
 
-    def near(self, said, n=3):
-        """The places a message is about: those that share two or more of its uncommon words, or a name. Often none. By words only, so it never waits for the graphics card.
+    def near(self, said, n=3, least=0.0):
+        """The places a message is about, each with how strong the match is. Often none. By words only, so it never waits for the graphics card.
+        The strength is how much of what the message says stands within five lines, where a rare word says more than a common one, and one the project
+        does not know counts against it. A name from the code is enough by itself. 1.0 is all of it, and nothing under least comes back.
         A hook asks this and cannot wait, so a huge project is answered from memory first and looked over again afterwards."""
         self.late = not self.busy and time.time() - self.checked > self.gap
         if self.late and not self.gap:
             self.refresh()
             self.late = False
-        weight = {}
-        for w in list(dict.fromkeys(re.findall(r"[A-Za-z_]\w{2,}", said)))[:60]:
-            part = " ".join(w.replace("_", " ").split())
-            hits = self.db.execute("select count(*) from words where words match ?", (f'"{part}"',)).fetchone()[0] if part else 0
-            if 0 < hits <= max(4, self.count // 20) and w.lower() not in PLAIN:
-                name = "_" in w.strip("_") or re.search(r"[a-z][A-Z]", w)
-                name = name or len(w) > 5 and self.db.execute("select 1 from words where words match ? limit 1", (f'"def {w}" OR "function {w}" OR "class {w}"',)).fetchone()
-                weight[w.lower()[:-1] if w.endswith("s") and not name else w.lower()] = 2 if name else 1
-        if sum(weight.values()) < 2:
+        rare, names = {}, set()
+        for w in list(dict.fromkeys(re.findall(r"[A-Za-z_][\w-]*\.[a-z]{1,4}\b|[A-Za-z_]\w{2,}", said)))[:60]:
+            part = " ".join(re.split(r"[\W_]+", w.lower())).strip()
+            if part and not {w.lower(), w.lower().removesuffix("s")} & PLAIN:
+                more = f' OR "{part[:-1]}t"' if re.search(r"(?:n|il)d$", part) else ""              # spend and spent, build and built
+                hits = self.db.execute("select count(*) from words where words match ?", (f'"{part}"{more}',)).fetchone()[0]
+                rare[part] = math.log((self.count + 1) / (min(hits, self.count) + 1)), hits, more
+                if hits and re.search(r"[a-z][A-Z]|\w_\w|\.", w):
+                    names.add(part)
+        known = {w for w in rare if rare[w][1]}
+        if not names and (len(known) < 2 or len(rare) < 3 and not re.match(r"(?i)\W*(?:where|which)\b", said)):
             return []
         rows = self.db.execute("select c.path, c.first, c.text from words join chunks c on c.id = words.rowid where words match ? order by rank limit 60",
-                               (" OR ".join('"' + " ".join(w.replace("_", " ").split()) + '"' for w in weight),)).fetchall()
-        score = lambda r: sum(v + (v > 1 and bool(re.search(rf"(?i)\b(def|class|function)\s+{w}\b", r[2]))) for w, v in weight.items() if w in f"{r[0]}\n{r[2]}".lower())  # noqa: E731
-        code, out = not re.search(r"(?i)\b(tests?|docs?|readme|changelog)\b", said), []
-        for p, f, t in sorted((r for r in rows if score(r) >= 2), key=lambda r: (code and bool(BESIDE.search(r[0])), -score(r)))[:n]:
-            lines = t.split("\n")
-            at = max(range(len(lines)), key=lambda i: sum(v for w, v in weight.items() if w in "\n".join(lines[max(0, i - 2):i + 3]).lower()))
+                               (" OR ".join(f'"{w}"{rare[w][2]}' for w in known),)).fetchall()
+        whole, looks, found = sum(r[0] for r in rare.values()) or 1, {w: spoken(w) for w in known}, []
+        asked = re.search(r"(?i)\b(tests?|docs?|readme|changelog|plans?|notes?|pages?)\b", said)
+        plain = lambda t: re.sub(r"(?<=[a-z])(?=[A-Z])|[_/.-]", " ", t).lower()  # noqa: E731
+        for p, f, t in rows:
+            if not asked and re.search(r"(?i)(^|/)docs?/", p):         # a plan or a note may repeat a message word for word, and still not be what it is about
+                continue
+            path, lines = {w for w in known if looks[w].search(plain(p))}, t.split("\n")
+            on = [{w for w in known if looks[w].search(x)} for x in map(plain, lines)]
+            here = lambda i: path.union(*on[max(0, i - 2):i + 3])  # noqa: E731
+            at = max(range(len(lines)), key=lambda i: (sum(rare[w][0] for w in here(i)), sum(rare[w][0] for w in on[i])))
+            got = here(at)
+            share = 1.0 if got & names else 0 if len(got) < 2 else sum(rare[w][0] for w in got) / whole * (1 if len(got) > 2 else 0.8) * (1 if asked or not BESIDE.search(p) else 0.8)
+            defined = any(re.search(rf"(?i)\b(def|class|function)\s+{w.replace(' ', '_')}\b", t) for w in got & names)
             top = max(0, at - 6)
-            out.append((p, f + top, "\n".join(lines[top:top + 14])))
+            found.append((p, f + top, "\n".join(lines[top:top + 14]), round(share, 2), defined, sum(rare[w][0] for w in got)))
+        out = [r[:4] for r in sorted(found, key=lambda r: (not asked and bool(BESIDE.search(r[0])), -r[3], not r[4], -r[5])) if r[3] >= least][:n]
         if self.late:                   # a file changed since the last look is shown as it is now, straight off the drive
-            fresh = [(p, self.read(f"{p}:{f}-{f + 13}")) for p, f, _ in out]
-            out = [(p, rows[0][1], "\n".join(r[2] for r in rows)) for p, rows in fresh if rows and rows[0][1]]
+            fresh = [(p, self.read(f"{p}:{f}-{f + 13}"), how) for p, f, _, how in out]
+            out = [(p, rows[0][1], "\n".join(r[2] for r in rows), how) for p, rows, how in fresh if rows and rows[0][1]]
         return out
 
     def find(self, text):
@@ -355,7 +377,7 @@ def hold(a):
             if h is None:
                 out = dict(broken=broke[0]) if broke else dict(loading=said[0], seconds=round(time.time() - began))
             else:
-                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else h.near(b["near"]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else h.coverage(b["coverage"]) if "coverage" in b else dict(
+                out = h.ask(b["words"], b.get("n", 8)) if "words" in b else (dict(near=h.near(b["near"], least=b["least"])) if "least" in b else [r[:3] for r in h.near(b["near"], least=0.6)]) if "near" in b else h.find(b["find"]) if "find" in b else h.read(b["read"]) if "read" in b else h.coverage(b["coverage"]) if "coverage" in b else dict(
                     root=str(h.root), files=h.files, chunks=h.count, skipped_large=len(h.oversized), ram_mb=round(h.ram, 1),
                     search=f"words now. {said[0]}" if h.busy and said[0] else h.why, up=round(time.time() - began))
             data = json.dumps(out).encode()

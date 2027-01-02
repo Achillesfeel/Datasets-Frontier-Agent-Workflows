@@ -20,7 +20,7 @@ Use `python3` where there is no `python`. Leave out `--root` for something new.
 3. **Run size.** Start with the scope needed for this build. `--cap-usd` can set a different runtime limit when the job calls for it.
 4. **Run it in the background.** Each step prints a line as it ends. Do not start a second one because the first is quiet.
 5. **Stopped, or a usage limit?** `build.py --go-on FOLDER`. What is done stays done.
-6. **Open the staged files and `JOB.md`.** The result folder also holds `state.json` for resuming. Read the recorded checks and say what worked or remains open.
+6. **Open the staged files and `JOB.md`.** The result folder also holds `state.json` for resuming. Read the recorded checks and say what worked or remains open. A piece marked "can't tell" has not passed.
 
 Step 9 prints a proposed apply command. Review the result and the current undo risk before adopting files.
 

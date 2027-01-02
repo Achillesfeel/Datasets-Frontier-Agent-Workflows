@@ -6,6 +6,9 @@ What to check when a command stops or returns less than you need. `S` in the tab
 |---|---|
 | A worker round is quiet | Check for new output or a saved result in the folder reported by the command |
 | `the cap of US$... is reached` | What was made so far is in the folder printed at the end. Go on with `loop.py --again FOLDER "what is still not right"`, or `build.py --go-on FOLDER --cap-usd MORE` |
+| `Can't tell`, exit 5 | Nobody gave a clear verdict, twice. Read `RESULT.md` and the files. Put them in if they are right, or go on with `loop.py --again FOLDER "what is still not right"` |
+| `The project changed after this was made` in `JOB.md` | Look at the files it names, and run the project's own check with the build in place |
+| A message brings no code | The match was weak, or this chat has had that place. Ask with `find` |
 | Exit 11, a usage limit | Nothing new was started. Run the same command later: `send.py` with the same `--out` asks only for what is missing, and `build.py --go-on FOLDER` keeps what is done |
 | `NAME.unread.txt` in the answers | A bare worker answered in a form that could not be matched to a file. Its words are in there |
 | `receipt failed` after an answer or result path | Keep the printed answer or open the saved result. Check the local receipt destination before repeating the job |
