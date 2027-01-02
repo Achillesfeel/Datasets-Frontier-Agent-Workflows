@@ -23,20 +23,20 @@ if "--input-format" not in sys.argv:
 for line in sys.stdin:
     ask = json.loads(line)["message"]["content"]
     held += 1
-    fixed = "x // 5" in ask
+    fixed = "x // 5" in ask or "Make one piece of a bigger job" in ask
     if ask == "/clear": text, held = "", 0
     elif "Others read the other files" in ask: text = "=== tax.py:2\nthe rate is set here" if "2      return x // 10" in ask else "a line is missing"
     elif "Plan this job so that" in ask and "Bring the whole" in ask: text = "=== FILE plan.json\n" + json.dumps({"together": "one rate", "pieces": [{"id": p, "what": "part " + p, "files": [p + ".txt"], "brief": "Write the word " + p + " in the file. " * 9} for p in ("one", "two")]}) + "\n=== NOTE\nTwo pieces."
     elif "Make one piece of a bigger job" in ask and "Bring the whole" in ask: n = "one" if "YOUR PIECE: part one" in ask else "two"; text = f"=== FILE {n}.txt\n{'mended' if 'this is what broke' in ask else n}\n=== NOTE\ndone"
-    elif "Try to break it" in ask: text = "BROKEN\nit says one" if "=== one.txt\none" in ask else "HOLDS"
+    elif "Try to break it" in ask: text = "BROKEN\nit says one" if "=== one.txt\none" in ask else "HOLDS\nCOULD NOT CHECK: none"
     elif "You run this job" in ask: text = "FINISHED: the right rate\nTHREADS:\n- find where the rate is set\n- find who uses the rate"
     elif "# Your thread" in ask: text = "FIND def tax"
     elif "tax.py:1" in ask and held == 2: text = "=== tax.py:2\nthe rate is set here\n=== nowhere.py:9\nmade up"
     elif "Check these findings" in ask: text = "=== tax.py:2\nODD the rate is set here" if "made up" not in ask else "=== tax.py:1\nmade up got in"
     elif "Bring the whole finished thing" in ask:
         text = "=== EDIT tax.py\n<<<<\n    return x // 10\n====\n    return x // " + ("5" if "Judge:" in ask else "7") + "\n>>>>\n=== NOTE\nThe rate is right now."
-    elif "You are the last judge" in ask: text = "BEST: 1\nPASS" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
-    elif "You know nothing else" in ask: text = "TRUE\nit is what was asked"
+    elif "You are the last judge" in ask: text = "BEST: 1\nPASS\nCOULD NOT CHECK: none" if fixed else "BEST: 1\nBACK\nthe rate is a fifth"
+    elif "You know nothing else" in ask: text = "TRUE\nCOULD NOT CHECK: none\nit is what was asked"
     elif "half of this" in ask: text = "=== FILE 1\nanswered\n=== FILE nine\nwhat nobody asked for"
     elif "Do this for each file" in ask: text = "\n".join(f"{l}\nanswered" for l in ask.splitlines() if l.startswith("=== "))
     elif "slow but at work" in ask:

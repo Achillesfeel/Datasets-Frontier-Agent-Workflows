@@ -38,6 +38,24 @@ You have {turns} rounds of looking. Follow what you find to where it leads. When
 """
 
 
+VERDICT = """{good}, {bad} or CANNOT TELL, alone on its own line, and only one of them
+COULD NOT CHECK: none, or what you could not check and your answer rests on. Always give this line too. With anything but none, {good} does not count"""
+ONCE_MORE = "\n\nNo clear verdict came back last time. Give these two lines now, and then why:\n" + VERDICT
+
+
+def verdict(text, good, bad):
+    """(good, bad or "", what was written besides). A verdict is a line that starts with one of the words, in capitals, as a word of its own.
+    None, two different ones and CANNOT TELL are all "". So is a good one, unless COULD NOT CHECK says none."""
+    text, words = (text or "").replace("\r\n", "\n"), rf"({good}|{bad}|CAN(?:NOT|['\u2019]T) TELL)"
+    line = re.compile(rf"(?m)^[^\w\n]*{words}(?=[^\S\n]*(?:$|[^\w\s]))(?:[^\S\n]*[,/|][^\S\n]*{words}\b)?[^\w\n]*")
+    said = {w for m in line.finditer(text) for w in m.groups() if w}
+    unchecked = [x.strip("*_` .") for x in re.findall(r"(?im)^[^\w\n]*could not check\b[^\w\n]*(.*)$", text)]
+    rest = re.sub(r"(?im)^[^\w\n]*could not check\b[^\w\n]*none[*_` .]*$", "", line.sub("", text)).strip()
+    if said == {bad} or said == {good} and unchecked and all(x.lower() == "none" for x in unchecked):
+        return said.pop(), rest
+    return "", rest
+
+
 class Stop(Exception):
     def __init__(self, text, code=4):
         super().__init__(text)
@@ -291,7 +309,7 @@ class Lane:
 
     async def look(self, said, left):
         asks = re.findall(r"(?m)^\s*(LOOK|FIND|OPEN)\s+(.+?)\s*$", said)[:6]
-        if not asks or re.search(r"(?m)^(===|BEST:|FINISHED:|TRUE|DRIFTED)", said):
+        if not asks or re.search(r"(?m)^(===|BEST:|FINISHED:|TRUE|DRIFTED|CANNOT TELL)", said):
             return None
         self.looks += len(asks)
         out = [f"## {v} {w}\n" + await asyncio.to_thread(getattr(self, v), w.strip("`\"")) for v, w in asks]

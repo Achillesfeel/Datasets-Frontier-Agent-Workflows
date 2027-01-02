@@ -19,10 +19,11 @@ One round:
 With --root and --check there is a quick way first: haiku tries alone, then sonnet, then opus. The first that passes your command goes to fable and
 the adversary. The crew goes out only when none does.
 Not passed, or drifted: the open points become the next plan, and the best one so far is kept.
+No clear verdict: whoever gave none is asked once more. Still none is "can't tell": it stops there, keeps the work and says why in RESULT.md.
 
 Bare agents have no tools and start at about 650 tokens. They ask for what they want to see (LOOK, FIND, OPEN) and the script
 answers from the lane. Nothing in PROJECT is changed. RESULT.md and files/ are in the --out folder.
-Exit codes: 0 passed, 1 the best so far but not passed, 2 wrong arguments, 4 nothing came back, 11 a usage limit.
+Exit codes: 0 passed, 1 the best so far but not passed, 2 wrong arguments, 4 nothing came back, 5 can't tell, 11 a usage limit.
 """
 import argparse
 import asyncio
@@ -39,7 +40,7 @@ from contextlib import closing
 from pathlib import Path
 
 from batch import HIDE as CHECK_PROCESS, end as stop_check
-from crew import LANE, PLACE, RECEIPT_ERRORS, Crew, Lane, Stop, remember
+from crew import LANE, ONCE_MORE, PLACE, RECEIPT_ERRORS, VERDICT, Crew, Lane, Stop, remember, verdict
 
 CARRY = 60_000                    # characters that go from one round to the next, about 20,000 tokens
 FINDINGS = """Your answer is a list, each in exactly this form, and nothing else:
@@ -128,8 +129,8 @@ It passes when it does what was asked, is true, and works. A thing that could be
 {rules}
 Then answer in exactly this form:
 BEST: the number of the best one
-PASS or BACK
-then, only after BACK, at most 5 short lines: exactly what to prove, fix, add or take out
+""" + VERDICT.format(good="PASS", bad="BACK") + """
+then, after BACK or CANNOT TELL, at most 5 short lines: exactly what to prove, fix, add or take out
 
 {work}"""
 ADVERSARY = """# What a person asked for, word for word
@@ -141,7 +142,7 @@ the ask made smaller or turned into something else, something important gone, so
 the person better is not drift.
 {rules}
 Then answer in exactly this form:
-TRUE or DRIFTED
+""" + VERDICT.format(good="TRUE", bad="DRIFTED") + """
 then at most 3 short lines why
 
 {work}"""
@@ -171,6 +172,7 @@ class Loop:
         self.map = self.lane.map() if self.lane else ""
         self.form = FINDINGS.format(where="path/of/file:LINE" if self.lane else "a short title")
         self.best, self.open, self.settled, self.rounds, self.stopped = a.work, a.notes, [], [], ""
+        self.unclear = ""
 
     def say(self, text):
         print(f"[{time.time() - self.t0:5.0f}s US${self.crew.spent:.2f}] {text}", file=sys.stderr, flush=True)
@@ -382,24 +384,67 @@ class Loop:
             carry = f"\n# The last try, which did not pass\n{text[:20_000]}\n\n{test[1][-4000:]}\n"
             self.best, self.open = text, f"This did not pass the check:\n{test[1][-2000:]}"
 
+    def count(self, said, asked, tests):
+        """(the version most judges name, pass, back or can't tell). A judge counts who gives one verdict, on one version. Can't tell is only for when the missing ones could have settled it."""
+        votes = []
+        for v in said:
+            named = {int(x) for x in re.findall(r"BEST:[^\d\n]*(\d+)\b(?!\s*(?:or|and|/|,|&)\s*\d)", v)} or ({1} if len(tests) == 1 else set())
+            if len(named) == 1 and named <= set(range(1, len(tests) + 1)) and (word := verdict(v, "PASS", "BACK")[0]):
+                votes.append((named.pop() - 1, word))
+        k = max(range(len(tests)), key=lambda i: (sum(j == i for j, _ in votes), tests[i][0], -i))
+        passes, missing = votes.count((k, "PASS")), asked - len(votes)
+        if not tests[k][0] or (passes + missing) * 2 <= asked:
+            return k, "back", len(votes)
+        return k, "pass" if passes * 2 > asked else "can't tell", len(votes)        # more than half of all who were asked
+
     async def judge(self, n, finished, versions, tests, making, threads, found):
         a = self.a
         work = "\n\n".join(f"# Version {k}\n{v}\n\n# {'What happened when it was put in place' if making else 'The real lines it names'}\n{t[1]}" for k, (v, t) in enumerate(zip(versions, tests), 1))
         said = await self.crowd(self.ask("fable", JUDGE.format(ask=a.ask, finished=finished, count=f"are {len(versions)} versions of it" if len(versions) > 1 else "is the finished thing", rules=self.rules, work=work))
                                 for _ in range(max(1, a.shape[3])))
-        votes = [min(max(int(m[1]) if (m := re.search(r"BEST:\D*(\d+)", v)) else 1, 1), len(versions)) - 1 for v in said] or [0]
-        k = max(set(votes), key=votes.count)
-        passed = sum(bool(re.search(r"(?m)^\W*PASS\b", v)) for v in said) * 2 > len(said) and tests[k][0]        # more than half of them
-        reasons = "\n".join(re.split(r"(?m)^\W*BACK\b", v)[-1].strip() for v in said if re.search(r"(?m)^\W*BACK\b", v))
+        asked = max(1, a.shape[3])
+        k, judged, clear = self.count(said, asked, tests)
+        if judged == "can't tell" and clear < asked:
+            self.best, self.open = versions[k], "Nobody has judged this one clearly yet."      # kept first, so a cap or a limit never loses it
+            self.keep(tests[k])
+            again = JUDGE.format(ask=a.ask, finished=finished, count=f"are {len(versions)} versions of it" if len(versions) > 1 else "is the finished thing", rules=self.rules, work=work) + ONCE_MORE.format(good="PASS", bad="BACK")
+            said += await self.crowd(self.ask("fable", again) for _ in range(asked - clear))
+            k, judged, clear = self.count(said, asked, tests)
+        passed = judged == "pass"
+        reasons = "\n".join(re.sub(r"(?m)^\W*BEST:.*\n*", "", why) for v in said for word, why in [verdict(v, "PASS", "BACK")] if word == "BACK")
         note = await self.ask("opus", ADVERSARY.format(ask=a.ask, rules=self.rules, work=versions[k] + (f"\n\n# What happened when it was put in place\n{tests[k][1]}" if making else "")))
-        drifted = bool(re.search(r"(?m)^\W*DRIFTED\b", note))
-        why = re.split(r"(?m)^\W*(?:TRUE|DRIFTED)\b", note)[-1].strip()
+        word, why = verdict(note, "TRUE", "DRIFTED")
+        if not word and judged != "back":               # sent back already, so its word would change nothing
+            self.best, self.open = versions[k], "Nobody has said clearly yet whether this is what was asked for."
+            self.keep(tests[k])
+            again = ADVERSARY.format(ask=a.ask, rules=self.rules, work=versions[k] + (f"\n\n# What happened when it was put in place\n{tests[k][1]}" if making else "")) + ONCE_MORE.format(good="TRUE", bad="DRIFTED")
+            note = await self.ask("opus", again)
+            word, why = verdict(note, "TRUE", "DRIFTED")
+        drifted, unclear = word == "DRIFTED", []
+        if judged == "can't tell":
+            unclear.append(f"Judge: {clear} of {asked} gave a clear verdict, and no more than half passed this version. " + (" / ".join(v.strip()[:400] for v in said if v.strip()) or "Nothing came back."))
+        if not word and judged != "back":
+            unclear.append("Adversary: " + (note.strip()[:800] or "nothing came back, twice."))
+        self.unclear = "" if drifted or judged == "back" else "\n".join(unclear)
+        if judged == "back":
+            sent_back = f"Judge: {reasons or ('the judges passed different versions, and none has more than half of them' if tests[k][0] else tests[k][1][-1500:])}"
+        else:
+            against = sum(verdict(v, "PASS", "BACK")[0] == "BACK" for v in said)
+            sent_back = f"{against} of {asked} judges would send it back: {reasons}" if against else ""
+        self.open = "\n".join(x for x in ("Can't tell if this is right. The work is kept." if self.unclear else "", *unclear, sent_back, f"Adversary: {why}" if drifted else "") if x)
+        row = dict(round=n, passed=passed, drifted=drifted, unclear=bool(self.unclear), threads=threads, findings=len(found), said=dict(judges=said, adversary=note))
+        if not word or judged == "can't tell":
+            self.say(f"  judge: {judged}   adversary: {word.lower() or 'no clear word'}")
+            return self.settle(versions[k], tests[k], found, row)
         self.say(f"  judge: {'pass' if passed else 'back'}   adversary: {'drifted' if drifted else 'true to the ask'}")
-        self.best, self.settled = versions[k], (self.settled + found)[-120:]
-        self.open = "\n".join(x for x in ("" if passed else f"Judge: {reasons or tests[k][1][-1500:]}", f"Adversary: {why}" if drifted else "") if x)
-        self.rounds.append(dict(round=n, seconds=round(time.time() - self.t0, 1), usd=round(self.crew.spent, 4), passed=passed, drifted=drifted, open=self.open, threads=threads, findings=len(found)))
-        self.keep(tests[k])
-        return passed and not drifted
+        return self.settle(versions[k], tests[k], found, row)
+
+    def settle(self, version, test, found, row):
+        """Keeps what was judged, and what was said about it. True only for a pass."""
+        self.best, self.settled = version, (self.settled + found)[-120:]
+        self.rounds.append(row | dict(seconds=round(time.time() - self.t0, 1), usd=round(self.crew.spent, 4), open=self.open))
+        self.keep(test)
+        return row["passed"] and not row["drifted"] and not row["unclear"]
 
     def keep(self, test):
         if test[3]:
@@ -424,6 +469,9 @@ class Loop:
             for n in range(0 if self.a.check and self.lane and not self.best and not self.a.whole else 1, self.a.rounds + 1):
                 if await (self.round(n) if n else self.ladder()):
                     code = 0
+                    break
+                if self.unclear:                # good work may be here already, so no further round is paid for before somebody has looked
+                    code = 5
                     break
         except Stop as exc:
             self.say(str(exc))
@@ -618,11 +666,14 @@ def main():
         print((loop.out / "RESULT.md").read_text(encoding="utf-8") if (loop.out / "RESULT.md").is_file() else "")
     if code == 0 and a.root and (loop.out / "files").is_dir():
         print(f"next: look at {loop.out / 'files'}, then put them in with  python {__file__} --apply {loop.out}")
+    elif code == 5:
+        print(f'next: no clear verdict came out of it, so read it yourself: {loop.out}. Another go, if you want one: python {__file__} --again {loop.out} "what is still not right"')
     elif code == 1:
         print(f'next: python {__file__} --again {loop.out} "what is still not right"')
-    print(f"{'Passed' if code == 0 else 'Not passed'} after {len(loop.rounds)} round(s), {time.time() - loop.t0:.0f} s, US${loop.crew.spent:.2f}. {loop.out}", flush=True)
+    ended = {0: "Passed", 5: "Can't tell"}.get(code, "Not passed")
+    print(f"{ended} after {len(loop.rounds)} round(s), {time.time() - loop.t0:.0f} s, US${loop.crew.spent:.2f}. {loop.out}", flush=True)
     try:
-        remember(a.ask, "loop", time.time() - loop.t0, loop.crew.spent, "passed" if code == 0 else "not passed", loop.crew.stats)
+        remember(a.ask, "loop", time.time() - loop.t0, loop.crew.spent, ended.lower(), loop.crew.stats)
     except RECEIPT_ERRORS as e:
         print(f"loop: receipt failed: {e}. Results folder: {loop.out}", file=sys.stderr)
         return code or 1
